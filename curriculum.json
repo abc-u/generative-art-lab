@@ -317,6 +317,14 @@
       "description": "曲線を細かくたどった累積距離の表からパラメータを逆引きし、曲線上に等しい距離の点を置く。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 38,
+      "title": "Constant-Speed Motion on a Curve",
+      "topic": "曲線上の定速移動",
+      "description": "弧長の距離表に速度と経過時間を結び付け、曲線上をほぼ一定の速さで移動する点を描く。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }

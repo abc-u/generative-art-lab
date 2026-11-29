@@ -1,0 +1,181 @@
+{
+  "day": 38,
+  "status": "published",
+  "title": "Constant-Speed Motion on a Curve",
+  "subtitle": "曲線上を、同じ時間で同じ距離だけ進む",
+  "topic": "曲線上の定速移動",
+  "phase": 4,
+  "minutes": 18,
+  "level": "初級",
+  "algorithm": "弧長表を使った定速移動は、経過時間から進んだ距離 s=速度×時間 を計算し、Day 37で作った累積距離表から対応する曲線のパラメータ t を逆引きする方法です。tを一定幅で増やすだけだと、曲線の場所によって速く見えたり遅く見えたりします。距離を一定ずつ増やしてから t に戻すと、曲線に沿う速度をほぼ一定にできます。",
+  "applications": "道を進むキャラクターや粒子、電車・車の動き、カメラの移動、文字に沿うアニメーションに使えます。",
+  "prerequisites": "Day 36 の遠心 Catmull–Rom と Day 37 の累積距離表・距離からtへの逆引きを知っていると理解しやすいです。",
+  "connection": "Day 37 は曲線上に等距離で点を置きました。今日はその点列を時間に結び付け、一定の速さで動くアニメーションにします。",
+  "ruleSummary": "毎フレーム、速度×経過時間だけ移動距離を増やし、累積距離表から同じ距離に対応するtを逆引きする。",
+  "codeNote": "デモの初期速度は90px/秒、距離表は各曲線区間40分割です。数値例でも速度90px/秒を使います。",
+  "algorithmVisual": {
+    "src": "./assets/day-38-constant-speed.svg",
+    "alt": "tの一定幅で進んだ点と、時間から距離を出して距離表からtを逆引きした点の進み方の比較。",
+    "caption": "時間ごとに距離を一定に進めて、距離から曲線上の位置を引き直します。図はGenerative Art Lab制作、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "曲がる道を自転車で進む",
+    "story": "遊歩道を自転車で走るとき、地図上の横方向を一定に進んでも、カーブの内側と外側で実際に進む距離は違います。1秒ごとに進む道の長さを決め、その距離の場所へ移動すれば、曲がっていても同じ速さに見えます。",
+    "visual": "曲がる遊歩道を、自転車が毎秒同じ距離だけ進む模式図です。",
+    "diagram": "時間 Δt → 距離 s=速度×Δt → 距離表からtを逆引き → 曲線上の位置"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-38-bike-path.svg",
+    "alt": "曲がる公園の遊歩道を自転車が進む様子を描いた模式図。",
+    "caption": "道に沿った移動のたとえ。Generative Art Lab制作、CC0 1.0。"
+  },
+  "numbers": {
+    "title": "速度90px/秒で、長さ450pxの曲線を進む",
+    "setup": "説明用の距離表は、曲線全長 L=450px とし、t=0、0.25、0.50、0.75、1.00 の場所で累積距離 s=0、90、225、405、450pxを記録したものとします。デモ初期速度と同じ90px/秒で進みます。",
+    "steps": [
+      {
+        "label": "1. 1秒後の距離を出す",
+        "calculation": "s=速度×時間=90px/秒×1秒=90px。距離表で s=90px を探すと t=0.25 の位置です。"
+      },
+      {
+        "label": "2. 1.5秒後の距離を出す",
+        "calculation": "s=90×1.5=135px。135は90と225の間で、割合は (135−90)/(225−90)=1/3。"
+      },
+      {
+        "label": "3. tを間に合わせる",
+        "calculation": "t=0.25+(0.50−0.25)×1/3≈0.333。tを直接1.5倍するのではなく、距離表から位置を引きます。"
+      },
+      {
+        "label": "4. 5秒で一周する",
+        "calculation": "450px÷90px/秒=5秒。ループ再生では5秒ごとに先頭へ戻るので、距離を全長で割った余りを使います。"
+      }
+    ],
+    "noteTitle": "近似と余り",
+    "note": "曲線の長さは細かい線分の合計で近似します。sを全長Lで折り返す余り（mod）を使うと、点が端から先頭へ戻るループになります。"
+  },
+  "code": "const M = 40, speed = 90; // 表の細かさとpx/秒\nconst table = buildLengthTable(curve, M);\nconst L = table[table.length - 1].s;\nconst s = (startDistance + speed * elapsedSeconds) % L;\nconst j = lowerBound(table, s);\nconst a = table[Math.max(0, j - 1)], b = table[j];\nconst ratio = (s - a.s) / (b.s - a.s);\nconst t = a.t + (b.t - a.t) * ratio;\nconst position = curveAt(t); // 距離に合う場所を描く",
+  "codeHighlight": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "demo": {
+    "title": "点の速度を曲線上で比べる",
+    "caption": "同じアンカーの曲線で「tを一定幅」と「距離を一定」に進む動きを切り替えます。速度90px/秒、距離表は40分割/区間が初期値。再生、一秒送り、アンカー操作にも対応します。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:14px;background:#f4f2ea;color:#20343a;font:15px/1.5 system-ui,sans-serif}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin-bottom:12px}label{display:grid;gap:4px;font-size:13px}select,input,button{min-height:44px;padding:7px;border:1px solid #bac5bf;border-radius:8px;background:#fff;color:#20343a;font:inherit}input[type=range]{padding:0;accent-color:#24776d}.wrap{padding:8px;border:1px solid #d3d8d0;border-radius:10px;background:#fff}.wrap canvas{display:block;width:100%;height:auto;aspect-ratio:13/7.5;border-radius:6px;touch-action:none}.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}.actions button{cursor:pointer;background:#20343a;color:white}.status{font-size:13px;font-weight:650}.note{font-size:13px;color:#596660;margin:9px 0 0}@media(max-width:560px){body{padding:10px}.controls{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:370px){.controls{grid-template-columns:1fr}}\n</style></head><body>\n<div class=\"controls\">\n<label>進み方<select id=\"mode\"><option value=\"length\" selected>距離を等しく（一定速度）</option><option value=\"t\">tを等しく（速さ比較）</option></select></label>\n<label>速度 <output id=\"speedOut\">90 px/s</output><input id=\"speed\" type=\"range\" min=\"30\" max=\"180\" step=\"15\" value=\"90\"></label>\n<label>距離表の細かさ <output id=\"resOut\">40/区間</output><input id=\"resolution\" type=\"range\" min=\"8\" max=\"80\" step=\"8\" value=\"40\"></label>\n<label>動く点の大きさ <output id=\"sizeOut\">9 px</output><input id=\"size\" type=\"range\" min=\"5\" max=\"18\" step=\"1\" value=\"9\"></label>\n<label>点の形<select id=\"shape\"><option value=\"circle\">円</option><option value=\"square\">四角</option><option value=\"triangle\">三角</option></select></label>\n<label>色<select id=\"palette\"><option value=\"coral\">朱色</option><option value=\"teal\">青緑</option><option value=\"violet\">紫</option></select></label>\n<label>アンカーを表示<input id=\"guides\" type=\"checkbox\" checked></label>\n</div>\n<div class=\"wrap\"><canvas id=\"canvas\" width=\"520\" height=\"300\" aria-label=\"曲線を一定速度または一定のtで進む点のアニメーション\"></canvas></div>\n<div class=\"actions\"><button id=\"play\" type=\"button\">再生</button><button id=\"step\" type=\"button\">1秒進める</button><button id=\"reset\" type=\"button\">初期位置に戻す</button><span id=\"status\" class=\"status\" aria-live=\"polite\"></span></div>\n<p class=\"note\">うすい丸は1秒ごとの位置です。Day 37の距離表を使い、点P₀〜P₄はドラッグできます。停止中に「1秒進める」を押すと変化を観察しやすくなります。</p>\n<script>\n(function(){\nconst W=520,H=300,canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');\nconst initial=[{x:35,y:220},{x:115,y:55},{x:210,y:240},{x:300,y:75},{x:485,y:205}];\nlet anchors=initial.map(p=>({x:p.x,y:p.y})),drag=-1,dpr=1,running=false,phase=0,elapsed=0,lastNow=0,frameId=0;\nconst $=id=>document.getElementById(id),alpha=0.5;\nconst mix=(a,b,u)=>({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u});\nconst gap=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);\nfunction curveSegment(P0,P1,P2,P3,u){\nconst d0=Math.max(gap(P0,P1)**alpha,1e-4),d1=Math.max(gap(P1,P2)**alpha,1e-4),d2=Math.max(gap(P2,P3)**alpha,1e-4);\nconst t0=0,t1=d0,t2=d0+d1,t3=t2+d2,t=t1+(t2-t1)*u;\nconst A1=mix(P0,P1,(t-t0)/(t1-t0)),A2=mix(P1,P2,(t-t1)/(t2-t1)),A3=mix(P2,P3,(t-t2)/(t3-t2));\nconst B1=mix(A1,A2,(t-t0)/(t2-t0)),B2=mix(A2,A3,(t-t1)/(t3-t1));\nreturn mix(B1,B2,(t-t1)/(t2-t1));\n}\nfunction curveAt(t){\nconst segments=anchors.length-1,i=Math.max(0,Math.min(segments-1,Math.floor(t))),u=Math.max(0,Math.min(1,t-i));\nconst P1=anchors[i],P2=anchors[i+1],P0=i?anchors[i-1]:{x:2*P1.x-P2.x,y:2*P1.y-P2.y},P3=i+2<anchors.length?anchors[i+2]:{x:2*P2.x-P1.x,y:2*P2.y-P1.y};\nreturn curveSegment(P0,P1,P2,P3,u);\n}\nfunction lengthTable(resolution){\nconst segments=anchors.length-1,steps=segments*resolution,table=[{t:0,s:0,p:curveAt(0)}];let sum=0,prev=table[0].p;\nfor(let k=1;k<=steps;k++){const t=segments*k/steps,p=curveAt(t);sum+=gap(prev,p);table.push({t,s:sum,p});prev=p}\nreturn table;\n}\nfunction lowerBound(table,target){\nlet lo=0,hi=table.length-1;while(lo<hi){const m=Math.floor((lo+hi)/2);if(table[m].s<target)lo=m+1;else hi=m}return lo;\n}\nfunction tAtDistance(table,s){const j=lowerBound(table,s),b=table[j],a=table[Math.max(0,j-1)],f=(s-a.s)/Math.max(1e-9,b.s-a.s);return a.t+(b.t-a.t)*f}\nfunction parameterForPhase(table,L,phase){const segments=anchors.length-1,s=((phase%L)+L)%L;return $('mode').value==='length'?tAtDistance(table,s):(s/L)*segments}\nfunction color(){return {coral:'#d45f4e',teal:'#24776d',violet:'#7351a8'}[$('palette').value]}\nfunction resize(){dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);draw()}\nfunction draw(){\nif(!ctx)return;ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);\nconst resolution=Number($('resolution').value),table=lengthTable(resolution),L=table[table.length-1].s,segments=anchors.length-1,speed=Number($('speed').value);\nctx.beginPath();table.forEach((q,i)=>{if(i===0)ctx.moveTo(q.p.x,q.p.y);else ctx.lineTo(q.p.x,q.p.y)});ctx.strokeStyle='#a7b3ad';ctx.lineWidth=4;ctx.lineCap='round';ctx.stroke();\nfor(let k=4;k>=1;k--){const t=parameterForPhase(table,L,phase-k*speed),p=curveAt(t);ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fillStyle='#d8ded9';ctx.fill()}\nconst t=parameterForPhase(table,L,phase),p=curveAt(t),r=Number($('size').value),shape=$('shape').value;ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle=color();\nif(shape==='circle'){ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill()}\nelse if(shape==='square'){ctx.fillRect(-r,-r,2*r,2*r)}\nelse{ctx.beginPath();ctx.moveTo(0,-r*1.3);ctx.lineTo(r*1.2,r);ctx.lineTo(-r*1.2,r);ctx.closePath();ctx.fill()}\nctx.restore();\nif($('guides').checked){anchors.forEach((q,i)=>{ctx.beginPath();ctx.arc(q.x,q.y,10,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#354f5a';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#20343a';ctx.font='12px system-ui';ctx.fillText('P'+i,q.x+11,q.y-10)})}\n$('speedOut').textContent=speed+' px/s';$('resOut').textContent=resolution+'/区間';$('sizeOut').textContent=r+' px';\n$('status').textContent='曲線長の近似 '+Math.round(L)+' px ／ 経過 '+elapsed.toFixed(1)+' 秒 ／ '+($('mode').value==='length'?'距離表でtを逆引き':'tを一定幅で進行');\n}\nfunction animate(now){if(!running)return;const dt=Math.min(.05,Math.max(0,(now-lastNow)/1000));lastNow=now;const speed=Number($('speed').value),L=lengthTable(Number($('resolution').value)).at(-1).s;phase=(phase+speed*dt)%L;elapsed+=dt;draw();frameId=requestAnimationFrame(animate)}\nfunction toggle(){running=!running;$('play').textContent=running?'一時停止':'再生';if(running){lastNow=performance.now();frameId=requestAnimationFrame(animate)}else cancelAnimationFrame(frameId)}\ndocument.querySelectorAll('select,input').forEach(el=>el.addEventListener('input',draw));\n$('play').addEventListener('click',toggle);\n$('step').addEventListener('click',()=>{const L=lengthTable(Number($('resolution').value)).at(-1).s;phase=(phase+Number($('speed').value))%L;elapsed+=1;draw()});\n$('reset').addEventListener('click',()=>{if(running)toggle();anchors=initial.map(p=>({x:p.x,y:p.y}));phase=0;elapsed=0;$('mode').value='length';$('speed').value='90';$('resolution').value='40';$('size').value='9';$('shape').value='circle';$('palette').value='coral';$('guides').checked=true;draw()});\nfunction xy(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}\ncanvas.addEventListener('pointerdown',e=>{const q=xy(e);let d=20;anchors.forEach((p,i)=>{const n=gap(p,q);if(n<d){d=n;drag=i}});if(drag>=0){canvas.setPointerCapture(e.pointerId);e.preventDefault()}});\ncanvas.addEventListener('pointermove',e=>{if(drag<0)return;const q=xy(e);anchors[drag]={x:Math.max(8,Math.min(W-8,q.x)),y:Math.max(8,Math.min(H-8,q.y))};draw()});\ncanvas.addEventListener('pointerup',()=>drag=-1);canvas.addEventListener('pointercancel',()=>drag=-1);\nwindow.addEventListener('resize',resize);resize();\n})();\n</script></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "1. tの進み方を見る",
+      "action": "進み方を「tを等しく」にして、一時停止中に「1秒進める」を数回押します。",
+      "observe": "うすい丸が曲線上で近づいたり離れたりし、実際の速度が場所で変わることを見ます。",
+      "demoState": [
+        {
+          "selector": "#mode",
+          "value": "t"
+        },
+        {
+          "selector": "#speed",
+          "value": "90"
+        }
+      ]
+    },
+    {
+      "title": "2. 距離表に切り替える",
+      "action": "同じ点の形・速度のまま「距離を等しく」に切り替え、同じように一秒ずつ進めます。",
+      "observe": "うすい丸がほぼ等しい道のりごとに並び、動きが滑らかに見えるかを確認します。",
+      "demoState": [
+        {
+          "selector": "#mode",
+          "value": "length"
+        }
+      ]
+    },
+    {
+      "title": "3. 速度を変える",
+      "action": "速度を30px/秒、次に180px/秒にし、距離方式で再生します。",
+      "observe": "1秒ごとに進む距離が速度の数字と連動し、曲線の形は変わらないことを見ます。",
+      "demoState": [
+        {
+          "selector": "#speed",
+          "value": "30 → 180"
+        }
+      ]
+    },
+    {
+      "title": "4. 表の近似を試す",
+      "action": "距離表を8分割/区間、次に80分割/区間にして一秒送りを比べます。",
+      "observe": "サンプルが細かいほど距離から位置への近似が安定し、計算点は増えることを見ます。",
+      "demoState": [
+        {
+          "selector": "#resolution",
+          "value": "8 → 80"
+        }
+      ]
+    },
+    {
+      "title": "5. 自分のコースを作る",
+      "action": "アンカーをドラッグしてコースを変え、点の形・大きさ・色を組み合わせます。",
+      "observe": "コースの形、進む速さ、点の見た目を別々に調整できることを説明します。",
+      "demoState": [
+        {
+          "selector": "#shape",
+          "value": "circle / square / triangle"
+        },
+        {
+          "selector": "#palette",
+          "value": "coral / teal / violet"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Eadweard Muybridge",
+    "work": "The Horse in Motion, 1878（連続写真をもとにしたアニメーション）",
+    "context": "エドワード・マイブリッジは、連続写真によって動物や人の動きを記録した写真家です。この作品は走る馬の連続写真を短いアニメーションとして再生し、静止画の列から動きを見る試みです。",
+    "relation": "動きを時間ごとに見る作品を入口に、時間を一定幅で進めることと、空間上の距離を一定に進むことの違いを考えます。",
+    "highlight": "馬の姿勢が連続して変わる様子を観察できます。デモでは時間間隔だけで位置を決めず、道筋の距離から次の位置を選びます。",
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品画像・Public Domainの記録",
+        "url": "https://commons.wikimedia.org/wiki/File:Original_Eadweard_Muybridge_Animation_of_The_Horse_in_Motion.gif"
+      }
+    ],
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/3/30/Original_Eadweard_Muybridge_Animation_of_The_Horse_in_Motion.gif",
+      "alt": "走る馬の姿勢が連続写真のコマで変化する、マイブリッジのアニメーション。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Original_Eadweard_Muybridge_Animation_of_The_Horse_in_Motion.gif",
+      "license": "Public Domain",
+      "credit": "Eadweard Muybridge, The Horse in Motion, 1878. Wikimedia Commons, Public Domain."
+    },
+    "realWorldExample": {
+      "title": "曲がる遊歩道を自転車で走る",
+      "description": "公園の曲がった遊歩道を、自転車が進む様子を描いた模式図です。写真ではなく、このレッスン用に作成したイラストです。",
+      "relation": "同じ時間に進む距離をそろえたいとき、曲がりに合わせて位置を調整する必要があります。距離表を使うと、遊歩道を一定速度で走る動きに近づけられます。",
+      "visual": {
+        "src": "./assets/day-38-bike-path.svg",
+        "alt": "曲がった公園の遊歩道に沿って自転車が進み、道筋に沿って小さな目印が並ぶ模式図。",
+        "caption": "遊歩道と自転車の模式図。Generative Art Lab制作、CC0 1.0。"
+      }
+    }
+  },
+  "extension": {
+    "title": "速さに変化をつける",
+    "keywords": [
+      "arc-length parameterization",
+      "ease-in ease-out",
+      "velocity profile",
+      "animation timing"
+    ],
+    "next": "Day 39では、時間に応じて速度を変え、ゆっくり始まり速く進んで止まる動きを作ります。"
+  },
+  "goalTitle": "曲線上の速さをそろえる",
+  "ruleCode": "s = (開始距離 + 速度 × 経過時間) mod L"
+}
