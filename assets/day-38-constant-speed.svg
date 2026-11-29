@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 390" role="img" aria-labelledby="title desc">
+<title id="title">弧長の表で曲線上を一定速度で進む</title>
+<desc id="desc">時間ごとに同じtだけ進む場合は曲線の形によって歩幅が変わる。時間から移動距離を計算し、弧長表でtを逆引きすると、同じ時間ごとに同じ道のりを進む。</desc>
+<rect width="780" height="390" rx="18" fill="#f7f5ef"/>
+<text x="32" y="42" fill="#20343a" font-size="22" font-family="sans-serif" font-weight="700">毎秒の「歩幅」をそろえるには？</text>
+<path d="M58 265 C158 265 155 100 280 118 S396 304 494 218 S620 94 724 128" fill="none" stroke="#354f5a" stroke-width="5" stroke-linecap="round"/>
+<g fill="#d45f4e" stroke="#fff" stroke-width="3">
+<circle cx="58" cy="265" r="10"/><circle cx="224" cy="125" r="10"/><circle cx="382" cy="242" r="10"/><circle cx="536" cy="181" r="10"/><circle cx="724" cy="128" r="10"/>
+</g>
+<text x="50" y="298" fill="#a04738" font-size="15" font-family="sans-serif">同じ時間ごとにtを進める → 速い/遅い</text>
+<g fill="#278276" stroke="#fff" stroke-width="3">
+<circle cx="58" cy="265" r="8"/><circle cx="214" cy="152" r="8"/><circle cx="369" cy="172" r="8"/><circle cx="526" cy="193" r="8"/><circle cx="724" cy="128" r="8"/>
+</g>
+<text x="50" y="337" fill="#17645c" font-size="15" font-family="sans-serif">時間→距離s→表からtを逆引き → 一定速度</text>
+<rect x="489" y="18" width="258" height="76" rx="12" fill="#fff" stroke="#d5d8d0"/>
+<text x="504" y="47" fill="#20343a" font-size="15" font-family="sans-serif">s = 速度 × 経過時間</text>
+<text x="504" y="73" fill="#20343a" font-size="15" font-family="sans-serif">距離 s → 曲線の位置 t</text>
+</svg>
