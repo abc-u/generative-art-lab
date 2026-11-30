@@ -30,8 +30,8 @@
     "caption": "smoothstep easingの身近なたとえ。Generative Art Lab制作、CC0 1.0。"
   },
   "numbers": {
-    "title": "5秒で450px進むなら、1.25秒後は？",
-    "setup": "曲線の全長をL=450px、移動時間をT=5秒とします。時間をu=経過時間/Tに直し、smoothstep E(u)=3u²−2u³を使います。デモ初期時間も5秒です。",
+    "title": "5秒で780px進むなら、1.25秒後は？",
+    "setup": "曲線の全長をL=780px、移動時間をT=5秒とします。これはデモ初期状態の曲線長780pxと時間5秒に合わせています。時間をu=経過時間/Tに直し、smoothstep E(u)=3u²−2u³を使います。",
     "steps": [
       {
         "label": "1. 時間を0〜1にする",
@@ -43,15 +43,15 @@
       },
       {
         "label": "3. 進行率を距離にする",
-        "calculation": "s=450×0.15625=70.3125px。linearなら450×0.25=112.5pxなので、smoothstepは出だしをゆっくりにします。"
+        "calculation": "s=780×0.15625=121.875px。linearなら780×0.25=195pxなので、smoothstepは出だしをゆっくりにします。"
       },
       {
         "label": "4. 終わり側も確かめる",
-        "calculation": "u=0.75なら E=0.84375、s=379.6875px。残りの25%時間で約70.3px進み、ゆっくり到着します。"
+        "calculation": "u=0.75なら E=0.84375、s=658.125px。残りの25%時間で121.875px進み、ゆっくり到着します。"
       }
     ],
     "noteTitle": "途中は少し速くなる",
-    "note": "smoothstepの速さは平均90px/秒（450px÷5秒）から変化します。開始・終了の速さは0、真ん中のu=0.5では平均の1.5倍の135px/秒です。進行率はlinearより前半で小さく、後半で大きくなります。"
+    "note": "smoothstepの速さは平均156px/秒（780px÷5秒）から変化します。開始・終了の速さは0、真ん中のu=0.5では平均の1.5倍の234px/秒です。進行率はlinearより前半で小さく、後半で大きくなります。"
   },
   "code": "const duration = 5; // デモ初期値: 秒\nconst u = Math.min(elapsed / duration, 1);\nconst progress = 3 * u * u - 2 * u * u * u;\nconst distance = progress * totalLength;\nconst t = parameterAtDistance(table, distance);\nconst position = curveAt(t); // 弧長表から得た場所",
   "codeHighlight": [
