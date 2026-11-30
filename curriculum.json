@@ -325,6 +325,14 @@
       "description": "弧長の距離表に速度と経過時間を結び付け、曲線上をほぼ一定の速さで移動する点を描く。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 39,
+      "title": "Smoothstep Easing on a Curve",
+      "topic": "曲線上の加速・減速",
+      "description": "時間をsmoothstepの進行率に変換し、曲線上をゆっくり出発・到着する動きを作る。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
