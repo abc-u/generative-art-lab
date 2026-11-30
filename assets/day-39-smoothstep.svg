@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 390" role="img" aria-labelledby="title desc">
+<title id="title">smoothstepでゆっくり始まり、中央で速く、ゆっくり止まる</title>
+<desc id="desc">横軸は経過時間、縦軸は曲線上の進行率。直線のlinearでは一定の進み方、smoothstepでは始点と終点の近くで進行がゆっくりになり、中央で速くなる。</desc>
+<rect width="780" height="390" rx="18" fill="#f7f5ef"/>
+<text x="32" y="40" fill="#20343a" font-size="22" font-family="sans-serif" font-weight="700">時間を進行率に変換する</text>
+<path d="M80 300H690M80 300V70" fill="none" stroke="#72817a" stroke-width="2"/>
+<text x="690" y="326" fill="#40554d" font-size="14" font-family="sans-serif">時間 u</text>
+<text x="28" y="75" fill="#40554d" font-size="14" font-family="sans-serif">進行率</text>
+<path d="M80 300L690 75" fill="none" stroke="#99a49e" stroke-width="3" stroke-dasharray="8 7"/>
+<path d="M 80 300 L 99.0625 299.35455322265625 L 118.125 297.47314453125 L 137.1875 294.43817138671875 L 156.25 290.33203125 L 175.3125 285.23712158203125 L 194.375 279.23583984375 L 213.4375 272.41058349609375 L 232.5 264.84375 L 251.5625 256.61773681640625 L 270.625 247.81494140625 L 289.6875 238.51776123046875 L 308.75 228.80859375 L 327.8125 218.76983642578125 L 346.875 208.48388671875 L 365.9375 198.03314208984375 L 385 187.5 L 404.0625 176.96685791015625 L 423.125 166.51611328125 L 442.1875 156.23016357421875 L 461.25 146.19140625 L 480.3125 136.48223876953125 L 499.375 127.18505859375 L 518.4375 118.38226318359375 L 537.5 110.15625 L 556.5625 102.58941650390625 L 575.625 95.76416015625 L 594.6875 89.76287841796875 L 613.75 84.66796875 L 632.8125 80.56182861328125 L 651.875 77.52685546875 L 670.9375 75.64544677734375 L 690 75" fill="none" stroke="#24776d" stroke-width="5" stroke-linecap="round"/>
+<g fill="#d45f4e" stroke="#fff" stroke-width="3">
+<circle cx="232.5" cy="264.84" r="8"/><circle cx="385" cy="187.5" r="8"/><circle cx="537.5" cy="110.16" r="8"/>
+</g>
+<g fill="#40554d" font-size="14" font-family="sans-serif">
+<text x="530" y="102">u=0.75 → E=0.844</text><text x="394" y="181">u=0.50 → E=0.500</text><text x="240" y="258">u=0.25 → E=0.156</text>
+</g>
+<rect x="440" y="22" width="300" height="68" rx="12" fill="#fff" stroke="#d5d8d0"/>
+<text x="457" y="50" fill="#17645c" font-size="16" font-family="sans-serif">smoothstep: E(u)=3u²−2u³</text>
+<text x="457" y="74" fill="#20343a" font-size="14" font-family="sans-serif">始まりと終わりで傾きが0</text>
+<line x1="95" y1="355" x2="130" y2="355" stroke="#24776d" stroke-width="5"/>
+<text x="138" y="360" fill="#20343a" font-size="14" font-family="sans-serif">ease in-out（滑らか）</text>
+<line x1="340" y1="355" x2="375" y2="355" stroke="#99a49e" stroke-width="3" stroke-dasharray="8 7"/>
+<text x="383" y="360" fill="#20343a" font-size="14" font-family="sans-serif">linear（一定）</text>
+</svg>

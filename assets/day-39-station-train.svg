@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 390" role="img" aria-labelledby="title desc">
+<title id="title">駅を出て加速し、次の駅で減速する列車</title>
+<desc id="desc">曲がる線路の上を列車が駅から出発し、中央では距離ごとの位置が大きく離れ、到着駅の前では再び近づいて停止する模式図。</desc>
+<rect width="780" height="390" rx="18" fill="#eaf1ed"/>
+<path d="M0 290 C175 240 240 150 395 168 S604 274 780 198" fill="none" stroke="#c3ceca" stroke-width="60"/>
+<path d="M0 278 C175 228 240 138 395 156 S604 262 780 186" fill="none" stroke="#54636a" stroke-width="5"/>
+<path d="M0 302 C175 252 240 162 395 180 S604 286 780 210" fill="none" stroke="#54636a" stroke-width="5"/>
+<path d="M0 290 C175 240 240 150 395 168 S604 274 780 198" fill="none" stroke="#f2e5cc" stroke-width="3" stroke-dasharray="12 10"/>
+<rect x="28" y="205" width="88" height="65" rx="6" fill="#d8e4de" stroke="#53675c" stroke-width="3"/>
+<rect x="670" y="122" width="88" height="65" rx="6" fill="#d8e4de" stroke="#53675c" stroke-width="3"/>
+<text x="45" y="244" fill="#20343a" font-size="16" font-family="sans-serif" font-weight="700">駅</text>
+<text x="687" y="161" fill="#20343a" font-size="16" font-family="sans-serif" font-weight="700">駅</text>
+<g fill="#24776d" stroke="#fff" stroke-width="3">
+<circle cx="125" cy="254" r="7"/><circle cx="174" cy="230" r="7"/><circle cx="252" cy="190" r="7"/><circle cx="360" cy="165" r="7"/><circle cx="480" cy="190" r="7"/><circle cx="584" cy="255" r="7"/><circle cx="645" cy="237" r="7"/>
+</g>
+<g transform="translate(383 167)">
+<rect x="-34" y="-20" width="68" height="32" rx="8" fill="#d45f4e" stroke="#7d3d36" stroke-width="3"/>
+<rect x="-20" y="-15" width="18" height="12" rx="3" fill="#fff"/>
+<rect x="3" y="-15" width="18" height="12" rx="3" fill="#fff"/>
+<circle cx="-20" cy="15" r="7" fill="#20343a"/><circle cx="20" cy="15" r="7" fill="#20343a"/>
+</g>
+<rect x="28" y="22" width="460" height="52" rx="12" fill="#fff" opacity=".94"/>
+<text x="47" y="55" fill="#20343a" font-size="20" font-family="sans-serif" font-weight="700">出発時と到着時はゆっくり、途中は速く</text>
+<text x="28" y="374" fill="#455b4b" font-size="13" font-family="sans-serif">模式図・写真ではありません / Generative Art Lab / CC0 1.0</text>
+</svg>

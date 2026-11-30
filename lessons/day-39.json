@@ -1,0 +1,179 @@
+{
+  "day": 39,
+  "status": "published",
+  "title": "Smoothstep Easing on a Curve",
+  "subtitle": "ゆっくり出発し、途中で速くなり、目的地の前でゆっくり止まる",
+  "topic": "曲線上の加速・減速",
+  "phase": 4,
+  "minutes": 18,
+  "level": "初級",
+  "algorithm": "Smoothstep easing（スムーズステップ）は、経過時間を0〜1に正規化し、E(u)=3u²−2u³で進行率へ変換するイージング・アルゴリズムです。進行率に曲線全長を掛けて目標距離を出し、Day 37の弧長表から対応するtを逆引きします。始点と終点では傾きが0になるため、点はゆっくり出発し、途中で速くなり、到着前に減速します。",
+  "applications": "ゲームキャラクターやカメラの移動、駅へ入る列車、グラフィックの出現・消失、視線を誘導する動きに使えます。",
+  "prerequisites": "Day 37 の弧長表による距離からtへの逆引きと、Day 38 の曲線上を一定速度で進む方法が前提です。",
+  "connection": "Day 38 は距離を時間に比例させ、同じ速度で進みました。今日は時間から進行率を変換し、曲線上の出発と到着をゆるやかにします。",
+  "ruleSummary": "経過時間をu=時間/Tで0〜1にし、E(u)=3u²−2u³で進行率へ変換してから曲線の距離表で位置を求める。",
+  "codeNote": "初期時間は5秒、距離表は1区間40分割です。数値例もT=5秒を使い、デモの初期値と揃えています。",
+  "algorithmVisual": {
+    "src": "./assets/day-39-smoothstep.svg",
+    "alt": "時間に対して一定に進む直線と、始点・終点で傾きがゆるやかなsmoothstep曲線を比べたグラフ。",
+    "caption": "時間を進行率へ変換するイージングの比較図。Generative Art Lab制作、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "駅を出る列車は、すぐに最高速にならない",
+    "story": "列車は駅を出た瞬間から最高速度で走るわけではありません。少しずつ速度を上げ、次の駅に近づくと少しずつ速度を落とします。曲線上の位置も同じで、時間をそのまま距離にせず、出発と到着の近くで進行率が小さくなるように変換します。",
+    "visual": "駅を出発して加速し、目的の駅に近づくと減速する列車の模式図です。",
+    "diagram": "時間 u → smoothstepで進行率 E(u) → 距離 s=L×E(u) → 弧長表から曲線のtを探す"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-39-station-train.svg",
+    "alt": "列車が駅を出発し、途中で速くなり、到着駅の前でゆっくりになる模式図。",
+    "caption": "smoothstep easingの身近なたとえ。Generative Art Lab制作、CC0 1.0。"
+  },
+  "numbers": {
+    "title": "5秒で450px進むなら、1.25秒後は？",
+    "setup": "曲線の全長をL=450px、移動時間をT=5秒とします。時間をu=経過時間/Tに直し、smoothstep E(u)=3u²−2u³を使います。デモ初期時間も5秒です。",
+    "steps": [
+      {
+        "label": "1. 時間を0〜1にする",
+        "calculation": "1.25秒後なら u=1.25/5=0.25。これは5秒間の4分の1です。"
+      },
+      {
+        "label": "2. smoothstepで進行率を出す",
+        "calculation": "E(0.25)=3×0.25²−2×0.25³=0.1875−0.03125=0.15625。まだ全体の15.625%です。"
+      },
+      {
+        "label": "3. 進行率を距離にする",
+        "calculation": "s=450×0.15625=70.3125px。linearなら450×0.25=112.5pxなので、smoothstepは出だしをゆっくりにします。"
+      },
+      {
+        "label": "4. 終わり側も確かめる",
+        "calculation": "u=0.75なら E=0.84375、s=379.6875px。残りの25%時間で約70.3px進み、ゆっくり到着します。"
+      }
+    ],
+    "noteTitle": "途中は少し速くなる",
+    "note": "smoothstepの速さは平均90px/秒（450px÷5秒）から変化します。開始・終了の速さは0、真ん中のu=0.5では平均の1.5倍の135px/秒です。進行率はlinearより前半で小さく、後半で大きくなります。"
+  },
+  "code": "const duration = 5; // デモ初期値: 秒\nconst u = Math.min(elapsed / duration, 1);\nconst progress = 3 * u * u - 2 * u * u * u;\nconst distance = progress * totalLength;\nconst t = parameterAtDistance(table, distance);\nconst position = curveAt(t); // 弧長表から得た場所",
+  "codeHighlight": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "demo": {
+    "title": "曲線上の出発・到着を調整する",
+    "caption": "Day 38 の遠心 Catmull–Rom曲線に、linear・ease-in・ease-out・smoothstepを適用します。初期値は5秒、距離表40分割/区間です。時間を一秒ずつ進め、曲線上とグラフの両方で動き方を比べられます。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:14px;background:#f4f2ea;color:#20343a;font:15px/1.5 system-ui,sans-serif}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin-bottom:12px}label{display:grid;gap:4px;font-size:13px}select,input,button{min-height:44px;padding:7px;border:1px solid #bac5bf;border-radius:8px;background:#fff;color:#20343a;font:inherit}input[type=range]{padding:0;accent-color:#24776d}.wrap{padding:8px;border:1px solid #d3d8d0;border-radius:10px;background:#fff}.wrap canvas{display:block;width:100%;height:auto;aspect-ratio:13/9;border-radius:6px;touch-action:none}.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}.actions button{cursor:pointer;background:#20343a;color:white}.status{font-size:13px;font-weight:650}.note{font-size:13px;color:#596660;margin:9px 0 0}@media(max-width:560px){body{padding:10px}.controls{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:370px){.controls{grid-template-columns:1fr}}\n</style></head><body>\n<div class=\"controls\">\n<label>時間から進行率への変換<select id=\"easing\"><option value=\"linear\">一定（linear）</option><option value=\"in\">ゆっくり出発（ease-in）</option><option value=\"out\">ゆっくり停止（ease-out）</option><option value=\"smooth\" selected>出発・到着をゆっくり（smoothstep）</option></select></label>\n<label>移動時間 T <output id=\"durationOut\">5 秒</output><input id=\"duration\" type=\"range\" min=\"2\" max=\"10\" step=\"1\" value=\"5\"></label>\n<label>距離表の細かさ <output id=\"resOut\">40/区間</output><input id=\"resolution\" type=\"range\" min=\"8\" max=\"80\" step=\"8\" value=\"40\"></label>\n<label>動く点の大きさ <output id=\"sizeOut\">9 px</output><input id=\"size\" type=\"range\" min=\"5\" max=\"18\" step=\"1\" value=\"9\"></label>\n<label>点の形<select id=\"shape\"><option value=\"circle\">円</option><option value=\"square\">四角</option><option value=\"triangle\">三角</option></select></label>\n<label>色<select id=\"palette\"><option value=\"coral\">朱色</option><option value=\"teal\">青緑</option><option value=\"violet\">紫</option></select></label>\n<label>アンカーを表示<input id=\"guides\" type=\"checkbox\" checked></label>\n</div>\n<div class=\"wrap\"><canvas id=\"canvas\" width=\"520\" height=\"360\" aria-label=\"曲線上の点にlinearやsmoothstepの動きをつけるアニメーション\"></canvas></div>\n<div class=\"actions\"><button id=\"play\" type=\"button\">再生</button><button id=\"step\" type=\"button\">1秒進める</button><button id=\"reset\" type=\"button\">最初に戻す</button><span id=\"status\" class=\"status\" aria-live=\"polite\"></span></div>\n<p class=\"note\">赤い点が現在位置、うすい丸が時間を4分割した位置です。P₀〜P₄はドラッグできます。止めた状態で「1秒進める」と時間ごとの進み方を比べやすくなります。</p>\n<script>\n(function(){\nconst W=520,H=360,canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');\nconst initial=[{x:35,y:210},{x:115,y:50},{x:210,y:205},{x:300,y:70},{x:485,y:220}];\nlet anchors=initial.map(p=>({x:p.x,y:p.y})),drag=-1,dpr=1,running=false,elapsed=0,lastNow=0,frameId=0;\nconst $=id=>document.getElementById(id),alpha=0.5;\nconst mix=(a,b,u)=>({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u});\nconst gap=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);\nfunction curveSegment(P0,P1,P2,P3,u){\nconst d0=Math.max(gap(P0,P1)**alpha,1e-4),d1=Math.max(gap(P1,P2)**alpha,1e-4),d2=Math.max(gap(P2,P3)**alpha,1e-4);\nconst t0=0,t1=d0,t2=d0+d1,t3=t2+d2,t=t1+(t2-t1)*u;\nconst A1=mix(P0,P1,(t-t0)/(t1-t0)),A2=mix(P1,P2,(t-t1)/(t2-t1)),A3=mix(P2,P3,(t-t2)/(t3-t2));\nconst B1=mix(A1,A2,(t-t0)/(t2-t0)),B2=mix(A2,A3,(t-t1)/(t3-t1));\nreturn mix(B1,B2,(t-t1)/(t2-t1));\n}\nfunction curveAt(t){\nconst segments=anchors.length-1,i=Math.max(0,Math.min(segments-1,Math.floor(t))),u=Math.max(0,Math.min(1,t-i));\nconst P1=anchors[i],P2=anchors[i+1],P0=i?anchors[i-1]:{x:2*P1.x-P2.x,y:2*P1.y-P2.y},P3=i+2<anchors.length?anchors[i+2]:{x:2*P2.x-P1.x,y:2*P2.y-P1.y};\nreturn curveSegment(P0,P1,P2,P3,u);\n}\nfunction lengthTable(resolution){\nconst segments=anchors.length-1,steps=segments*resolution,table=[{t:0,s:0,p:curveAt(0)}];let sum=0,prev=table[0].p;\nfor(let k=1;k<=steps;k++){const t=segments*k/steps,p=curveAt(t);sum+=gap(prev,p);table.push({t,s:sum,p});prev=p}\nreturn table;\n}\nfunction lowerBound(table,target){\nlet lo=0,hi=table.length-1;while(lo<hi){const m=Math.floor((lo+hi)/2);if(table[m].s<target)lo=m+1;else hi=m}return lo;\n}\nfunction parameterAtDistance(table,s){\nconst j=lowerBound(table,s),b=table[j],a=table[Math.max(0,j-1)],f=(s-a.s)/Math.max(1e-9,b.s-a.s);return a.t+(b.t-a.t)*f;\n}\nfunction ease(u){\nif($('easing').value==='linear')return u;\nif($('easing').value==='in')return u*u;\nif($('easing').value==='out')return 1-(1-u)*(1-u);\nreturn u*u*(3-2*u);\n}\nfunction color(){return {coral:'#d45f4e',teal:'#24776d',violet:'#7351a8'}[$('palette').value]}\nfunction resize(){dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);draw()}\nfunction draw(){\nif(!ctx)return;ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);\nconst resolution=Number($('resolution').value),table=lengthTable(resolution),L=table[table.length-1].s,segments=anchors.length-1,T=Number($('duration').value),u=Math.max(0,Math.min(1,elapsed/T)),progress=ease(u),t=parameterAtDistance(table,progress*L),p=curveAt(t);\nctx.beginPath();table.forEach((q,i)=>{if(i===0)ctx.moveTo(q.p.x,q.p.y);else ctx.lineTo(q.p.x,q.p.y)});ctx.strokeStyle='#a7b3ad';ctx.lineWidth=4;ctx.lineCap='round';ctx.stroke();\nfor(let i=0;i<=4;i++){const q=ease(i/4),mark=curveAt(parameterAtDistance(table,q*L));ctx.beginPath();ctx.arc(mark.x,mark.y,5,0,Math.PI*2);ctx.fillStyle='#d8ded9';ctx.fill()}\nif($('guides').checked){anchors.forEach((q,i)=>{ctx.beginPath();ctx.arc(q.x,q.y,10,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#354f5a';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#20343a';ctx.font='12px system-ui';ctx.fillText('P'+i,q.x+11,q.y-10)})}\nconst r=Number($('size').value),shape=$('shape').value;ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle=color();\nif(shape==='circle'){ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill()}\nelse if(shape==='square')ctx.fillRect(-r,-r,2*r,2*r);\nelse{ctx.beginPath();ctx.moveTo(0,-r*1.3);ctx.lineTo(r*1.2,r);ctx.lineTo(-r*1.2,r);ctx.closePath();ctx.fill()}\nctx.restore();\nconst gx=74,gy=268,gw=410,gh=66;ctx.beginPath();ctx.moveTo(gx,gy+gh);ctx.lineTo(gx+gw,gy+gh);ctx.moveTo(gx,gy);ctx.lineTo(gx,gy+gh);ctx.strokeStyle='#89968f';ctx.lineWidth=1;ctx.stroke();\nctx.beginPath();ctx.moveTo(gx,gy+gh);ctx.lineTo(gx+gw,gy);ctx.setLineDash([6,5]);ctx.strokeStyle='#b6bfba';ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([]);\nctx.beginPath();for(let k=0;k<=80;k++){const x=k/80,y=ease(x);if(k===0)ctx.moveTo(gx+x*gw,gy+gh-y*gh);else ctx.lineTo(gx+x*gw,gy+gh-y*gh)}ctx.strokeStyle=color();ctx.lineWidth=3;ctx.stroke();\nctx.beginPath();ctx.arc(gx+u*gw,gy+gh-progress*gh,5,0,Math.PI*2);ctx.fillStyle=color();ctx.fill();ctx.fillStyle='#50615a';ctx.font='11px system-ui';ctx.fillText('時間 u → 進行率 E(u)',gx,gy-8);\n$('durationOut').textContent=T+' 秒';$('resOut').textContent=resolution+'/区間';$('sizeOut').textContent=r+' px';\n$('status').textContent='曲線長 '+Math.round(L)+' px ／ 時間 '+elapsed.toFixed(1)+' / '+T+' 秒 ／ 進行率 '+Math.round(progress*100)+'%';\n}\nfunction animate(now){\nif(!running)return;const dt=Math.min(.05,Math.max(0,(now-lastNow)/1000));lastNow=now;elapsed=Math.min(Number($('duration').value),elapsed+dt);draw();\nif(elapsed>=Number($('duration').value)){running=false;$('play').textContent='もう一度再生';return}\nframeId=requestAnimationFrame(animate);\n}\nfunction toggle(){\nif(running){running=false;cancelAnimationFrame(frameId);$('play').textContent='再生';draw();return}\nif(elapsed>=Number($('duration').value))elapsed=0;running=true;lastNow=performance.now();$('play').textContent='一時停止';frameId=requestAnimationFrame(animate);\n}\ndocument.querySelectorAll('select,input').forEach(el=>el.addEventListener('input',draw));\n$('play').addEventListener('click',toggle);\n$('step').addEventListener('click',()=>{if(running)toggle();elapsed=Math.min(Number($('duration').value),elapsed+1);draw();if(elapsed>=Number($('duration').value))$('play').textContent='もう一度再生'});\n$('reset').addEventListener('click',()=>{if(running)toggle();anchors=initial.map(p=>({x:p.x,y:p.y}));elapsed=0;$('easing').value='smooth';$('duration').value='5';$('resolution').value='40';$('size').value='9';$('shape').value='circle';$('palette').value='coral';$('guides').checked=true;$('play').textContent='再生';draw()});\nfunction xy(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}\ncanvas.addEventListener('pointerdown',e=>{const q=xy(e);let d=20;anchors.forEach((p,i)=>{const n=gap(p,q);if(n<d){d=n;drag=i}});if(drag>=0){canvas.setPointerCapture(e.pointerId);e.preventDefault()}});\ncanvas.addEventListener('pointermove',e=>{if(drag<0)return;const q=xy(e);anchors[drag]={x:Math.max(8,Math.min(W-8,q.x)),y:Math.max(8,Math.min(245,q.y))};draw()});\ncanvas.addEventListener('pointerup',()=>drag=-1);canvas.addEventListener('pointercancel',()=>drag=-1);\nwindow.addEventListener('resize',resize);resize();\n})();\n</script></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "1. 一定速度を見る",
+      "action": "動き方をlinearにし、一時停止のまま「1秒進める」を押していきます。",
+      "observe": "うすい丸の間隔がほぼ揃い、時間に比例して進むことを確認します。",
+      "demoState": [
+        {
+          "selector": "#easing",
+          "value": "linear"
+        }
+      ]
+    },
+    {
+      "title": "2. smoothstepを試す",
+      "action": "同じ時間5秒のままsmoothstepへ切り替え、1秒ずつ進めます。",
+      "observe": "出発側の目印が近く、中央側は離れ、到着側でまた近づくことを見ます。",
+      "demoState": [
+        {
+          "selector": "#easing",
+          "value": "smooth"
+        }
+      ]
+    },
+    {
+      "title": "3. 始めだけゆっくりにする",
+      "action": "ease-inとease-outを選び、それぞれ一秒送りで前半・後半を観察します。",
+      "observe": "ease-inは出発がゆっくり、ease-outは停止がゆっくりになる違いを説明します。",
+      "demoState": [
+        {
+          "selector": "#easing",
+          "value": "in → out"
+        }
+      ]
+    },
+    {
+      "title": "4. 移動時間を変える",
+      "action": "smoothstepのままTを2秒、次に10秒にします。",
+      "observe": "同じ進行率カーブでも短い時間は全体が速く、長い時間はゆっくり動くことを見ます。",
+      "demoState": [
+        {
+          "selector": "#duration",
+          "value": "2 → 10"
+        }
+      ]
+    },
+    {
+      "title": "5. 曲線と見た目を改造する",
+      "action": "アンカーをドラッグし、距離表の細かさ、点の形や色を調整します。",
+      "observe": "経路・時間変換・点の見た目が別々のルールで決まることを整理します。",
+      "demoState": [
+        {
+          "selector": "#resolution",
+          "value": "8 → 80"
+        },
+        {
+          "selector": "#shape",
+          "value": "circle / square / triangle"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Thomas Eakins",
+    "work": "The Biglin Brothers Racing, 1872",
+    "context": "トーマス・イーキンズが描いた《The Biglin Brothers Racing》は、兄弟がボートを漕いで競う場面です。国立美術館の作品記録では、兄弟がレース中に漕ぐ様子と、次のストロークに移る姿が紹介されています。",
+    "relation": "ボートを漕ぐ動きを見て、動き始めと終わりの速度をどう演出するか考えます。",
+    "highlight": "二人は一艘のボートでレースをしています。絵の動きを眺めた後、デモの点に出発時と到着時の緩急を付けてみましょう。",
+    "references": [
+      {
+        "source": "Wikimedia Commons / National Gallery of Art",
+        "label": "作品画像・CC0 1.0の記録",
+        "url": "https://commons.wikimedia.org/wiki/File:Thomas_Eakins,_The_Biglin_Brothers_Racing,_1872,_NGA_42848.jpg"
+      },
+      {
+        "source": "Creative Commons",
+        "label": "CC0 1.0 Universalのライセンス",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    ],
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Thomas_Eakins%2C_The_Biglin_Brothers_Racing%2C_1872%2C_NGA_42848.jpg/1280px-Thomas_Eakins%2C_The_Biglin_Brothers_Racing%2C_1872%2C_NGA_42848.jpg",
+      "alt": "トーマス・イーキンズの絵画。川の上で二人の漕ぎ手がレース用ボートを進める。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Thomas_Eakins,_The_Biglin_Brothers_Racing,_1872,_NGA_42848.jpg",
+      "license": "CC0 1.0",
+      "credit": "Thomas Eakins, The Biglin Brothers Racing, 1872. National Gallery of Art, CC0 1.0 via Wikimedia Commons."
+    },
+    "realWorldExample": {
+      "title": "駅を出発して停車する列車",
+      "description": "列車が曲がる線路を進み、出発時はゆっくり加速し、次の駅の前で減速する様子を描いた模式図です。写真ではなく、このレッスン用に作った図です。",
+      "relation": "移動時間を進行率に変換して、出発と到着の近くで進む距離を小さくするのは、列車が駅を出て止まるときの緩急に似ています。",
+      "visual": {
+        "src": "./assets/day-39-station-train.svg",
+        "alt": "曲がる線路を駅から出発し、途中で速く進み、到着駅の前で減速する列車の模式図。",
+        "caption": "駅間を移動する列車の模式図。Generative Art Lab制作、CC0 1.0。"
+      }
+    }
+  },
+  "extension": {
+    "title": "複数の動きを重ねる",
+    "keywords": [
+      "smoothstep",
+      "staggered animation",
+      "phase offset",
+      "motion choreography"
+    ],
+    "next": "Day 40では、時間差を付けた複数の点を同じ曲線に沿って動かし、連続する動きのリズムを作ります。"
+  },
+  "goalTitle": "移動の始まりと終わりに緩急を付ける",
+  "ruleCode": "u = 経過時間/T、E(u) = 3u²−2u³、距離 s = L×E(u)"
+}
