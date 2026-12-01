@@ -57,7 +57,7 @@
     "noteTitle": "間隔を変えると波の見え方も変わる",
     "note": "Δを小さくすると点が詰まり、次々に動いて見えます。Δを大きくすると、前の点が進んでから次が出発します。開始順を逆にすれば、同じルールで波が反対方向へ進みます。"
   },
-  "code": "const start = index * delay; // indexは0から数える\\nconst u = Math.max(0, Math.min(1, (elapsed - start) / duration));\\nconst progress = 3 * u * u - 2 * u * u * u;\\nconst distance = progress * L;\\nconst t = parameterAtDistance(table, distance);\\nconst position = curveAt(t); // 全点が同じ曲線を使う",
+  "code": "const start = index * delay; // indexは0から数える\nconst u = Math.max(0, Math.min(1, (elapsed - start) / duration));\nconst progress = 3 * u * u - 2 * u * u * u;\nconst distance = progress * L;\nconst t = parameterAtDistance(table, distance);\nconst position = curveAt(t); // 全点が同じ曲線を使う",
   "codeHighlight": [
     1,
     2,
