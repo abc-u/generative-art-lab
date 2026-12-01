@@ -7,12 +7,12 @@
   "phase": 4,
   "minutes": 18,
   "level": "初級",
-  "algorithm": "Staggered animation（スタガード・アニメーション）は、複数の図形に同じ動きのルールを使い、図形ごとに開始時刻だけを少しずつずらす方法です。点iの開始をi×Δ秒後にし、開始後の時間をT秒で0〜1に直してsmoothstep E(u)=3u²−2u³を適用します。進行率×曲線長から距離を出し、弧長表で位置を逆引きするので、同じ曲線を順番に進む動きになります。",
+  "algorithm": "Staggered animation（スタガード・アニメーション）は、複数の図形に同じ動きのルールを使い、図形ごとに開始時刻だけを少しずつずらす方法です。点の番号を0から数え、点iの開始をi×Δ秒後にします。開始後の時間をT秒で0〜1に直してsmoothstep E(u)=3u²−2u³を適用し、進行率×曲線長から距離を出し、弧長表で位置を逆引きします。同じ曲線を順番に進む動きになります。",
   "applications": "文字や図形を順に登場させる演出、ゲームの敵や粒子の移動、観客席のウェーブ、作品の視線誘導に使えます。",
   "prerequisites": "Day 37の弧長表による距離から位置への逆引きと、Day 39のsmoothstepによる加速・減速が前提です。",
   "connection": "Day 39では一つの点の出発時刻と到着時刻を滑らかにしました。今日はその移動を複数の点で共有し、開始時刻に間隔Δをつけて順番に動かします。",
-  "ruleSummary": "点iの開始時刻をi×Δにずらし、各点で「残り時間÷移動時間」をsmoothstepに通して、同じ曲線上の距離へ変換する。",
-  "codeNote": "初期設定は点5個、開始間隔0.5秒、移動時間4秒、距離表40分割/区間です。数値例は同じ値と、曲線長780pxを使います。",
+  "ruleSummary": "点iの開始時刻をi×Δにずらし、各点で「開始後の時間÷T」をsmoothstepに通して、同じ曲線上の距離へ変換する。",
+  "codeNote": "初期設定は5個、間隔0.5秒、移動時間4秒、距離表40分割/区間です。数値例はデモ初期の曲線長780pxを使います。",
   "algorithmVisual": {
     "src": "./assets/day-40-staggered-timeline.svg",
     "alt": "一本の曲線を五つの点が順番に進み、下の時間表では開始時刻が0.5秒ずつずれていく図。",
@@ -57,7 +57,7 @@
     "noteTitle": "間隔を変えると波の見え方も変わる",
     "note": "Δを小さくすると点が詰まり、次々に動いて見えます。Δを大きくすると、前の点が進んでから次が出発します。開始順を逆にすれば、同じルールで波が反対方向へ進みます。"
   },
-  "code": "const start = index * delay; // 点ごとの開始時刻\\nconst u = clamp((elapsed - start) / duration, 0, 1);\\nconst progress = 3 * u * u - 2 * u * u * u;\\nconst distance = progress * pathLength;\\nconst q = parameterAtDistance(table, distance);\\nconst position = curveAt(q); // 全点が同じ曲線を使う",
+  "code": "const start = index * delay; // indexは0から数える\\nconst u = Math.max(0, Math.min(1, (elapsed - start) / duration));\\nconst progress = 3 * u * u - 2 * u * u * u;\\nconst distance = progress * L;\\nconst t = parameterAtDistance(table, distance);\\nconst position = curveAt(t); // 全点が同じ曲線を使う",
   "codeHighlight": [
     1,
     2,
