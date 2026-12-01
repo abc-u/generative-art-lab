@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" role="img" aria-labelledby="title desc">
+<title id="title">観客席を進むスタジアムウェーブ</title>
+<desc id="desc">競技場の観客が一斉ではなく、隣の人の動きに続いて順番に立ち上がる模式図。立つ人の列が観客席に沿って波のように移動する。</desc>
+<rect width="800" height="440" rx="22" fill="#edf3ef"/>
+<path d="M65 350 Q400 40 735 350" fill="none" stroke="#aab9b0" stroke-width="22"/>
+<path d="M77 352 Q400 72 723 352" fill="none" stroke="#677a70" stroke-width="4"/>
+<path d="M105 328 Q400 96 695 328" fill="none" stroke="#ccd5d0" stroke-width="3" stroke-dasharray="8 8"/>
+<text x="278" y="67" fill="#20343a" font-size="25" font-family="sans-serif" font-weight="700">観客席を順番に立ち上がる</text>
+<g font-family="sans-serif" font-weight="700" text-anchor="middle">
+<g transform="translate(170 269)"><circle cy="-30" r="16" fill="#e56b54"/><path d="M-13 -11V30 M13 -11V30 M-13 2L-31 -14 M13 2L31 -14" stroke="#e56b54" stroke-width="12" stroke-linecap="round"/><text y="59" fill="#20343a" font-size="13">先に立つ</text></g>
+<g transform="translate(292 204)"><circle cy="-29" r="15" fill="#e7a23e"/><path d="M-12 -10V30 M12 -10V30 M-12 2L-27 -13 M12 2L27 -13" stroke="#e7a23e" stroke-width="11" stroke-linecap="round"/><text y="55" fill="#20343a" font-size="13">少し後</text></g>
+<g transform="translate(408 168)"><circle cy="-29" r="15" fill="#4e9b87"/><path d="M-12 -10V30 M12 -10V30 M-12 2L-27 -13 M12 2L27 -13" stroke="#4e9b87" stroke-width="11" stroke-linecap="round"/><text y="55" fill="#20343a" font-size="13">さらに後</text></g>
+<g transform="translate(523 204)"><circle cy="-29" r="15" fill="#657cc1"/><path d="M-12 -10V30 M12 -10V30 M-12 2L-27 -13 M12 2L27 -13" stroke="#657cc1" stroke-width="11" stroke-linecap="round"/><text y="55" fill="#20343a" font-size="13">続いて</text></g>
+<g transform="translate(640 269)"><circle cy="-30" r="16" fill="#996ab5"/><path d="M-13 -11V30 M13 -11V30 M-13 2L-31 -14 M13 2L31 -14" stroke="#996ab5" stroke-width="12" stroke-linecap="round"/><text y="59" fill="#20343a" font-size="13">最後に立つ</text></g>
+</g>
+<path d="M162 372 C300 404 493 403 645 370" fill="none" stroke="#24776d" stroke-width="5" stroke-linecap="round"/>
+<path d="M632 358L650 369L632 380" fill="none" stroke="#24776d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="270" y="422" fill="#40554d" font-size="15" font-family="sans-serif">となりとの時間差 Δ が、波の進む速さを決める</text>
+<text x="32" y="28" fill="#596b63" font-size="12" font-family="sans-serif">模式図 / Generative Art Lab / CC0 1.0</text>
+</svg>
