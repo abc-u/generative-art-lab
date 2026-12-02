@@ -341,6 +341,14 @@
       "description": "点ごとに開始時刻をずらし、同じsmoothstepと曲線を使って、連続する動きのリズムを作る。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 41,
+      "title": "Traveling Wave on a Curve",
+      "topic": "曲線上の進行波",
+      "description": "距離と時間で位相を変え、曲線に沿って進む波を描く",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
