@@ -1,0 +1,205 @@
+{
+  "day": 41,
+  "status": "published",
+  "title": "Traveling Wave on a Curve",
+  "subtitle": "距離と時間で位相を変え、曲線に沿って進む波を描く",
+  "topic": "曲線上の進行波",
+  "phase": 4,
+  "minutes": 18,
+  "level": "初級",
+  "algorithm": "進行波（traveling wave）は、経路上の距離sと時刻tから位相φ=2π(s/λ−t/P)を計算し、正弦で横方向のずれd=A sinφを求める方法です。λは波長（山から次の山までの距離）、Pは周期（同じ場所で山が戻る時間）、Aは振幅です。点を曲線上に等距離で並べ、接線に直角な法線方向へdだけ動かすと、曲線に沿う波模様ができます。波の速さはv=λ/Pです。",
+  "applications": "水面の波、ロープの揺れ、曲線を走る発光パルス、列を伝わる振動、音や光の波形を描く表現に使えます。",
+  "prerequisites": "Day 37の弧長表による距離から位置への逆引き、Day 39の時間を割合に直す考え方、Day 40の曲線上で位置を計算する方法が役立ちます。",
+  "connection": "Day 40では点そのものが時間差で曲線を移動しました。Day 41では点を距離ごとに曲線へ置いたまま、時刻と位置から波の位相を計算し、法線方向へ揺らします。動く点を追うルールから、形として進む波を描くルールへ進みます。",
+  "ruleSummary": "曲線上の距離sと時刻tから位相φ=2π(s/λ−t/P)を求め、点を法線方向へA sinφだけ動かす。λ/Pが波の進む速さ。",
+  "codeNote": "デモ初期値は波長180px、周期2秒、振幅24px、点の間隔45pxです。各点は弧長表から45pxずつ離して置きます。",
+  "goalTitle": "距離と時間から、曲線上を進む波を作る",
+  "ruleCode": "φ=2π(s/λ−t/P)、d=A sinφ、v=λ/P",
+  "algorithmVisual": {
+    "src": "./assets/day-41-traveling-wave.svg",
+    "alt": "曲線上の距離sに等間隔の点を置き、正弦の位相に応じて法線方向へずらす進行波の図。",
+    "caption": "距離と時刻から波のずれを計算する進行波。Generative Art Lab制作、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "水面の山が、場所を移って見える",
+    "story": "池に小石を落とすと、水面の輪が広がります。水面の一か所を見続けると上下に揺れ、少し離れた場所では少し遅れて同じ揺れが起こります。曲線上の各点でも、場所sと時刻tから「今は波のどの段階か」を計算すれば、点を一つずつ動かす代わりに、全体に進む波を描けます。",
+    "visual": "曲線を基準線とし、山と谷が距離方向へ動く様子を示す図です。",
+    "diagram": "距離sと時刻t → 位相φ → sinでずれd → 曲線の法線方向へ点を移動"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-41-water-ripples.svg",
+    "alt": "池に落ちた小石を中心に、水面の同心円状の波紋が外へ広がる模式図。",
+    "caption": "小石を落とした水面の波紋を描いた模式図。Generative Art Lab制作、CC0 1.0。"
+  },
+  "numbers": {
+    "title": "波の山は0.5秒でどこへ進む？",
+    "setup": "波長λ=180px、周期P=2秒、振幅A=24px、点の間隔45pxです。デモの初期値と同じにします。位相φ=2π(s/λ−t/P)、ずれd=A sinφを使います。",
+    "steps": [
+      {
+        "label": "1. 0秒時点の45px地点",
+        "calculation": "s=45px、t=0秒なら φ=2π(45/180−0)=π/2。sin(π/2)=1なので、ずれはd=24×1=+24pxです。"
+      },
+      {
+        "label": "2. 同じ地点を0.5秒後に見る",
+        "calculation": "s=45px、t=0.5秒なら φ=2π(45/180−0.5/2)=0。sin(0)=0なので、基準線上に戻りd=0pxです。"
+      },
+      {
+        "label": "3. 45px先の地点を見る",
+        "calculation": "s=90px、t=0.5秒なら φ=2π(90/180−0.5/2)=π/2。ずれは再びd=+24pxです。山がs=45pxからs=90pxへ移りました。"
+      },
+      {
+        "label": "4. 波の速さを求める",
+        "calculation": "0.5秒で45px進んだので速さは45÷0.5=90px/秒。式でもv=λ/P=180÷2=90px/秒です。"
+      }
+    ],
+    "noteTitle": "点の間隔と波長は別の値",
+    "note": "45px間隔は波を描く点の密度、180pxの波長は山から次の山までの距離です。間隔を細かくすると描写が滑らかになり、波長を短くすると山と谷が増えます。"
+  },
+  "code": "const direction = isForward ? 1 : -1; // 終点方向なら+1、逆方向なら−1\nconst phase = 2 * Math.PI * (distance / wavelength - direction * time / period); // 距離と時刻から位相を決める\nconst offset = amplitude * Math.sin(phase); // 位相を法線方向のずれにする\nconst point = pointAtDistance(table, distance); // 弧長表から曲線上の位置を探す\nconst tangent = tangentAtDistance(table, distance); // 曲線の進む向きを求める\nconst normal = { x: -tangent.y, y: tangent.x }; // 接線に直角な向き\nconst wavePoint = { x: point.x + normal.x * offset, y: point.y + normal.y * offset };",
+  "codeHighlight": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "demo": {
+    "title": "曲線に沿って進む波を試す",
+    "caption": "初期値は波長180px、周期2秒、振幅24px、点間隔45pxです。S字・アーチ・おわん形の経路、波長、周期、振幅、進行方向、点の間隔、形、色、サイズを変えて、波の形と速さを比べます。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;background:#f4f2ea;color:#20343a;font:15px/1.5 system-ui,sans-serif}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:9px;margin-bottom:12px}label{display:grid;gap:4px;font-size:13px}select,input,button{min-height:44px;padding:7px;border:1px solid #bac5bf;border-radius:8px;background:#fff;color:#20343a;font:inherit}input[type=range]{padding:0;accent-color:#24776d}.wrap{padding:7px;border:1px solid #d3d8d0;border-radius:10px;background:#fff}.wrap canvas{display:block;width:100%;height:auto;aspect-ratio:13/10;border-radius:6px;touch-action:none}.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}.actions button{cursor:pointer;background:#20343a;color:#fff}.status{font-size:13px;font-weight:650}.note{font-size:13px;color:#596660;margin:8px 0 0}@media(max-width:560px){body{padding:9px}.controls{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:370px){.controls{grid-template-columns:1fr}}\n</style></head><body>\n<div class=\"controls\">\n<label>経路<select id=\"route\"><option value=\"s\" selected>S字</option><option value=\"arch\">アーチ</option><option value=\"bowl\">おわん形</option></select></label>\n<label>波長 λ <output id=\"waveOut\">180 px</output><input id=\"wavelength\" type=\"range\" min=\"90\" max=\"360\" step=\"30\" value=\"180\"></label>\n<label>周期 P <output id=\"periodOut\">2.0 秒</output><input id=\"period\" type=\"range\" min=\"1\" max=\"4\" step=\"0.5\" value=\"2\"></label>\n<label>振幅 A <output id=\"ampOut\">24 px</output><input id=\"amplitude\" type=\"range\" min=\"0\" max=\"40\" step=\"2\" value=\"24\"></label>\n<label>点の間隔 Δs <output id=\"spacingOut\">45 px</output><input id=\"spacing\" type=\"range\" min=\"30\" max=\"90\" step=\"15\" value=\"45\"></label>\n<label>時刻 t <output id=\"timeOut\">0.00 秒</output><input id=\"time\" type=\"range\" min=\"0\" max=\"4\" step=\"0.5\" value=\"0\"></label>\n<label>進行方向<select id=\"direction\"><option value=\"forward\" selected>始点から終点へ</option><option value=\"reverse\">終点から始点へ</option></select></label>\n<label>点の形<select id=\"shape\"><option value=\"circle\" selected>円</option><option value=\"square\">四角</option><option value=\"diamond\">ひし形</option></select></label>\n<label>色<select id=\"palette\"><option value=\"blue\" selected>藍と朱</option><option value=\"warm\">あたたかい色</option><option value=\"green\">水辺の色</option></select></label>\n<label>点の大きさ <output id=\"sizeOut\">7 px</output><input id=\"size\" type=\"range\" min=\"4\" max=\"14\" step=\"1\" value=\"7\"></label>\n<label>経路のハンドル<input id=\"guides\" type=\"checkbox\" checked></label>\n</div>\n<div class=\"wrap\"><canvas id=\"canvas\" width=\"520\" height=\"400\" aria-label=\"曲線上の等間隔の点が、正弦の進行波に合わせて法線方向へ動く図\"></canvas></div>\n<div class=\"actions\"><button id=\"play\" type=\"button\">再生</button><button id=\"step\" type=\"button\">0.5秒進める</button><button id=\"reset\" type=\"button\">初期化</button><button id=\"save\" type=\"button\">PNG保存</button><span id=\"status\" class=\"status\" aria-live=\"polite\"></span></div>\n<p class=\"note\">うすい線が基準の曲線、太い線と点が波の形です。P1・P2のハンドルをドラッグして経路を変えられます。初期値は λ=180px、P=2秒、A=24px、点の間隔45pxです。</p>\n<script>\n(function(){\nconst W=520,H=400,canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');\nconst presets={s:[{x:30,y:210},{x:135,y:25},{x:385,y:375},{x:490,y:150}],arch:[{x:30,y:275},{x:145,y:35},{x:375,y:35},{x:490,y:275}],bowl:[{x:30,y:100},{x:145,y:365},{x:375,y:365},{x:490,y:100}]};\nlet P=presets.s.map(p=>({...p})),elapsed=0,running=false,last=0,frame=0,dpr=1,drag=-1;\nconst $=id=>document.getElementById(id),TAU=Math.PI*2;\nconst colors={blue:['#215a78','#3c8fa0','#e46c50','#d5a64c'],warm:['#b9443d','#d96b4b','#e4a44b','#8b554f'],green:['#236d66','#489887','#d99557','#7d9b74']};\nconst dist=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);\nfunction curve(t){const u=1-t;return{x:u*u*u*P[0].x+3*u*u*t*P[1].x+3*u*t*t*P[2].x+t*t*t*P[3].x,y:u*u*u*P[0].y+3*u*u*t*P[1].y+3*u*t*t*P[2].y+t*t*t*P[3].y}}\nfunction derivative(t){const u=1-t;return{x:3*u*u*(P[1].x-P[0].x)+6*u*t*(P[2].x-P[1].x)+3*t*t*(P[3].x-P[2].x),y:3*u*u*(P[1].y-P[0].y)+6*u*t*(P[2].y-P[1].y)+3*t*t*(P[3].y-P[2].y)}}\nfunction tableBuild(){const table=[{t:0,s:0,p:curve(0)}];let length=0,prev=table[0].p;for(let i=1;i<=400;i++){const t=i/400,p=curve(t);length+=dist(prev,p);table.push({t,s:length,p});prev=p}return table}\nfunction parameterAtDistance(table,s){s=Math.max(0,Math.min(table[table.length-1].s,s));let lo=0,hi=table.length-1;while(lo<hi){const mid=(lo+hi)>>1;if(table[mid].s<s)lo=mid+1;else hi=mid}const b=table[lo],a=table[Math.max(0,lo-1)],f=(s-a.s)/Math.max(1e-9,b.s-a.s);return a.t+(b.t-a.t)*f}\nfunction pointAtDistance(table,s){return curve(parameterAtDistance(table,s))}\nfunction phaseAt(s,time,lambda,period,direction){const sign=direction==='forward'?1:-1;return TAU*(s/lambda-sign*time/period)}\nfunction offsetAt(s,time,lambda,period,amplitude,direction){return amplitude*Math.sin(phaseAt(s,time,lambda,period,direction))}\nfunction displacedPoint(table,s,time,lambda,period,amplitude,direction){const t=parameterAtDistance(table,s),p=curve(t),v=derivative(t),m=Math.hypot(v.x,v.y)||1,n={x:-v.y/m,y:v.x/m},d=offsetAt(s,time,lambda,period,amplitude,direction);return{x:p.x+n.x*d,y:p.y+n.y*d}}\nfunction resize(){dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);draw()}\nfunction draw(){\nctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);\nconst table=tableBuild(),L=table[table.length-1].s,lambda=Number($('wavelength').value),period=Number($('period').value),amplitude=Number($('amplitude').value),spacing=Number($('spacing').value),direction=$('direction').value,count=Math.floor(L/spacing)+1;\nctx.beginPath();table.forEach((q,i)=>{if(i===0)ctx.moveTo(q.p.x,q.p.y);else ctx.lineTo(q.p.x,q.p.y)});ctx.strokeStyle='#b9c6c0';ctx.lineWidth=2;ctx.setLineDash([5,6]);ctx.stroke();ctx.setLineDash([]);\nctx.beginPath();for(let s=0;s<=L;s+=3){const q=displacedPoint(table,s,elapsed,lambda,period,amplitude,direction);if(s===0)ctx.moveTo(q.x,q.y);else ctx.lineTo(q.x,q.y)}const end=displacedPoint(table,L,elapsed,lambda,period,amplitude,direction);ctx.lineTo(end.x,end.y);ctx.strokeStyle='#315e68';ctx.lineWidth=3;ctx.lineCap='round';ctx.stroke();\nfor(let i=0;i<count;i++){const s=i*spacing,q=displacedPoint(table,s,elapsed,lambda,period,amplitude,direction),r=Number($('size').value),shape=$('shape').value,col=colors[$('palette').value][i%4];ctx.save();ctx.translate(q.x,q.y);ctx.rotate(shape==='diamond'?Math.PI/4:0);ctx.fillStyle=col;ctx.strokeStyle='#fff';ctx.lineWidth=2;if(shape==='circle'){ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();ctx.stroke()}else{ctx.fillRect(-r,-r,2*r,2*r);ctx.strokeRect(-r,-r,2*r,2*r)}ctx.restore()}\nif($('guides').checked){ctx.beginPath();ctx.moveTo(P[0].x,P[0].y);ctx.lineTo(P[1].x,P[1].y);ctx.moveTo(P[2].x,P[2].y);ctx.lineTo(P[3].x,P[3].y);ctx.strokeStyle='#8c9993';ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.stroke();ctx.setLineDash([]);P.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,i===0||i===3?5:8,0,TAU);ctx.fillStyle=i===0||i===3?'#315e68':'#fff';ctx.fill();ctx.strokeStyle='#315e68';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#20343a';ctx.font='11px system-ui';ctx.fillText('P'+i,p.x+9,p.y-8)})}\n$('waveOut').textContent=lambda+' px';$('periodOut').textContent=period.toFixed(1)+' 秒';$('ampOut').textContent=amplitude+' px';$('spacingOut').textContent=spacing+' px';$('timeOut').textContent=elapsed.toFixed(2)+' 秒';$('sizeOut').textContent=$('size').value+' px';\n$('status').textContent='曲線長 約'+Math.round(L)+' px ／ 点 '+count+' 個 ／ 波の速さ '+Math.round(lambda/period)+' px/秒';\n}\nfunction stop(){running=false;if(frame)cancelAnimationFrame(frame);$('play').textContent='再生'}\nfunction animate(now){if(!running)return;const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;elapsed=(elapsed+dt)%4;$('time').value=String(Math.round(elapsed*4)/4);draw();frame=requestAnimationFrame(animate)}\ndocument.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',()=>{if(el.id==='route')P=presets[$('route').value].map(p=>({...p}));if(el.id==='time')elapsed=Number(el.value);draw()}));\n$('play').addEventListener('click',()=>{if(running){stop();return}running=true;$('play').textContent='一時停止';last=performance.now();frame=requestAnimationFrame(animate)});\n$('step').addEventListener('click',()=>{stop();elapsed=(elapsed+.5)%4;$('time').value=String(elapsed);draw()});\n$('reset').addEventListener('click',()=>{stop();P=presets.s.map(p=>({...p}));elapsed=0;$('route').value='s';$('wavelength').value='180';$('period').value='2';$('amplitude').value='24';$('spacing').value='45';$('time').value='0';$('direction').value='forward';$('shape').value='circle';$('palette').value='blue';$('size').value='7';$('guides').checked=true;draw()});\n$('save').addEventListener('click',()=>{const a=document.createElement('a');a.download='day-41-traveling-wave.png';a.href=canvas.toDataURL('image/png');a.click()});\nfunction canvasPoint(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}\ncanvas.addEventListener('pointerdown',e=>{const q=canvasPoint(e);let best=18;drag=-1;[1,2].forEach(i=>{const d=dist(P[i],q);if(d<best){best=d;drag=i}});if(drag>=0){canvas.setPointerCapture(e.pointerId);e.preventDefault()}});\ncanvas.addEventListener('pointermove',e=>{if(drag<0)return;const q=canvasPoint(e);P[drag]={x:Math.max(8,Math.min(W-8,q.x)),y:Math.max(8,Math.min(H-8,q.y))};draw()});\ncanvas.addEventListener('pointerup',()=>drag=-1);canvas.addEventListener('pointercancel',()=>drag=-1);\naddEventListener('message',event=>{const data=event.data;if(!data||data.type!=='gal-experiment'||!data.controls)return;Object.entries(data.controls).forEach(([id,value])=>{const el=document.getElementById(id);if(!el)return;if(el.type==='checkbox')el.checked=value==='true'||value===true;else el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))})});\naddEventListener('resize',resize);resize();\n})();\n</script></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "1. 波の形を観察する",
+      "action": "初期設定で再生し、点と太い波線が曲線に沿って動く様子を見ます。",
+      "observe": "同じ場所での揺れと、山が場所を移る動きを区別し、基準線と波線を見比べます。",
+      "demoState": [
+        {
+          "selector": "#wavelength",
+          "value": "180"
+        },
+        {
+          "selector": "#period",
+          "value": "2"
+        },
+        {
+          "selector": "#amplitude",
+          "value": "24"
+        }
+      ]
+    },
+    {
+      "title": "2. 波長だけを変える",
+      "action": "λを90px、次に360pxへ変え、再生を一時停止して形を比べます。",
+      "observe": "短い波長では山と谷が増え、長い波長では一つ一つが広がることを数えます。",
+      "demoState": [
+        {
+          "selector": "#wavelength",
+          "value": "90"
+        },
+        {
+          "selector": "#period",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "title": "3. 周期と振幅の極端を試す",
+      "action": "Pを1秒と4秒、Aを0pxと40pxに切り替えます。",
+      "observe": "周期を短くすると山の移動が速くなり、振幅0では曲線からのずれが消えることを確認します。",
+      "demoState": [
+        {
+          "selector": "#period",
+          "value": "1"
+        },
+        {
+          "selector": "#amplitude",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "title": "4. 波を逆向きに送る",
+      "action": "進行方向を「終点から始点へ」にしてから、0.5秒進めます。",
+      "observe": "同じ波長・周期・振幅でも、山が移る向きだけが反転することを追います。",
+      "demoState": [
+        {
+          "selector": "#direction",
+          "value": "reverse"
+        },
+        {
+          "selector": "#time",
+          "value": "0.5"
+        }
+      ]
+    },
+    {
+      "title": "5. 点の密度と経路を組み合わせる",
+      "action": "点間隔を30pxへ細かくし、経路をおわん形にして、形か色を一つ変えます。",
+      "observe": "点間隔は描写の細かさ、波長は山の間隔、経路は波の土台です。それぞれ別の役割として説明できるか確かめます。",
+      "demoState": [
+        {
+          "selector": "#spacing",
+          "value": "30"
+        },
+        {
+          "selector": "#route",
+          "value": "bowl"
+        },
+        {
+          "selector": "#shape",
+          "value": "diamond"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Katsushika Hokusai",
+    "work": "The Great Wave off Kanagawa, 1829–33頃",
+    "context": "葛飾北斎の《神奈川沖浪裏》は《富嶽三十六景》の一図です。Wikimedia Commonsの作品記録では、1829〜1833年頃の木版画として紹介され、作者をHokusaiと記しています。波の形の表現を、今回の波形デモと見比べます。",
+    "relation": "作品の波の大きな曲線を、移動する数式の波と見比べます。これは見た目を考えるための参照で、北斎がこのアルゴリズムを使ったという意味ではありません。",
+    "highlight": "波の爪のような形、山の間隔、波全体の大きさを観察します。デモでは波長λが山の間隔、振幅Aが基準曲線からの高さに対応します。",
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品画像とCC0 1.0の記録",
+        "url": "https://commons.wikimedia.org/wiki/File:The_Great_Wave_off_Kanagawa.png"
+      },
+      {
+        "source": "Creative Commons",
+        "label": "CC0 1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    ],
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/1/15/The_Great_Wave_off_Kanagawa.png",
+      "alt": "葛飾北斎の木版画。大きな波が三艘の舟に覆いかぶさり、遠くに富士山が見える。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Great_Wave_off_Kanagawa.png",
+      "license": "CC0 1.0",
+      "credit": "Katsushika Hokusai, The Great Wave off Kanagawa, ca. 1830–32. Image via Wikimedia Commons, CC0 1.0."
+    },
+    "realWorldExample": {
+      "title": "小石を落とした水面に広がる波紋",
+      "description": "水面へ小石を落とすと、輪の山と谷が外側へ広がります。図は池の中心に小石が落ち、同心円の波紋が広がる様子を描いた模式図です。",
+      "relation": "水面の各地点は、波が届く時刻に応じて上下します。デモはその考えを曲線上の距離sと時間tへ置き換え、法線方向のずれとして描きます。",
+      "visual": {
+        "src": "./assets/day-41-water-ripples.svg",
+        "alt": "池に小石が落ちた中心から、複数の円形の波紋が外側へ広がる模式図。",
+        "caption": "水面に広がる波紋の模式図。Generative Art Lab制作、CC0 1.0。"
+      }
+    }
+  },
+  "extension": {
+    "title": "波を重ねて模様にする",
+    "keywords": [
+      "traveling wave",
+      "phase",
+      "wavelength and period",
+      "wave interference",
+      "normal displacement"
+    ],
+    "next": "Day 42では、二つの波を足し合わせ、波長や周期の違いから干渉模様を作る方法へ進みます。"
+  }
+}
