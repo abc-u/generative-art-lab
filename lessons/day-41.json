@@ -157,8 +157,8 @@
   ],
   "artist": {
     "name": "Katsushika Hokusai",
-    "work": "Under the Wave off Kanagawa (The Great Wave), ca. 1830–32",
-    "context": "葛飾北斎の《神奈川沖浪裏》は《富嶽三十六景》の一図です。The Metropolitan Museum of Artの作品記録は、木版画・紙に墨と色で制作され、1830〜32年頃の作品と記しています。波の形の表現を、今回の波形デモと見比べます。",
+    "work": "The Great Wave off Kanagawa, 1829–33頃",
+    "context": "葛飾北斎の《神奈川沖浪裏》は《富嶽三十六景》の一図です。Wikimedia Commonsの作品記録では、1829〜1833年頃の木版画として紹介され、作者をHokusaiと記しています。波の形の表現を、今回の波形デモと見比べます。",
     "relation": "作品の波の大きな曲線を、移動する数式の波と見比べます。これは見た目を考えるための参照で、北斎がこのアルゴリズムを使ったという意味ではありません。",
     "highlight": "波の爪のような形、山の間隔、波全体の大きさを観察します。デモでは波長λが山の間隔、振幅Aが基準曲線からの高さに対応します。",
     "references": [
@@ -166,11 +166,6 @@
         "source": "Wikimedia Commons",
         "label": "作品画像とCC0 1.0の記録",
         "url": "https://commons.wikimedia.org/wiki/File:The_Great_Wave_off_Kanagawa.png"
-      },
-      {
-        "source": "The Metropolitan Museum of Art",
-        "label": "作品名・作者・制作年代・所蔵記録",
-        "url": "https://www.metmuseum.org/art/collection/search/36491"
       },
       {
         "source": "Creative Commons",
