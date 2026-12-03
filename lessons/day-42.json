@@ -1,0 +1,232 @@
+{
+  "day": 42,
+  "status": "published",
+  "title": "Wave Interference on a Curve",
+  "subtitle": "二つの進行波を重ね、強め合いと打ち消し合いをつくる",
+  "topic": "波の干渉",
+  "phase": 4,
+  "minutes": 18,
+  "level": "初級",
+  "algorithm": "波の重ね合わせ（superposition）は、同じ場所・時刻に届いた波のずれを足し合わせる方法です。Day 41の進行波を二つ用意し、それぞれの位相からずれd₁とd₂を計算して、合成ずれd=d₁+d₂にします。同じ向き・同じ位相なら山と山が重なって大きくなり、位相差が180°なら山と谷が重なって打ち消し合います。波形が交差するたびに特別な判定をするのではなく、各場所で二つの値を足すのが肝です。",
+  "applications": "水面の波紋、音の大きさ、振動の合成、線や粒子の重なり模様など、複数の変化が同じ場所に届く表現に使えます。",
+  "prerequisites": "Day 37の弧長表で曲線上の距離を求めることと、Day 41の進行波で距離・時間から波のずれを計算することが役立ちます。",
+  "connection": "Day 41では一つの進行波が曲線を進みました。今日は同じ曲線に二つの波を重ね、位相差や波長が合成した形をどう変えるかを調べます。",
+  "ruleSummary": "各波のずれを別々に計算し、同じ距離・時刻で足す。d = d₁ + d₂。位相差0°は強め合い、180°は打ち消し合う。",
+  "ruleCode": "d₁=A sinφ₁、d₂=A sinφ₂、d=d₁+d₂",
+  "codeNote": "初期値は A=18px、λ₁=λ₂=180px、P=2秒、位相差0°、時刻0秒です。距離45pxでは二つの山が重なり、合成ずれは+36pxです。",
+  "goalTitle": "二つの波の足し算で、強弱を生み出す",
+  "algorithmVisual": {
+    "src": "./assets/day-42-wave-interference.svg",
+    "alt": "同じ曲線上にある二つの波のずれを足し、位相差0度では山が強まり180度では消える図。",
+    "caption": "波ごとのずれを同じ位置で足すと、干渉の山と節が生まれる。Generative Art Lab制作、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "同じ場所で二人がロープを動かす",
+    "story": "ロープの同じ場所を、二人がそれぞれ波で揺らす場面を想像してください。二人が同時に上へ動かせば、その場所は大きく上がります。一人が上、もう一人が同じ大きさだけ下へ動かせば、合計は0になります。波の干渉も、同じ位置・同じ時刻での上下のずれを足すだけです。",
+    "visual": "波1と波2を別々の色で描き、同じ場所の縦方向のずれを合成波に足し合わせる図です。",
+    "diagram": "距離s・時刻t → 波1のずれd₁ ＋ 波2のずれd₂ → 合成ずれd₁+d₂ → 曲線の法線方向へ配置"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-42-rope-waves.svg",
+    "alt": "同じロープの一点で二つの波の矢印を足し、上向きの合成変位が大きくなる模式図。",
+    "caption": "同じ位置の上下のずれは足し算で合成できる。Generative Art Lab制作、CC0 1.0。"
+  },
+  "numbers": {
+    "title": "同じ場所で、山と山・山と谷を足す",
+    "setup": "デモ初期値と同じく、振幅A=18px、波長λ₁=λ₂=180px、周期P=2秒、点の間隔45px、時刻t=0秒です。二つ目の位相差Δφだけを変えます。",
+    "steps": [
+      {
+        "label": "1. 波1のずれを計算",
+        "calculation": "距離s=45pxなら φ₁=2π×(45÷180)=π/2。sin(π/2)=1なので、d₁=18×1=+18pxです。"
+      },
+      {
+        "label": "2. 位相差0°で山を重ねる",
+        "calculation": "Δφ=0°ならφ₂もπ/2。d₂=18×1=+18px。合成ずれはd=+18+(+18)=+36pxです。"
+      },
+      {
+        "label": "3. 位相差180°で山と谷を重ねる",
+        "calculation": "180°はπラジアンなのでφ₂=π/2+π=3π/2。sin(3π/2)=−1、d₂=−18px。合成ずれは+18+(−18)=0pxです。"
+      },
+      {
+        "label": "4. 波長の違いで場所ごとのずれを作る",
+        "calculation": "位相差を0°に戻し、λ₂=240pxにします。s=90pxでは波1はφ₁=πでd₁=0px、波2はφ₂=3π/4でd₂≈+12.7px。合成ずれは約+12.7pxです。"
+      }
+    ],
+    "noteTitle": "足し算するのは「高さ」",
+    "note": "位相や角度そのものを足すのではありません。各波から同じ位置・時刻での変位を求め、その変位d₁とd₂を足します。ここでは両波の振幅を同じ18pxにしています。"
+  },
+  "code": "const phase1 = TAU * (distance / wavelength1 - time / period); // 波1の位相\nconst phase2 = TAU * (distance / wavelength2 - direction2 * time / period) + phaseDifference; // 波2の位相\nconst d1 = amplitude * Math.sin(phase1); // 波1がこの場所を動かす量\nconst d2 = amplitude * Math.sin(phase2); // 波2がこの場所を動かす量\nconst totalOffset = d1 + d2; // 同じ場所のずれを足す\nconst normal = { x: -tangent.y, y: tangent.x }; // 曲線に直角の向き\nconst result = { x: point.x + normal.x * totalOffset, y: point.y + normal.y * totalOffset };",
+  "codeHighlight": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    7
+  ],
+  "demo": {
+    "title": "二つの波を曲線上で重ねる",
+    "caption": "初期値は A=18px、λ₁=λ₂=180px、P=2秒、位相差0°、点間隔45px、t=0秒です。位相差を変えて山の強まり・打ち消しを比べ、波長・向き・経路・形・色も独立に調整します。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;background:#f4f2ea;color:#20343a;font:15px/1.5 system-ui,sans-serif}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:9px;margin-bottom:12px}label{display:grid;gap:4px;font-size:13px}select,input,button{min-height:44px;padding:7px;border:1px solid #bac5bf;border-radius:8px;background:#fff;color:#20343a;font:inherit}input[type=range]{padding:0;accent-color:#24776d}.wrap{padding:7px;border:1px solid #d3d8d0;border-radius:10px;background:#fff}.wrap canvas{display:block;width:100%;height:auto;aspect-ratio:13/10;border-radius:6px;touch-action:none}.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}.actions button{cursor:pointer;background:#20343a;color:#fff}.status{font-size:13px;font-weight:650}.note{font-size:13px;color:#596660;margin:8px 0 0}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin:7px 2px}.swatch{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;background:#4b88ab}.swatch.two{background:#e78d52}.swatch.sum{background:#315e68}@media(max-width:560px){body{padding:9px}.controls{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:370px){.controls{grid-template-columns:1fr}}\n</style></head><body>\n<div class=\"controls\">\n<label>曲線<select id=\"route\"><option value=\"s\" selected>S字</option><option value=\"arch\">アーチ</option><option value=\"bowl\">おわん形</option></select></label>\n<label>波1の波長 λ₁ <output id=\"lambda1Out\">180 px</output><input id=\"lambda1\" type=\"range\" min=\"120\" max=\"300\" step=\"30\" value=\"180\"></label>\n<label>波2の波長 λ₂ <output id=\"lambda2Out\">180 px</output><input id=\"lambda2\" type=\"range\" min=\"120\" max=\"300\" step=\"30\" value=\"180\"></label>\n<label>共通の周期 P <output id=\"periodOut\">2.0 秒</output><input id=\"period\" type=\"range\" min=\"1\" max=\"4\" step=\"0.5\" value=\"2\"></label>\n<label>振幅 A <output id=\"ampOut\">18 px</output><input id=\"amplitude\" type=\"range\" min=\"0\" max=\"24\" step=\"2\" value=\"18\"></label>\n<label>位相差 Δφ <output id=\"phaseOut\">0°</output><input id=\"phase\" type=\"range\" min=\"0\" max=\"180\" step=\"30\" value=\"0\"></label>\n<label>波2の向き<select id=\"direction2\"><option value=\"1\" selected>波1と同じ向き</option><option value=\"-1\">波1と逆向き</option></select></label>\n<label>点の間隔 Δs <output id=\"spacingOut\">45 px</output><input id=\"spacing\" type=\"range\" min=\"30\" max=\"90\" step=\"15\" value=\"45\"></label>\n<label>時刻 t <output id=\"timeOut\">0.00 秒</output><input id=\"time\" type=\"range\" min=\"0\" max=\"4\" step=\"0.25\" value=\"0\"></label>\n<label>点の形<select id=\"shape\"><option value=\"circle\" selected>円</option><option value=\"square\">四角</option><option value=\"diamond\">ひし形</option></select></label>\n<label>配色<select id=\"palette\"><option value=\"blue\" selected>藍と朱</option><option value=\"warm\">あたたかい色</option><option value=\"green\">水辺の色</option></select></label>\n<label>点の大きさ <output id=\"sizeOut\">7 px</output><input id=\"size\" type=\"range\" min=\"4\" max=\"14\" step=\"1\" value=\"7\"></label>\n<label>波1・波2も表示<input id=\"components\" type=\"checkbox\" checked></label>\n<label>曲線ハンドルを表示<input id=\"guides\" type=\"checkbox\" checked></label>\n</div>\n<div class=\"wrap\"><div class=\"legend\"><span><i class=\"swatch\"></i>波1</span><span><i class=\"swatch two\"></i>波2</span><span><i class=\"swatch sum\"></i>合成波</span></div><canvas id=\"canvas\" width=\"520\" height=\"400\" aria-label=\"曲線上で青い波と橙色の波を足し、合成した波を点で示すCanvas\"></canvas></div>\n<div class=\"actions\"><button id=\"play\" type=\"button\">再生</button><button id=\"step\" type=\"button\">0.5秒進める</button><button id=\"reset\" type=\"button\">初期化</button><button id=\"save\" type=\"button\">PNG保存</button><span id=\"status\" class=\"status\" aria-live=\"polite\"></span></div>\n<p class=\"note\">うすい破線が基準曲線、青と橙が個別の波、太い線と点が合成波です。P1・P2のハンドルをドラッグして経路を変えられます。位相差180°で同じ波長・同じ向きの波を重ねると、合成ずれが0になります。</p>\n<script>\n(function(){\nconst W=520,H=400,canvas=document.getElementById(\"canvas\"),ctx=canvas.getContext(\"2d\"),TAU=Math.PI*2;\nconst presets={s:[{x:30,y:210},{x:135,y:25},{x:385,y:375},{x:490,y:150}],arch:[{x:30,y:275},{x:145,y:35},{x:375,y:35},{x:490,y:275}],bowl:[{x:30,y:100},{x:145,y:365},{x:375,y:365},{x:490,y:100}]};\nlet P=presets.s.map(p=>({...p})),elapsed=0,running=false,last=0,frame=0,dpr=1,drag=-1;\nconst $=id=>document.getElementById(id),colors={blue:[\"#315e68\",\"#4b88ab\",\"#e78d52\",\"#d6aa4c\"],warm:[\"#813d48\",\"#ba594f\",\"#e89954\",\"#d7bd75\"],green:[\"#236d66\",\"#4d9684\",\"#d89058\",\"#9dbb7a\"]};\nconst distance=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);\nfunction curve(t){const u=1-t;return{x:u*u*u*P[0].x+3*u*u*t*P[1].x+3*u*t*t*P[2].x+t*t*t*P[3].x,y:u*u*u*P[0].y+3*u*u*t*P[1].y+3*u*t*t*P[2].y+t*t*t*P[3].y}}\nfunction tangent(t){const u=1-t;return{x:3*u*u*(P[1].x-P[0].x)+6*u*t*(P[2].x-P[1].x)+3*t*t*(P[3].x-P[2].x),y:3*u*u*(P[1].y-P[0].y)+6*u*t*(P[2].y-P[1].y)+3*t*t*(P[3].y-P[2].y)}}\nfunction buildTable(){const a=[{t:0,s:0,p:curve(0)}];let s=0,prev=a[0].p;for(let i=1;i<=500;i++){const t=i/500,p=curve(t);s+=distance(prev,p);a.push({t,s,p});prev=p}return a}\nfunction tAt(table,s){s=Math.max(0,Math.min(table[table.length-1].s,s));let lo=0,hi=table.length-1;while(lo<hi){const m=(lo+hi)>>1;if(table[m].s<s)lo=m+1;else hi=m}const b=table[lo],a=table[Math.max(0,lo-1)],f=(s-a.s)/Math.max(1e-9,b.s-a.s);return a.t+(b.t-a.t)*f}\nfunction phase(s,time,wavelength,direction,phaseOffset){return TAU*(s/wavelength-direction*time/Number($(\"period\").value))+phaseOffset}\nfunction offsets(s,time){const l1=Number($(\"lambda1\").value),l2=Number($(\"lambda2\").value),amp=Number($(\"amplitude\").value),delta=Number($(\"phase\").value)*Math.PI/180,direction=Number($(\"direction2\").value);const p1=phase(s,time,l1,1,0),p2=phase(s,time,l2,direction,delta),d1=amp*Math.sin(p1),d2=amp*Math.sin(p2);return{d1,d2,total:d1+d2}}\nfunction pointAt(table,s,time,key=\"total\"){const t=tAt(table,s),p=curve(t),v=tangent(t),len=Math.hypot(v.x,v.y)||1,n={x:-v.y/len,y:v.x/len},d=offsets(s,time)[key];return{x:p.x+n.x*d,y:p.y+n.y*d}}\nfunction resize(){dpr=Math.min(devicePixelRatio||1,2);canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);draw()}\nfunction drawPath(table,L,time,key,color,width){ctx.beginPath();let started=false;for(let s=0;s<L;s+=3){const p=pointAt(table,s,time,key);if(!started){ctx.moveTo(p.x,p.y);started=true}else ctx.lineTo(p.x,p.y)}const end=pointAt(table,L,time,key);ctx.lineTo(end.x,end.y);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap=\"round\";ctx.stroke()}\nfunction draw(){\n ctx.clearRect(0,0,W,H);ctx.fillStyle=\"#fff\";ctx.fillRect(0,0,W,H);const table=buildTable(),L=table[table.length-1].s,spacing=Number($(\"spacing\").value),count=Math.floor(L/spacing)+1,time=elapsed;\n ctx.beginPath();table.forEach((q,i)=>i?ctx.lineTo(q.p.x,q.p.y):ctx.moveTo(q.p.x,q.p.y));ctx.strokeStyle=\"#bdc8c2\";ctx.lineWidth=2;ctx.setLineDash([5,6]);ctx.stroke();ctx.setLineDash([]);\n if($(\"components\").checked){drawPath(table,L,time,\"d1\",\"#77a9c2\",1.5);drawPath(table,L,time,\"d2\",\"#e7a17d\",1.5)}\n drawPath(table,L,time,\"total\",\"#315e68\",3);\n for(let i=0;i<count;i++){const s=i*spacing,p=pointAt(table,s,time),r=Number($(\"size\").value),shape=$(\"shape\").value,col=colors[$(\"palette\").value][i%4];ctx.save();ctx.translate(p.x,p.y);ctx.rotate(shape===\"diamond\"?Math.PI/4:0);ctx.fillStyle=col;ctx.strokeStyle=\"#fff\";ctx.lineWidth=2;if(shape===\"circle\"){ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();ctx.stroke()}else{ctx.fillRect(-r,-r,2*r,2*r);ctx.strokeRect(-r,-r,2*r,2*r)}ctx.restore()}\n if($(\"guides\").checked){ctx.beginPath();ctx.moveTo(P[0].x,P[0].y);ctx.lineTo(P[1].x,P[1].y);ctx.moveTo(P[2].x,P[2].y);ctx.lineTo(P[3].x,P[3].y);ctx.strokeStyle=\"#8c9993\";ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.stroke();ctx.setLineDash([]);P.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,i===0||i===3?5:8,0,TAU);ctx.fillStyle=i===0||i===3?\"#315e68\":\"#fff\";ctx.fill();ctx.strokeStyle=\"#315e68\";ctx.lineWidth=2;ctx.stroke();if(i===1||i===2){ctx.fillStyle=\"#20343a\";ctx.font=\"11px system-ui\";ctx.fillText(\"P\"+i,p.x+9,p.y-8)}})}\n $(\"lambda1Out\").textContent=$(\"lambda1\").value+\" px\";$(\"lambda2Out\").textContent=$(\"lambda2\").value+\" px\";$(\"periodOut\").textContent=Number($(\"period\").value).toFixed(1)+\" 秒\";$(\"ampOut\").textContent=$(\"amplitude\").value+\" px\";$(\"phaseOut\").textContent=$(\"phase\").value+\"°\";$(\"spacingOut\").textContent=$(\"spacing\").value+\" px\";$(\"timeOut\").textContent=elapsed.toFixed(2)+\" 秒\";$(\"sizeOut\").textContent=$(\"size\").value+\" px\";\n $(\"status\").textContent=\"曲線長 約\"+Math.round(L)+\" px ／ 点 \"+count+\" 個 ／ λ₁/P=\"+(Number($(\"lambda1\").value)/Number($(\"period\").value)).toFixed(0)+\" px/秒\";\n}\nfunction stop(){running=false;if(frame)cancelAnimationFrame(frame);$(\"play\").textContent=\"再生\"}\nfunction animate(now){if(!running)return;elapsed=(elapsed+Math.min(.05,Math.max(0,(now-last)/1000)))%4;last=now;$(\"time\").value=String(Math.round(elapsed*4)/4);draw();frame=requestAnimationFrame(animate)}\ndocument.querySelectorAll(\"input,select\").forEach(el=>el.addEventListener(\"input\",()=>{if(el.id===\"route\")P=presets[$(\"route\").value].map(p=>({...p}));if(el.id===\"time\"){stop();elapsed=Number(el.value)}draw()}));\n$(\"play\").addEventListener(\"click\",()=>{if(running){stop();return}running=true;$(\"play\").textContent=\"一時停止\";last=performance.now();frame=requestAnimationFrame(animate)});\n$(\"step\").addEventListener(\"click\",()=>{stop();elapsed=(elapsed+.5)%4;$(\"time\").value=String(elapsed);draw()});\n$(\"reset\").addEventListener(\"click\",()=>{stop();P=presets.s.map(p=>({...p}));elapsed=0;for(const [id,value] of Object.entries({route:\"s\",lambda1:\"180\",lambda2:\"180\",period:\"2\",amplitude:\"18\",phase:\"0\",direction2:\"1\",spacing:\"45\",time:\"0\",shape:\"circle\",palette:\"blue\",size:\"7\",components:\"true\",guides:\"true\"})){const el=$(id);if(el.type===\"checkbox\")el.checked=value===\"true\";else el.value=value}draw()});\n$(\"save\").addEventListener(\"click\",()=>{const a=document.createElement(\"a\");a.download=\"day-42-wave-interference.png\";a.href=canvas.toDataURL(\"image/png\");a.click()});\nfunction xy(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}\ncanvas.addEventListener(\"pointerdown\",e=>{const q=xy(e);let best=18;drag=-1;[1,2].forEach(i=>{const d=distance(P[i],q);if(d<best){best=d;drag=i}});if(drag>=0){canvas.setPointerCapture(e.pointerId);e.preventDefault()}});\ncanvas.addEventListener(\"pointermove\",e=>{if(drag<0)return;const q=xy(e);P[drag]={x:Math.max(8,Math.min(W-8,q.x)),y:Math.max(8,Math.min(H-8,q.y))};draw()});canvas.addEventListener(\"pointerup\",()=>drag=-1);canvas.addEventListener(\"pointercancel\",()=>drag=-1);\naddEventListener(\"message\",event=>{const data=event.data;if(!data||data.type!==\"gal-experiment\"||!data.controls)return;Object.entries(data.controls).forEach(([selector,value])=>{const el=document.querySelector(selector);if(!el)return;if(el.type===\"checkbox\")el.checked=value===\"true\"||value===true;else el.value=value;el.dispatchEvent(new Event(\"input\",{bubbles:true}))})});\naddEventListener(\"resize\",resize);resize();\n})();\n</script></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "1. 山と山が重なる状態",
+      "action": "初期設定で、青と橙の波・太い合成波を見比べます。",
+      "observe": "距離45px付近で二つの山が重なり、合成波が個別の波より大きくなる様子を確認します。",
+      "demoState": [
+        {
+          "selector": "#lambda1",
+          "value": "180"
+        },
+        {
+          "selector": "#lambda2",
+          "value": "180"
+        },
+        {
+          "selector": "#phase",
+          "value": "0"
+        },
+        {
+          "selector": "#time",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "title": "2. 位相差180°で打ち消す",
+      "action": "位相差を180°にし、次に0°へ戻します。",
+      "observe": "各地点のずれが反対向きになり、同じ波長なら合成波が基準線へ近づくことを確かめます。",
+      "demoState": [
+        {
+          "selector": "#phase",
+          "value": "180"
+        },
+        {
+          "selector": "#lambda1",
+          "value": "180"
+        },
+        {
+          "selector": "#lambda2",
+          "value": "180"
+        }
+      ]
+    },
+    {
+      "title": "3. 波2を逆向きに進める",
+      "action": "位相差0°に戻し、波2の向きを逆にして0.5秒進めます。",
+      "observe": "s=90px,t=0.5秒では波1が+18px、波2が−18pxとなり、反対方向から来る波が打ち消し合います。",
+      "demoState": [
+        {
+          "selector": "#phase",
+          "value": "0"
+        },
+        {
+          "selector": "#direction2",
+          "value": "-1"
+        },
+        {
+          "selector": "#time",
+          "value": "0.5"
+        }
+      ]
+    },
+    {
+      "title": "4. 波長を変えて場所ごとの干渉を作る",
+      "action": "波2の波長だけを240pxにし、距離の違いで線がどう変わるか見ます。",
+      "observe": "波1と波2の山が一致する場所とずれる場所が変わり、合成したうねりが現れることを確認します。",
+      "demoState": [
+        {
+          "selector": "#phase",
+          "value": "0"
+        },
+        {
+          "selector": "#direction2",
+          "value": "1"
+        },
+        {
+          "selector": "#time",
+          "value": "0"
+        },
+        {
+          "selector": "#lambda1",
+          "value": "180"
+        },
+        {
+          "selector": "#lambda2",
+          "value": "240"
+        }
+      ]
+    },
+    {
+      "title": "5. 曲線と見た目を組み合わせる",
+      "action": "曲線をおわん形にし、点間隔30px、ひし形、水辺の色を選びます。",
+      "observe": "形・色・点の密度は波の足し算と別々の調整値です。変更しても強弱の計算規則が保たれることを説明します。",
+      "demoState": [
+        {
+          "selector": "#route",
+          "value": "bowl"
+        },
+        {
+          "selector": "#spacing",
+          "value": "30"
+        },
+        {
+          "selector": "#shape",
+          "value": "diamond"
+        },
+        {
+          "selector": "#palette",
+          "value": "green"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Vincent van Gogh",
+    "work": "The Starry Night, 1889",
+    "context": "《The Starry Night（星月夜）》は1889年に描かれ、ニューヨーク近代美術館（MoMA）が所蔵しています。Wikimedia Commonsの作品記録では、作者・作品名・年を確認でき、二次元のパブリックドメイン作品の画像にもPublic Domain Markが付いています。",
+    "relation": "夜空のうねる筆跡や重なる渦の領域を見て、複数の曲線が同じ画面で重なるとき、強い場所・静かな場所がどう生まれるかを考えます。絵画がこの数式を使ったという意味ではなく、形を観察するための比較例です。",
+    "highlight": "青い夜空の流れの中に、月や星の光輪と大きさの異なる渦が重なります。デモでは二つの波の位相差と波長を変え、合成した山と節が移る様子を見比べます。",
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品情報とパブリックドメインの記録",
+        "url": "https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg"
+      },
+      {
+        "source": "Creative Commons",
+        "label": "Public Domain Mark 1.0",
+        "url": "https://creativecommons.org/publicdomain/mark/1.0/"
+      }
+    ],
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg/1280px-Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg",
+      "alt": "フィンセント・ファン・ゴッホの《星月夜》。青い夜空に黄色い星と月が光り、渦巻く雲の流れの下に村と糸杉が描かれている。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg",
+      "license": "Public Domain",
+      "credit": "Vincent van Gogh, The Starry Night, 1889. Image scanned by Google Arts & Culture; Wikimedia Commons, Public Domain Mark 1.0."
+    },
+    "realWorldExample": {
+      "title": "水面で重なる二つの波紋",
+      "description": "池の二か所に小石を落とすと、それぞれの波紋が広がり、輪の交差した場所では水面の上下が重なります。この図は、波紋の強まりと弱まりを説明する模式図です。",
+      "relation": "二つの波紋の山が同時に来る地点では水面の上下が大きくなり、山と谷が同時に来る地点では小さくなります。デモでは水面の高さを曲線の法線方向のずれに置き換えて見ます。",
+      "visual": {
+        "src": "./assets/day-42-ripple-interference.svg",
+        "alt": "水面の二つの波源から出た円形の波紋が交差し、重なる位置を示す模式図。",
+        "caption": "水面で波紋が重なる様子の模式図。Generative Art Lab制作、CC0 1.0。"
+      }
+    }
+  },
+  "extension": {
+    "title": "合成波を動きにつなげる",
+    "keywords": [
+      "wave superposition",
+      "constructive interference",
+      "destructive interference",
+      "phase difference",
+      "standing wave"
+    ],
+    "next": "次は、反対向きの波が重なって形を保ちながら揺れる「定常波」を試し、波の干渉が模様やリズムに変わる仕組みを見ていきます。"
+  }
+}

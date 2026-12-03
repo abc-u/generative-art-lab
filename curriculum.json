@@ -349,6 +349,14 @@
       "description": "距離と時間で位相を変え、曲線に沿って進む波を描く",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 42,
+      "title": "Wave Interference on a Curve",
+      "topic": "波の干渉",
+      "description": "二つの進行波の変位を足し、位相差や波長から強め合い・打ち消し合いを作る。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
