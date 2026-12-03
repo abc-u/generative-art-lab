@@ -55,7 +55,7 @@
     "noteTitle": "足し算するのは「高さ」",
     "note": "位相や角度そのものを足すのではありません。各波から同じ位置・時刻での変位を求め、その変位d₁とd₂を足します。ここでは両波の振幅を同じ18pxにしています。"
   },
-  "code": "const phase1 = TAU * (distance / wavelength1 - time / period); // 波1の位相\\nconst phase2 = TAU * (distance / wavelength2 - direction2 * time / period) + phaseDifference; // 波2の位相\\nconst d1 = amplitude * Math.sin(phase1); // 波1がこの場所を動かす量\\nconst d2 = amplitude * Math.sin(phase2); // 波2がこの場所を動かす量\\nconst totalOffset = d1 + d2; // 同じ場所のずれを足す\\nconst normal = { x: -tangent.y, y: tangent.x }; // 曲線に直角の向き\\nconst result = { x: point.x + normal.x * totalOffset, y: point.y + normal.y * totalOffset };",
+  "code": "const phase1 = TAU * (distance / wavelength1 - time / period); // 波1の位相\nconst phase2 = TAU * (distance / wavelength2 - direction2 * time / period) + phaseDifference; // 波2の位相\nconst d1 = amplitude * Math.sin(phase1); // 波1がこの場所を動かす量\nconst d2 = amplitude * Math.sin(phase2); // 波2がこの場所を動かす量\nconst totalOffset = d1 + d2; // 同じ場所のずれを足す\nconst normal = { x: -tangent.y, y: tangent.x }; // 曲線に直角の向き\nconst result = { x: point.x + normal.x * totalOffset, y: point.y + normal.y * totalOffset };",
   "codeHighlight": [
     1,
     2,
