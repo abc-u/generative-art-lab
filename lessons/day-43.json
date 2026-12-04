@@ -1,0 +1,205 @@
+{
+  "day": 43,
+  "status": "published",
+  "title": "Standing Wave on a Curve",
+  "subtitle": "反対向きの波を重ね、動かない節と大きく揺れる腹をつくる",
+  "topic": "定常波",
+  "phase": 4,
+  "minutes": 18,
+  "level": "初級",
+  "algorithm": "定常波（standing wave）は、同じ振幅・波長・周期を持つ二つの正弦波を反対向きに進めて足し合わせる方法です。波1のずれを A sin(2π(s/λ−t/P))、波2を A sin(2π(s/λ+t/P)) として、同じ場所で合計します。三角関数の加法定理により、合計は 2A sin(2πs/λ) cos(2πt/P) になります。時間で揺れの向きは変わりますが、sin(2πs/λ)=0 の場所はいつもずれが0です。この動かない点を「節」、最大に揺れる場所を「腹」と呼びます。",
+  "applications": "ギターやバイオリンの弦、太鼓の膜、部屋の音の共鳴、波の節を使った模様表現に使えます。",
+  "prerequisites": "Day 41の進行波とDay 42の波の重ね合わせが前提です。曲線上の距離と位置を求めるDay 37の弧長表も使います。",
+  "connection": "Day 42では二つの進行波を足し、位相差や波長で干渉を作りました。今日は条件をそろえて反対向きに進め、模様の形はそのままで揺れ続ける定常波を作ります。",
+  "ruleSummary": "同じ振幅・波長・周期の波を反対向きに進めて足す。d=2A sin(2πs/λ) cos(2πt/P)。節の間隔はλ/2。",
+  "ruleCode": "d₁=A sin(2π(s/λ−t/P))、d₂=A sin(2π(s/λ+t/P))、d=d₁+d₂",
+  "codeNote": "初期値は A=18px、λ=180px、P=2秒、時刻0秒です。節は90px間隔（λ/2）、最初の腹は45px地点（λ/4）にできます。",
+  "goalTitle": "固定される節と、揺れの腹を見つける",
+  "algorithmVisual": {
+    "src": "./assets/day-43-standing-wave.svg",
+    "alt": "曲線に沿った定常波で、距離90pxごとの節は動かず、45px地点の腹が上下に揺れる図。",
+    "caption": "反対向きの同じ波を足すと、節の位置を保った定常波になる。Generative Art Lab制作、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "両端を固定したギターの弦",
+    "story": "弦の両端を押さえてはじくと、端は動かず、弦の途中が大きく揺れます。弦の上では行き向きの波と戻り向きの波が重なっています。重なり方によって、ほとんど動かない場所と、よく動く場所ができます。曲線に沿う点を見ながら、どこが節でどこが腹か探してみましょう。",
+    "visual": "基準の曲線の上で、節を丸印、腹をひし形で示し、波の変位が時間とともに反転する図です。",
+    "diagram": "反対向きの進行波2本 → 変位を足す → 位置ごとの揺れ幅が決まる → 節は静止、腹は大きく振動"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-43-guitar-string.svg",
+    "alt": "ギターの弦を模式的に拡大し、両端が節として固定され中央の腹が上下に揺れる図。",
+    "caption": "両端が固定された弦の振動を描いた模式図。Generative Art Lab制作、CC0 1.0。"
+  },
+  "numbers": {
+    "title": "節はどこにでき、腹はどれくらい動く？",
+    "setup": "デモ初期値と同じく、振幅A=18px、波長λ=180px、周期P=2秒、点の間隔45pxです。二つの波は同じ速さで反対向きに進み、d=2A sin(2πs/λ) cos(2πt/P) で合成します。",
+    "steps": [
+      {
+        "label": "1. 節の間隔を出す",
+        "calculation": "sin(2πs/λ)=0 になるのは s=0, 90, 180…px。λ=180pxなので節と次の節の間隔はλ÷2=90pxです。"
+      },
+      {
+        "label": "2. 最初の腹を探す",
+        "calculation": "節の中間のs=45pxでは sin(2π×45÷180)=sin(π/2)=1。時刻0秒では cos(0)=1なので、d=2×18×1×1=+36px。"
+      },
+      {
+        "label": "3. 0.5秒後を見る",
+        "calculation": "P=2秒なので、2π×0.5÷2=π/2。cos(π/2)=0になり、腹も含めて線全体が基準曲線上に戻ります。"
+      },
+      {
+        "label": "4. 1秒後に向きを比べる",
+        "calculation": "2π×1÷2=π、cos(π)=−1。s=45pxのずれは−36pxに変わります。節の場所は同じで、腹が反対側へ移ります。"
+      }
+    ],
+    "noteTitle": "腹の場所は移動しない",
+    "note": "進行波では山が経路を移動します。定常波では、山と谷が交互に現れても、節と腹の位置は変わりません。点間隔45pxは描画の細かさ、λ=180pxは模様の周期です。"
+  },
+  "code": "const direction2 = mode === \"standing\" ? -1 : 1; // 定常波なら波2を逆向きにする\nconst phase1 = TAU * (distance / wavelength - time / period); // 波1は始点から終点へ\nconst phase2 = TAU * (distance / wavelength - direction2 * time / period); // 波2の向きを選ぶ\nconst wave1 = amplitude * Math.sin(phase1); // 波1の変位\nconst wave2 = amplitude * Math.sin(phase2); // 波2の変位\nconst displacement = wave1 + wave2; // 同じ距離・時刻で足す\nconst normal = { x: -tangent.y, y: tangent.x }; // 曲線に直角の向き\nconst result = { x: point.x + normal.x * displacement, y: point.y + normal.y * displacement };",
+  "codeHighlight": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    8
+  ],
+  "demo": {
+    "title": "曲線の定常波を動かす",
+    "caption": "初期値は A=18px、λ=180px、P=2秒、点間隔45px、t=0秒。定常波ではλ/2=90px間隔に節、λ/4=45px地点に最初の腹ができます。波長、周期、振幅、進行向き、曲線、点の形や色も変えられます。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;background:#f4f2ea;color:#20343a;font:15px/1.5 system-ui,sans-serif}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:9px;margin-bottom:12px}label{display:grid;gap:4px;font-size:13px}select,input,button{min-height:44px;padding:7px;border:1px solid #bac5bf;border-radius:8px;background:#fff;color:#20343a;font:inherit}input[type=range]{padding:0;accent-color:#24776d}.wrap{padding:7px;border:1px solid #d3d8d0;border-radius:10px;background:#fff}.wrap canvas{display:block;width:100%;height:auto;aspect-ratio:13/10;border-radius:6px;touch-action:none}.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}.actions button{cursor:pointer;background:#20343a;color:#fff}.status{font-size:13px;font-weight:650}.note{font-size:13px;color:#596660;margin:8px 0 0}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin:7px 2px}.swatch{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;background:#4b88ab}.swatch.two{background:#e78d52}.swatch.sum{background:#315e68}@media(max-width:560px){body{padding:9px}.controls{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:370px){.controls{grid-template-columns:1fr}}\n</style></head><body>\n<div class=\"controls\">\n<label>曲線<select id=\"route\"><option value=\"s\" selected>S字</option><option value=\"arch\">アーチ</option><option value=\"bowl\">おわん形</option></select></label>\n<label>波長 λ <output id=\"lambdaOut\">180 px</output><input id=\"wavelength\" type=\"range\" min=\"120\" max=\"300\" step=\"30\" value=\"180\"></label>\n<label>周期 P <output id=\"periodOut\">2.0 秒</output><input id=\"period\" type=\"range\" min=\"1\" max=\"4\" step=\"0.5\" value=\"2\"></label>\n<label>振幅 A <output id=\"ampOut\">18 px</output><input id=\"amplitude\" type=\"range\" min=\"0\" max=\"20\" step=\"2\" value=\"18\"></label>\n<label>点の間隔 Δs <output id=\"spacingOut\">45 px</output><input id=\"spacing\" type=\"range\" min=\"30\" max=\"90\" step=\"15\" value=\"45\"></label>\n<label>時刻 t <output id=\"timeOut\">0.00 秒</output><input id=\"time\" type=\"range\" min=\"0\" max=\"4\" step=\"0.25\" value=\"0\"></label>\n<label>波の組み合わせ<select id=\"mode\"><option value=\"standing\" selected>反対向き（定常波）</option><option value=\"traveling\">同じ向き（進行波）</option></select></label>\n<label>点の形<select id=\"shape\"><option value=\"circle\" selected>円</option><option value=\"square\">四角</option><option value=\"diamond\">ひし形</option></select></label>\n<label>配色<select id=\"palette\"><option value=\"blue\" selected>藍と朱</option><option value=\"warm\">あたたかい色</option><option value=\"green\">水辺の色</option></select></label>\n<label>点の大きさ <output id=\"sizeOut\">7 px</output><input id=\"size\" type=\"range\" min=\"4\" max=\"14\" step=\"1\" value=\"7\"></label>\n<label>波1・波2も表示<input id=\"components\" type=\"checkbox\" checked></label>\n<label>曲線ハンドルを表示<input id=\"guides\" type=\"checkbox\" checked></label>\n</div>\n<div class=\"wrap\"><div class=\"legend\"><span><i class=\"swatch\"></i>波1</span><span><i class=\"swatch two\"></i>波2</span><span><i class=\"swatch sum\"></i>合成</span><span>○ 節　◇ 腹</span></div><canvas id=\"canvas\" width=\"520\" height=\"400\" aria-label=\"曲線の定常波。二つの波と合成波、節と腹をCanvasで表示\"></canvas></div>\n<div class=\"actions\"><button id=\"play\" type=\"button\">再生</button><button id=\"step\" type=\"button\">0.5秒進める</button><button id=\"reset\" type=\"button\">初期化</button><button id=\"save\" type=\"button\">PNG保存</button><span id=\"status\" class=\"status\" aria-live=\"polite\"></span></div>\n<p class=\"note\">うすい破線が基準曲線、青と橙が個別の波、太い線と点が合成波です。定常波では○の節が動かず、◇の腹が同じ場所で上下します。P1・P2のハンドルをドラッグして曲線を変えられます。</p>\n<script>\n(function(){\nconst W=520,H=400,canvas=document.getElementById(\"canvas\"),ctx=canvas.getContext(\"2d\"),TAU=Math.PI*2;\nconst presets={s:[{x:30,y:210},{x:135,y:25},{x:385,y:375},{x:490,y:150}],arch:[{x:30,y:275},{x:145,y:35},{x:375,y:35},{x:490,y:275}],bowl:[{x:30,y:100},{x:145,y:365},{x:375,y:365},{x:490,y:100}]};\nlet P=presets.s.map(p=>({...p})),elapsed=0,running=false,last=0,frame=0,dpr=1,drag=-1;\nconst $=id=>document.getElementById(id),colors={blue:[\"#315e68\",\"#4b88ab\",\"#e78d52\",\"#d6aa4c\"],warm:[\"#813d48\",\"#ba594f\",\"#e89954\",\"#d7bd75\"],green:[\"#236d66\",\"#4d9684\",\"#d89058\",\"#9dbb7a\"]};\nconst distance=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);\nfunction curve(t){const u=1-t;return{x:u*u*u*P[0].x+3*u*u*t*P[1].x+3*u*t*t*P[2].x+t*t*t*P[3].x,y:u*u*u*P[0].y+3*u*u*t*P[1].y+3*u*t*t*P[2].y+t*t*t*P[3].y}}\nfunction tangent(t){const u=1-t;return{x:3*u*u*(P[1].x-P[0].x)+6*u*t*(P[2].x-P[1].x)+3*t*t*(P[3].x-P[2].x),y:3*u*u*(P[1].y-P[0].y)+6*u*t*(P[2].y-P[1].y)+3*t*t*(P[3].y-P[2].y)}}\nfunction buildTable(){const a=[{t:0,s:0,p:curve(0)}];let s=0,prev=a[0].p;for(let i=1;i<=500;i++){const t=i/500,p=curve(t);s+=distance(prev,p);a.push({t,s,p});prev=p}return a}\nfunction tAt(table,s){s=Math.max(0,Math.min(table[table.length-1].s,s));let lo=0,hi=table.length-1;while(lo<hi){const m=(lo+hi)>>1;if(table[m].s<s)lo=m+1;else hi=m}const b=table[lo],a=table[Math.max(0,lo-1)],f=(s-a.s)/Math.max(1e-9,b.s-a.s);return a.t+(b.t-a.t)*f}\nfunction componentsAt(s,time){const lambda=Number($(\"wavelength\").value),period=Number($(\"period\").value),amp=Number($(\"amplitude\").value),direction=Number($(\"mode\").value===\"standing\"?-1:1);const p1=TAU*(s/lambda-time/period),p2=TAU*(s/lambda-direction*time/period),a=amp*Math.sin(p1),b=amp*Math.sin(p2);return{a,b,sum:a+b}}\nfunction pointAt(table,s,time,key=\"sum\"){const t=tAt(table,s),p=curve(t),v=tangent(t),len=Math.hypot(v.x,v.y)||1,n={x:-v.y/len,y:v.x/len},d=componentsAt(s,time)[key];return{x:p.x+n.x*d,y:p.y+n.y*d}}\nfunction resize(){dpr=Math.min(devicePixelRatio||1,2);canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);draw()}\nfunction path(table,L,time,key,color,width){ctx.beginPath();let started=false;for(let s=0;s<L;s+=3){const p=pointAt(table,s,time,key);if(!started){ctx.moveTo(p.x,p.y);started=true}else ctx.lineTo(p.x,p.y)}const p=pointAt(table,L,time,key);ctx.lineTo(p.x,p.y);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap=\"round\";ctx.stroke()}\nfunction draw(){\n ctx.clearRect(0,0,W,H);ctx.fillStyle=\"#fff\";ctx.fillRect(0,0,W,H);const table=buildTable(),L=table[table.length-1].s,spacing=Number($(\"spacing\").value),count=Math.floor(L/spacing)+1,lambda=Number($(\"wavelength\").value),standing=$(\"mode\").value===\"standing\";\n ctx.beginPath();table.forEach((q,i)=>i?ctx.lineTo(q.p.x,q.p.y):ctx.moveTo(q.p.x,q.p.y));ctx.strokeStyle=\"#bdc8c2\";ctx.lineWidth=2;ctx.setLineDash([5,6]);ctx.stroke();ctx.setLineDash([]);\n if($(\"components\").checked){path(table,L,elapsed,\"a\",\"#77a9c2\",1.5);path(table,L,elapsed,\"b\",\"#e7a17d\",1.5)}\n path(table,L,elapsed,\"sum\",\"#315e68\",3);\n if(standing){for(let s=0;s<=L;s+=lambda/4){const p=pointAt(table,s,elapsed,\"sum\"),isNode=Math.round(s/(lambda/4))%2===0;ctx.beginPath();if(isNode)ctx.arc(p.x,p.y,5,0,TAU);else{ctx.moveTo(p.x,p.y-6);ctx.lineTo(p.x+6,p.y);ctx.lineTo(p.x,p.y+6);ctx.lineTo(p.x-6,p.y);ctx.closePath()}ctx.strokeStyle=isNode?\"#315e68\":\"#c66d42\";ctx.lineWidth=2;ctx.stroke()}}\n for(let i=0;i<count;i++){const s=i*spacing,p=pointAt(table,s,elapsed),r=Number($(\"size\").value),shape=$(\"shape\").value,col=colors[$(\"palette\").value][i%4];ctx.save();ctx.translate(p.x,p.y);ctx.rotate(shape===\"diamond\"?Math.PI/4:0);ctx.fillStyle=col;ctx.strokeStyle=\"#fff\";ctx.lineWidth=2;if(shape===\"circle\"){ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();ctx.stroke()}else{ctx.fillRect(-r,-r,2*r,2*r);ctx.strokeRect(-r,-r,2*r,2*r)}ctx.restore()}\n if($(\"guides\").checked){ctx.beginPath();ctx.moveTo(P[0].x,P[0].y);ctx.lineTo(P[1].x,P[1].y);ctx.moveTo(P[2].x,P[2].y);ctx.lineTo(P[3].x,P[3].y);ctx.strokeStyle=\"#8c9993\";ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.stroke();ctx.setLineDash([]);P.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,i===0||i===3?5:8,0,TAU);ctx.fillStyle=i===0||i===3?\"#315e68\":\"#fff\";ctx.fill();ctx.strokeStyle=\"#315e68\";ctx.lineWidth=2;ctx.stroke();if(i===1||i===2){ctx.fillStyle=\"#20343a\";ctx.font=\"11px system-ui\";ctx.fillText(\"P\"+i,p.x+9,p.y-8)}})}\n $(\"lambdaOut\").textContent=lambda+\" px\";$(\"periodOut\").textContent=Number($(\"period\").value).toFixed(1)+\" 秒\";$(\"ampOut\").textContent=$(\"amplitude\").value+\" px\";$(\"spacingOut\").textContent=$(\"spacing\").value+\" px\";$(\"timeOut\").textContent=elapsed.toFixed(2)+\" 秒\";$(\"sizeOut\").textContent=$(\"size\").value+\" px\";\n $(\"status\").textContent=\"曲線長 約\"+Math.round(L)+\" px ／ 点 \"+count+\" 個 ／ \"+(standing?\"節の間隔 λ/2=\"+Math.round(lambda/2)+\" px\":\"進行波モード（節は移動）\");\n}\nfunction stop(){running=false;if(frame)cancelAnimationFrame(frame);$(\"play\").textContent=\"再生\"}\nfunction animate(now){if(!running)return;elapsed=(elapsed+Math.min(.05,Math.max(0,(now-last)/1000)))%4;last=now;$(\"time\").value=String(Math.round(elapsed*4)/4);draw();frame=requestAnimationFrame(animate)}\ndocument.querySelectorAll(\"input,select\").forEach(el=>el.addEventListener(\"input\",()=>{if(el.id===\"time\"){stop();elapsed=Number(el.value)}draw()}));\n$(\"play\").addEventListener(\"click\",()=>{if(running){stop();return}running=true;$(\"play\").textContent=\"一時停止\";last=performance.now();frame=requestAnimationFrame(animate)});\n$(\"step\").addEventListener(\"click\",()=>{stop();elapsed=(elapsed+.5)%4;$(\"time\").value=String(elapsed);draw()});\n$(\"reset\").addEventListener(\"click\",()=>{stop();P=presets.s.map(p=>({...p}));elapsed=0;for(const [id,value] of Object.entries({route:\"s\",wavelength:\"180\",period:\"2\",amplitude:\"18\",spacing:\"45\",time:\"0\",mode:\"standing\",shape:\"circle\",palette:\"blue\",size:\"7\",components:\"true\",guides:\"true\"})){const el=$(id);if(el.type===\"checkbox\")el.checked=value===\"true\";else el.value=value}draw()});\n$(\"save\").addEventListener(\"click\",()=>{const a=document.createElement(\"a\");a.download=\"day-43-standing-wave.png\";a.href=canvas.toDataURL(\"image/png\");a.click()});\nfunction xy(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}\ncanvas.addEventListener(\"pointerdown\",e=>{const q=xy(e);let best=18;drag=-1;[1,2].forEach(i=>{const d=distance(P[i],q);if(d<best){best=d;drag=i}});if(drag>=0){canvas.setPointerCapture(e.pointerId);e.preventDefault()}});\ncanvas.addEventListener(\"pointermove\",e=>{if(drag<0)return;const q=xy(e);P[drag]={x:Math.max(8,Math.min(W-8,q.x)),y:Math.max(8,Math.min(H-8,q.y))};draw()});canvas.addEventListener(\"pointerup\",()=>drag=-1);canvas.addEventListener(\"pointercancel\",()=>drag=-1);\naddEventListener(\"message\",event=>{const data=event.data;if(!data||data.type!==\"gal-experiment\"||!data.controls)return;Object.entries(data.controls).forEach(([selector,value])=>{const el=document.querySelector(selector);if(!el)return;if(el.type===\"checkbox\")el.checked=value===\"true\"||value===true;else el.value=value;el.dispatchEvent(new Event(\"input\",{bubbles:true}))})});\naddEventListener(\"resize\",resize);resize();\n})();\n</script></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "1. 節と腹の場所を観察する",
+      "action": "初期設定で再生し、○の節と◇の腹を見つけます。",
+      "observe": "節は90pxごとに基準曲線上に残り、腹はその間で大きく上下することを見ます。",
+      "demoState": [
+        {
+          "selector": "#mode",
+          "value": "standing"
+        },
+        {
+          "selector": "#wavelength",
+          "value": "180"
+        },
+        {
+          "selector": "#time",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "title": "2. 時刻だけを変える",
+      "action": "tを0.5秒、次に1秒へ進めます。",
+      "observe": "0.5秒では腹が消えるように基準線へ戻り、1秒では同じ腹が反対側へ動きます。節は同じ場所です。",
+      "demoState": [
+        {
+          "selector": "#time",
+          "value": "0.5"
+        }
+      ]
+    },
+    {
+      "title": "3. 波長と振幅の極端を試す",
+      "action": "λを120pxと300px、Aを0pxと20pxに変えます。",
+      "observe": "λが短いほど節が増え、A=0pxでは腹も節も揺れず、振幅の最大は40pxになります。",
+      "demoState": [
+        {
+          "selector": "#wavelength",
+          "value": "120"
+        },
+        {
+          "selector": "#amplitude",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "title": "4. 定常波と進行波を比べる",
+      "action": "波の組み合わせを同じ向き（進行波）へ切り替え、再生してから反対向きへ戻します。",
+      "observe": "進行波では山が移動し、定常波では節と腹が場所を保つ違いを見分けます。",
+      "demoState": [
+        {
+          "selector": "#mode",
+          "value": "traveling"
+        },
+        {
+          "selector": "#time",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "title": "5. 曲線と表現を組み合わせる",
+      "action": "曲線をアーチにし、点間隔30px、ひし形、水辺の色を選びます。",
+      "observe": "点の密度・形・色を変えても、λ/2で決まる節間隔のルールを説明できるか確かめます。",
+      "demoState": [
+        {
+          "selector": "#route",
+          "value": "arch"
+        },
+        {
+          "selector": "#spacing",
+          "value": "30"
+        },
+        {
+          "selector": "#shape",
+          "value": "diamond"
+        },
+        {
+          "selector": "#palette",
+          "value": "green"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Utagawa Hiroshige",
+    "work": "The Sea at Satta in Suruga Province, 1858",
+    "context": "歌川広重《駿河薩埵之海上》（1858）は、富士を遠景に海岸の波を描いた木版画です。Library of Congress由来の画像を掲載するWikimedia Commons記録に、作者・題名・年と「出版上の既知の制限なし」と記され、Public Domainと確認できます。",
+    "relation": "版画の海面に並ぶ波の線を見て、山と谷の間隔や、うねりが続く方向を観察します。これは形の見方を考える参照で、広重が定常波の数式を使ったという意味ではありません。",
+    "highlight": "曲線に沿って続く波の峰と、波が重なって見える帯に注目します。デモの固定された節・腹と、版画の静止画に描かれた波のリズムを比べます。",
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品情報・Public Domain記録",
+        "url": "https://commons.wikimedia.org/wiki/File:Hiroshige-Sea-at-Satta-Suruga-Province.png"
+      },
+      {
+        "source": "Creative Commons",
+        "label": "Public Domain Mark 1.0",
+        "url": "https://creativecommons.org/publicdomain/mark/1.0/"
+      }
+    ],
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/7f/Hiroshige-Sea-at-Satta-Suruga-Province.png",
+      "alt": "歌川広重の木版画《駿河薩埵之海上》。前景にうねる海の波、遠くに富士山と海岸が描かれている。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hiroshige-Sea-at-Satta-Suruga-Province.png",
+      "license": "Public Domain",
+      "credit": "Utagawa Hiroshige, The Sea at Satta in Suruga Province, 1858. Library of Congress, public domain via Wikimedia Commons."
+    },
+    "realWorldExample": {
+      "title": "ギターの弦にできる節と腹",
+      "description": "両端を固定したギターの弦をはじくと、端はほぼ動かず、途中が大きく揺れます。この図は、両端の節と中央の腹を示した弦の模式図です。",
+      "relation": "弦を伝わって戻る波が反対向きの波と重なると、動かない節と大きく揺れる腹ができます。Canvasでは弦を曲線に置き換えて、その位置が固定される様子を見ます。",
+      "visual": {
+        "src": "./assets/day-43-guitar-string.svg",
+        "alt": "両端のブリッジとナットを固定端とし、ギター弦の中央が腹として上下に揺れる模式図。",
+        "caption": "ギター弦の振動と定常波の模式図。Generative Art Lab制作、CC0 1.0。"
+      }
+    }
+  },
+  "extension": {
+    "title": "節の数を増やす",
+    "keywords": [
+      "standing wave",
+      "node and antinode",
+      "harmonics",
+      "string vibration",
+      "resonance"
+    ],
+    "next": "次は、波長と周期が整数比になる高調波を調べ、弦の上に節がいくつ並ぶかを設計します。"
+  }
+}
