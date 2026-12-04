@@ -357,6 +357,14 @@
       "description": "二つの進行波の変位を足し、位相差や波長から強め合い・打ち消し合いを作る。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 43,
+      "title": "Standing Wave on a Curve",
+      "topic": "定常波",
+      "description": "同じ振幅・波長・周期の波を反対向きに重ね、位置が固定された節と腹を作る。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
