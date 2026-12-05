@@ -365,6 +365,14 @@
       "description": "同じ振幅・波長・周期の波を反対向きに重ね、位置が固定された節と腹を作る。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 44,
+      "title": "Harmonic Modes on a String",
+      "topic": "高調波と固有振動",
+      "description": "弦の両端を節にする整数個の半波長から、モードごとの節の数と周波数を決める。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }

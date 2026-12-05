@@ -1,0 +1,246 @@
+{
+  "day": 44,
+  "status": "published",
+  "title": "Harmonic Modes on a String",
+  "subtitle": "弦の長さに合う波だけが響く — 節の数と音の高さを整数で設計する",
+  "topic": "弦の高調波と固有振動",
+  "phase": 4,
+  "minutes": 18,
+  "level": "初級",
+  "algorithm": "弦の高調波（harmonic modes）は、両端が固定された弦に合う定常波だけを選ぶ考え方です。端を動かさないため、弦の長さ L の中に半波長が整数 n 個だけ入る必要があります。そこで λₙ=2L/n、同じ弦の理想モデルでは fₙ=n×f₁ となります。n を1、2、3…と増やすと、節の数が増え、周波数も整数倍になります。",
+  "applications": "ギターやバイオリンの音色、弦の振動モード、音を使った模様の設計に応用できます。",
+  "prerequisites": "Day 43の定常波と、Day 37の曲線上に点を置く考え方が前提です。",
+  "connection": "Day 43では波長180pxの定常波で節と腹の位置を見ました。今日は、弦の両端を節にするには半波長が何個入るかを整数で選び、節の数と周波数がどう増えるか調べます。",
+  "ruleSummary": "両端を節にするため、弦の長さに半波長を n 個入れる。λₙ=2L/n、fₙ=n f₁。",
+  "ruleCode": "λₙ=2L/n、fₙ=n f₁、dₙ(s,t)=A sin(nπs/L) cos(2πn f₁t)",
+  "codeNote": "デモ初期値は L=360px、A=24px、f₁=1Hz、n=3。第3モードでは λ₃=240px、節は120pxごと、周波数は3Hzです。",
+  "goalTitle": "弦にいくつの半波長が入るか数える",
+  "algorithmVisual": {
+    "src": "./assets/day-44-harmonic-modes.svg",
+    "alt": "固定端の間に半波長が1個、2個、3個入る弦の第1〜第3モード。白丸の節が増えていく。",
+    "caption": "長さLに半波長がn個入ると、n番目の固有振動モードになる。Generative Art Lab制作、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "両端を止めた弦に、半波長を並べる",
+    "story": "ギターの弦はナットとブリッジで両端が止まっています。大縄跳びの縄の端を二人が持つ場面を思い浮かべてください。端が動かないまま揺れる形は、縄の長さに半分の波が何個入るかで変わります。1個なら大きな山が一つ、2個なら山が二つ、3個なら三つです。",
+    "visual": "同じ長さの弦で、半波長が1個・2個・3個入ると節と腹が増える様子。",
+    "diagram": "弦の両端を固定 → 半波長を整数個だけ入れる → n個の腹とn+1個の節 → 周波数は基本のn倍"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-44-guitar-modes.svg",
+    "alt": "ギターのナットとブリッジの間に第1、第2、第3モードの波形が描かれ、白丸が節を示す図。",
+    "caption": "ナットとブリッジで固定された弦の模式図。Generative Art Lab制作、CC0 1.0。"
+  },
+  "numbers": {
+    "title": "第3モードの節と周波数を計算する",
+    "setup": "デモ初期値 L=360px、A=24px、f₁=1Hz、n=3 を使います。時間 t=0 秒では、弦の変位は d=A sin(nπs/L) です。",
+    "steps": [
+      {
+        "label": "1. 第1モードの波長",
+        "calculation": "半波長が1個なので λ₁=2L/1=720px。基本周波数は f₁=1Hzです。"
+      },
+      {
+        "label": "2. 第3モードの波長",
+        "calculation": "λ₃=2×360÷3=240px。長さ360pxの中に、半波長120pxが3個入ります。"
+      },
+      {
+        "label": "3. 節の場所",
+        "calculation": "節は s=kL/n。n=3では s=0,120,240,360px の4か所。節の間隔はL/n=120pxです。"
+      },
+      {
+        "label": "4. 腹の最大のずれ",
+        "calculation": "最初の腹はs=L/(2n)=60px。t=0では sin(3π×60/360)=1 なので d=24×1=+24pxです。"
+      },
+      {
+        "label": "5. 周波数を比べる",
+        "calculation": "f₃=3×f₁=3Hz。1/4周期後のt=1/(4×3)=1/12秒では cos(2π×3×1/12)=0となり、弦は基準線に戻ります。"
+      }
+    ],
+    "noteTitle": "理想モデルで整数倍になる",
+    "note": "同じ弦の理想モデルでは、nを2倍にすると周波数も2倍、波長は半分です。現実の弦は太さや硬さでも少し変わります。デモでは仕組みを見やすくするため、硬さの影響を省いています。"
+  },
+  "code": "const mode = 3; // 初期設定は第3モード\nconst wavelength = 2 * length / mode; // 半波長が3個入る\nconst frequency = mode * fundamentalFrequency; // f₃=3f₁\nconst phase = 2 * Math.PI * frequency * time; // 時刻による位相\nconst envelope = Math.sin(mode * Math.PI * distance / length); // 節と腹の位置\nconst displacement = amplitude * envelope * Math.cos(phase); // その時刻のずれ\nconst point = { x, y: centerY - displacement }; // 弦上の点",
+  "codeHighlight": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "demo": {
+    "title": "弦の高調波を切り替える",
+    "caption": "初期値 L=360px、A=24px、f₁=1Hz、n=3、t=0秒。第3モードはλ₃=240px、節が120px間隔で4個、周波数3Hzです。n・弦の長さ・基本周波数・振幅・時間・表示方法・色を変えられます。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;background:#f4f2ea;color:#20343a;font:15px/1.5 system-ui,sans-serif}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin-bottom:12px}label{display:grid;gap:4px;font-size:13px}select,input,button{min-height:44px;padding:7px;border:1px solid #bac5bf;border-radius:8px;background:#fff;color:#20343a;font:inherit}input[type=range]{padding:0;accent-color:#397d8a}.wrap{padding:7px;border:1px solid #d3d8d0;border-radius:10px;background:#fff}.wrap canvas{display:block;width:100%;height:auto;aspect-ratio:13/8;border-radius:6px}.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}.actions button{cursor:pointer;background:#20343a;color:#fff}.status{font-size:13px;font-weight:650}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin:7px 2px}.swatch{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;background:#397d8a}.swatch.node{background:#fff;border:2px solid #20343a}.note{font-size:13px;color:#596660;margin:8px 0 0}@media(max-width:560px){body{padding:8px}.controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}}@media(max-width:360px){.controls{grid-template-columns:1fr}}\n</style></head><body>\n<div class=\"controls\">\n<label>モード n<select id=\"harmonic\"><option value=\"1\">1（基本振動）</option><option value=\"2\">2（第2高調波）</option><option value=\"3\" selected>3（第3高調波）</option><option value=\"4\">4（第4高調波）</option><option value=\"5\">5（第5高調波）</option><option value=\"6\">6（第6高調波）</option></select></label>\n<label>弦の長さ L：<output id=\"lengthOut\">360 px</output><input id=\"length\" type=\"range\" min=\"240\" max=\"480\" step=\"10\" value=\"360\"></label>\n<label>基本周波数 f₁：<output id=\"freqOut\">1.0 Hz</output><input id=\"frequency\" type=\"range\" min=\"0.5\" max=\"2\" step=\"0.1\" value=\"1\"></label>\n<label>振幅 A：<output id=\"ampOut\">24 px</output><input id=\"amplitude\" type=\"range\" min=\"0\" max=\"36\" step=\"1\" value=\"24\"></label>\n<label>時刻 t：<output id=\"timeOut\">0.00 秒</output><input id=\"time\" type=\"range\" min=\"0\" max=\"2\" step=\"0.01\" value=\"0\"></label>\n<label>表示<select id=\"view\"><option value=\"single\" selected>選んだモード</option><option value=\"compare\">1〜6を並べて比較</option></select></label>\n<label>配色<select id=\"palette\"><option value=\"sea\" selected>藍と海松</option><option value=\"warm\">朱と砂</option><option value=\"mono\">墨と紙</option></select></label>\n<label class=\"check\"><span>節を表示</span><input id=\"nodes\" type=\"checkbox\" checked></label>\n</div>\n<div class=\"wrap\"><canvas id=\"canvas\" role=\"img\" aria-label=\"選んだ高調波で振動する弦。白丸は動かない節、ひし形は大きく動く腹です\"></canvas></div>\n<div class=\"legend\"><span><i class=\"swatch\"></i>振動する弦</span><span><i class=\"swatch node\"></i>節</span><span>◇ 腹</span></div>\n<div class=\"actions\"><button id=\"play\" type=\"button\">再生</button><button id=\"step\" type=\"button\">1/4周期進める</button><button id=\"reset\" type=\"button\">初期化</button><button id=\"save\" type=\"button\">PNG保存</button><span id=\"status\" class=\"status\" role=\"status\" aria-live=\"polite\"></span></div>\n<p class=\"note\">n は全長に入る半波長の数。基本周波数 f₁ と同じ弦なら、選んだモードの周波数は n×f₁ です。図の横幅は L、上下の大きさは振幅 A を表します。</p>\n<script>\nconst $=id=>document.getElementById(id);\nconst canvas=$(\"canvas\"),ctx=canvas.getContext(\"2d\");\nconst controls=[\"harmonic\",\"length\",\"frequency\",\"amplitude\",\"time\",\"view\",\"palette\",\"nodes\"].map($);\nconst colors={sea:{bg:\"#f7f5ed\",line:\"#397d8a\",node:\"#20343a\",accent:\"#df8650\",text:\"#20343a\",grid:\"#d9dfd9\"},warm:{bg:\"#fff6eb\",line:\"#b64d39\",node:\"#342c2b\",accent:\"#3c7180\",text:\"#342c2b\",grid:\"#e8d6c7\"},mono:{bg:\"#f4f2ea\",line:\"#333936\",node:\"#111817\",accent:\"#777a72\",text:\"#333936\",grid:\"#d8d6cf\"}};\nlet playing=false,last=0,raf=0;\nfunction resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.max(1,Math.round(r.width*dpr));canvas.height=Math.max(1,Math.round(r.width*(8/13)*dpr));draw()}\nfunction getState(){return{n:Number($(\"harmonic\").value),L:Number($(\"length\").value),f1:Number($(\"frequency\").value),A:Number($(\"amplitude\").value),t:Number($(\"time\").value),view:$(\"view\").value,p:colors[$(\"palette\").value],nodes:$(\"nodes\").checked}}\nfunction drawMode(x0,x1,baseY,L,n,A,t,f1,p,showNodes,label,scale=1){\n const width=x1-x0,frequency=n*f1,cycles=220;\n ctx.strokeStyle=p.grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,baseY);ctx.lineTo(x1,baseY);ctx.stroke();\n ctx.strokeStyle=p.line;ctx.lineWidth=3;ctx.beginPath();\n for(let i=0;i<=cycles;i++){const s=L*i/cycles,x=x0+width*i/cycles,y=baseY-A*scale*Math.sin(n*Math.PI*s/L)*Math.cos(2*Math.PI*frequency*t);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.stroke();\n if(showNodes){\n  for(let i=0;i<=n;i++){const s=L*i/n,x=x0+width*i/n;ctx.fillStyle=p.bg;ctx.strokeStyle=p.node;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,baseY,4,0,Math.PI*2);ctx.fill();ctx.stroke()}\n  for(let i=0;i<n;i++){const s=L*(i+.5)/n,x=x0+width*(i+.5)/n,y=baseY-A*scale*Math.sin(n*Math.PI*s/L)*Math.cos(2*Math.PI*frequency*t);ctx.fillStyle=p.accent;ctx.beginPath();ctx.moveTo(x,y-5);ctx.lineTo(x+5,y);ctx.lineTo(x,y+5);ctx.lineTo(x-5,y);ctx.closePath();ctx.fill()}\n }\n ctx.fillStyle=p.text;ctx.font=\"12px system-ui,sans-serif\";ctx.fillText(label,x0,baseY-A*scale-10);\n}\nfunction draw(){\n const r=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2),W=r.width,H=W*8/13;\n if(!W)return;\n if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.max(1,Math.round(W*dpr));canvas.height=Math.max(1,Math.round(H*dpr))}\n ctx.setTransform(dpr,0,0,dpr,0,0);\n const s=getState(),margin=34;\n ctx.fillStyle=s.p.bg;ctx.fillRect(0,0,W,H);\n const lambda=2*s.L/s.n,frequency=s.n*s.f1;\n if(s.view===\"single\"){\n  const y0=H*.55;drawMode(margin,W-margin,y0,s.L,s.n,s.A,s.t,s.f1,s.p,s.nodes,\"n=\"+s.n+\"   λ=\"+lambda.toFixed(0)+\" px\");\n }else{\n  const top=30,rowH=(H-45)/6,amp=Math.min(s.A,rowH*.23);\n  for(let n=1;n<=6;n++){const y0=top+rowH*(n-.5);drawMode(margin,W-margin,y0,s.L,n,amp,s.t,s.f1,s.p,s.nodes,\"n=\"+n+\"   f=\"+(n*s.f1).toFixed(1)+\" Hz\",1)}\n }\n $(\"lengthOut\").textContent=s.L+\" px\";$(\"freqOut\").textContent=s.f1.toFixed(1)+\" Hz\";$(\"ampOut\").textContent=s.A+\" px\";$(\"timeOut\").textContent=s.t.toFixed(2)+\" 秒\";\n $(\"status\").textContent=\"n=\"+s.n+\" / λ=\"+lambda.toFixed(0)+\" px / fₙ=\"+frequency.toFixed(1)+\" Hz / 節 \"+(s.n+1)+\" 個\";\n}\nfunction tick(now){if(!playing)return;if(last){const s=getState(),dt=(now-last)/1000;let t=Number($(\"time\").value)+dt;while(t>2)t-=2;$(\"time\").value=t}last=now;draw();raf=requestAnimationFrame(tick)}\ncontrols.forEach(c=>c.addEventListener(\"input\",draw));\nwindow.addEventListener(\"resize\",resize);\n$(\"play\").addEventListener(\"click\",()=>{playing=!playing;$(\"play\").textContent=playing?\"一時停止\":\"再生\";if(playing){last=0;raf=requestAnimationFrame(tick)}else{cancelAnimationFrame(raf)}});\n$(\"step\").addEventListener(\"click\",()=>{const s=getState();$(\"time\").value=(s.t+1/(4*s.n*s.f1))%2;draw()});\n$(\"reset\").addEventListener(\"click\",()=>{playing=false;cancelAnimationFrame(raf);$(\"play\").textContent=\"再生\";$(\"harmonic\").value=\"3\";$(\"length\").value=\"360\";$(\"frequency\").value=\"1\";$(\"amplitude\").value=\"24\";$(\"time\").value=\"0\";$(\"view\").value=\"single\";$(\"palette\").value=\"sea\";$(\"nodes\").checked=true;draw()});\n$(\"save\").addEventListener(\"click\",()=>{const a=document.createElement(\"a\");a.download=\"day44-harmonic-modes.png\";a.href=canvas.toDataURL(\"image/png\");a.click()});\nresize();\n</script></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "1. 基本振動を観察する",
+      "action": "モードをn=1にし、弦の中央で一つの腹が揺れる様子を見ます。",
+      "observe": "両端が節、中央が腹になります。半波長は1個で、波長は弦の長さの2倍です。",
+      "demoState": [
+        {
+          "selector": "#harmonic",
+          "value": "1"
+        },
+        {
+          "selector": "#length",
+          "value": "360"
+        },
+        {
+          "selector": "#amplitude",
+          "value": "24"
+        },
+        {
+          "selector": "#frequency",
+          "value": "1"
+        },
+        {
+          "selector": "#time",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "title": "2. 半波長を二つ入れる",
+      "action": "モードをn=2に切り替え、節の場所を数えます。",
+      "observe": "L=360pxなら節は0、180、360pxの3か所になり、腹は二つになります。",
+      "demoState": [
+        {
+          "selector": "#harmonic",
+          "value": "2"
+        },
+        {
+          "selector": "#length",
+          "value": "360"
+        },
+        {
+          "selector": "#frequency",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "title": "3. 第3モードを数字で確かめる",
+      "action": "n=3、L=360px、A=24px、f₁=1Hzに戻し、1/4周期進めます。",
+      "observe": "節は120pxごとの4か所。n=3では周波数3Hzなので、1/12秒後に弦が基準線へ戻ります。",
+      "demoState": [
+        {
+          "selector": "#harmonic",
+          "value": "3"
+        },
+        {
+          "selector": "#length",
+          "value": "360"
+        },
+        {
+          "selector": "#amplitude",
+          "value": "24"
+        },
+        {
+          "selector": "#frequency",
+          "value": "1"
+        },
+        {
+          "selector": "#time",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "title": "4. 高いモードと極端な値",
+      "action": "n=6、振幅0px、次に弦の長さ240pxを試します。",
+      "observe": "n=6では節が7個、腹が6個。振幅0pxなら揺れは見えず、長さを短くすると節の間隔も短くなります。",
+      "demoState": [
+        {
+          "selector": "#harmonic",
+          "value": "6"
+        },
+        {
+          "selector": "#amplitude",
+          "value": "0"
+        },
+        {
+          "selector": "#length",
+          "value": "240"
+        }
+      ]
+    },
+    {
+      "title": "5. モードを並べて改造する",
+      "action": "表示を「1〜6を並べて比較」にし、配色を朱と砂、f₁を1.5Hzにします。",
+      "observe": "同じ弦長と基本周波数でモードが増えるほど、波の山と谷が細かくなり周波数がn倍になると説明します。",
+      "demoState": [
+        {
+          "selector": "#view",
+          "value": "compare"
+        },
+        {
+          "selector": "#palette",
+          "value": "warm"
+        },
+        {
+          "selector": "#frequency",
+          "value": "1.5"
+        },
+        {
+          "selector": "#nodes",
+          "value": "true"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Wassily Kandinsky",
+    "work": "Several Circles, 1926",
+    "context": "Wikimedia Commonsの記録は作者をWassily Kandinsky、作品を《Several Circles》、年を1926年とし、二次元作品の画像にPublic Domain Mark 1.0を示しています。",
+    "relation": "大小や色の異なる円が画面に作るリズムを観察します。これは高調波の数式を使った作品という意味ではなく、同じ画面で反復の数や間隔が印象を変える比較例です。",
+    "highlight": "暗い背景に重なる円の大きさと配置を見て、モード数を増やしたときに弦の腹と節が増える様子と、反復が画面の印象を作る点を比べます。",
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品情報・作者・年・Public Domain記録",
+        "url": "https://commons.wikimedia.org/wiki/File:Vassily_Kandinsky,_1926_-_Several_Circles,_Gugg_0910_25.jpg"
+      },
+      {
+        "source": "Creative Commons",
+        "label": "Public Domain Mark 1.0",
+        "url": "https://creativecommons.org/publicdomain/mark/1.0/"
+      },
+      {
+        "source": "Wikimedia Commons",
+        "label": "実物の弦楽器写真（Nataliakrylova07, CC BY-SA 4.0）",
+        "url": "https://commons.wikimedia.org/wiki/File:Sit-Guitar_strings.jpg"
+      }
+    ],
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/0/0e/Vassily_Kandinsky%2C_1926_-_Several_Circles%2C_Gugg_0910_25.jpg",
+      "alt": "ワシリー・カンディンスキー《Several Circles》。暗い背景に、大小や色の異なる円が重なりながら浮かんでいる抽象画。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Vassily_Kandinsky,_1926_-_Several_Circles,_Gugg_0910_25.jpg",
+      "license": "Public Domain",
+      "credit": "Wassily Kandinsky, Several Circles, 1926. Solomon R. Guggenheim Museum; image via Wikimedia Commons, Public Domain Mark 1.0."
+    },
+    "realWorldExample": {
+      "title": "ギターの弦に現れる高調波",
+      "description": "ギターの弦はナットとブリッジの間に張られています。弦をはじくと端はほぼ動かず、弦の途中に波の山と谷ができます。固有振動では、弦の長さに半波長が整数個だけ入り、モードごとに節と腹の位置が決まります。",
+      "relation": "この模式図は実際のギター弦を、n=1、2、3の理想モードで描いたものです。白丸が動かない節、曲線の山・谷が腹です。実物の弦楽器写真は参考リンクから見られ、写真の作者とCC BY-SA 4.0も確認できます。",
+      "visual": {
+        "src": "./assets/day-44-guitar-modes.svg",
+        "alt": "ギターの固定された両端の間に、半波長が1個、2個、3個入る三つの振動形を並べた図。白丸は節。",
+        "caption": "ギター弦の高調波モードの模式図。Generative Art Lab制作、CC0 1.0。"
+      }
+    }
+  },
+  "extension": {
+    "title": "複数の高調波を混ぜて音色を考える",
+    "keywords": [
+      "harmonic series",
+      "fundamental frequency",
+      "overtone",
+      "string vibration",
+      "standing wave"
+    ],
+    "next": "次は、基本振動と複数の高調波を少しずつ足し、波形の形や音色がどう変わるかを試します。"
+  }
+}
