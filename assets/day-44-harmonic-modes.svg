@@ -1,25 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 420" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 430" role="img" aria-labelledby="title desc">
 <title id="title">弦の高調波と節の数</title><desc id="desc">固定端を持つ弦に半波長が1個、2個、3個入る第一、第二、第三モードの比較図</desc>
-<rect width="780" height="420" rx="24" fill="#f7f5ed"/>
+<rect width="780" height="430" rx="24" fill="#f7f5ed"/>
 <text x="28" y="40" font-size="23" font-family="sans-serif" fill="#20343a">長さに入る半波長の数 n がモードを決める</text>
-<g font-family="sans-serif" fill="#20343a" font-size="16">
-<text x="28" y="105">n = 1</text><text x="28" y="215">n = 2</text><text x="28" y="325">n = 3</text>
-</g>
-<g stroke="#20343a" stroke-width="5">
-<line x1="120" y1="96" x2="700" y2="96"/><line x1="120" y1="206" x2="700" y2="206"/><line x1="120" y1="316" x2="700" y2="316"/>
-</g>
-<g fill="none" stroke="#397d8a" stroke-width="6">
-<path d="M120 96 C270 18 550 18 700 96"/>
-<path d="M120 206 C190 126 315 126 410 206 C505 286 630 286 700 206"/>
-<path d="M120 316 C170 236 255 236 313 316 C370 396 450 396 507 316 C565 236 650 236 700 316"/>
-</g>
-<g fill="#fff" stroke="#20343a" stroke-width="4">
-<circle cx="120" cy="96" r="9"/><circle cx="700" cy="96" r="9"/>
-<circle cx="120" cy="206" r="9"/><circle cx="410" cy="206" r="9"/><circle cx="700" cy="206" r="9"/>
-<circle cx="120" cy="316" r="9"/><circle cx="313" cy="316" r="9"/><circle cx="507" cy="316" r="9"/><circle cx="700" cy="316" r="9"/>
-</g>
-<g fill="#e58a4e" font-family="sans-serif" font-size="14">
-<text x="395" y="52">節 0, L</text><text x="380" y="160">節 0, L/2, L</text><text x="360" y="270">節 0, L/3, 2L/3, L</text>
-</g>
-<text x="200" y="400" font-size="16" font-family="sans-serif" fill="#20343a">λₙ = 2L/n　　fₙ = n f₁　　白丸は節（動かない場所）</text>
-</svg>
+<g font-family="sans-serif" fill="#20343a" font-size="16"><text x="28" y="125">n = 1</text><text x="28" y="235">n = 2</text><text x="28" y="345">n = 3</text></g>
+<g stroke="#20343a" stroke-width="5"><line x1="120" y1="120" x2="700" y2="120"/><line x1="120" y1="230" x2="700" y2="230"/><line x1="120" y1="340" x2="700" y2="340"/></g>
+<g fill="none" stroke="#397d8a" stroke-width="6"><path d="M120 120 C270 55 550 55 700 120"/><path d="M120 230 C190 170 315 170 410 230 C505 290 630 290 700 230"/><path d="M120 340 C165 285 260 285 313 340 C366 395 455 395 507 340 C560 285 655 285 700 340"/></g>
+<g fill="#fff" stroke="#20343a" stroke-width="4"><circle cx="120" cy="120" r="9"/><circle cx="700" cy="120" r="9"/><circle cx="120" cy="230" r="9"/><circle cx="410" cy="230" r="9"/><circle cx="700" cy="230" r="9"/><circle cx="120" cy="340" r="9"/><circle cx="313" cy="340" r="9"/><circle cx="507" cy="340" r="9"/><circle cx="700" cy="340" r="9"/></g>
+<text x="180" y="417" font-size="16" font-family="sans-serif" fill="#20343a">λₙ = 2L/n　　fₙ = n f₁　　白丸は節（動かない場所）</text></svg>
