@@ -1,0 +1,249 @@
+{
+  "day": 45,
+  "status": "published",
+  "title": "Additive Synthesis of Harmonics",
+  "subtitle": "基音と倍音を足して、音色を決める波形を作る",
+  "topic": "高調波の加算合成",
+  "phase": 4,
+  "minutes": 18,
+  "level": "初級",
+  "algorithm": "加算合成（additive synthesis）は、単純な正弦波を同じ時刻ごとに足して複雑な波形を作る方法です。基音の周波数を1/Tとすると、第n倍音はn/Tで揺れます。各波の大きさAₙを決め、y(t)=ΣAₙsin(2πnt/T)を計算します。基音だけなら滑らかな一周期の波、倍音を加えると山や谷の形が変わります。倍音の大きさの比が、音色を考える手がかりになります。",
+  "applications": "電子楽器の音色づくり、サウンドデザイン、波形や模様の合成に使えます。",
+  "prerequisites": "Day 43の定常波とDay 44の高調波が前提です。",
+  "connection": "Day 44では弦の第1〜第6モードを個別に見て、周波数が基本の整数倍になることを学びました。今回は基音と倍音を同時に重ね、波形の形がどう変わるか調べます。",
+  "ruleSummary": "同じ時刻の値を足して波形を作る。y(t)=Σₙ₌₁⁴ Aₙ sin(2πnt/T)。",
+  "ruleCode": "y(t)=A₁sin(2πt/T)+A₂sin(4πt/T)+A₃sin(6πt/T)+A₄sin(8πt/T)",
+  "codeNote": "初期値は T=1秒、A₁=24px、A₂=12px、A₃=6px、A₄=0px。t=0.25秒では合計 y=18pxです。",
+  "goalTitle": "基音と倍音の足し算で波の形が変わる",
+  "algorithmVisual": {
+    "src": "./assets/day-45-harmonics-addition.svg",
+    "alt": "1周期の基音、2倍音、3倍音の成分波と、それらを足した合成波を上下に並べた図。",
+    "caption": "各時刻の値を足すと合成波になる。Generative Art Lab制作、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "同じ曲を歌う小さな合唱団",
+    "story": "基音を主旋律、倍音を同じ音の高さ違いで歌う声部だと思ってください。各声部は少しずつ違う速さで上下し、同じ瞬間の上下の値を足すと、全体で一つの波形になります。主旋律だけならなめらかですが、倍音の声部を加えると、波の山や谷の形が変わります。",
+    "visual": "基音、2倍音、3倍音を同じ時間軸に重ね、それぞれの上下の値を合計波形へ足す流れ。",
+    "diagram": "基音と倍音を選ぶ → 同じ時刻の値を計算 → 成分を足す → 一周期の合成波形"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-45-guitar-harmonics.svg",
+    "alt": "ギターをはじく例と、基音・2倍音・3倍音を重ねた一周期の波形を示す模式図。",
+    "caption": "ギター音の成分をイメージした模式図。録音測定値ではありません。Generative Art Lab制作、CC0 1.0。"
+  },
+  "numbers": {
+    "title": "時刻0.25秒の値を一つずつ足す",
+    "setup": "デモ初期値は周期T=1秒、振幅A₁=24px、A₂=12px、A₃=6px、A₄=0pxです。画面の時刻カーソルをt/T=0.25に合わせます。",
+    "steps": [
+      {
+        "label": "1. 基音の値",
+        "calculation": "A₁=24px、周波数1/T=1Hz。t=0.25秒ではsin(2π×0.25)=sin(π/2)=1なので、成分は+24pxです。"
+      },
+      {
+        "label": "2. 2倍音の値",
+        "calculation": "A₂=12px、周波数2Hz。sin(2π×2×0.25)=sin(π)=0なので、成分は0pxです。"
+      },
+      {
+        "label": "3. 3倍音の値",
+        "calculation": "A₃=6px、周波数3Hz。sin(2π×3×0.25)=sin(3π/2)=−1なので、成分は−6pxです。"
+      },
+      {
+        "label": "4. 4倍音の値",
+        "calculation": "A₄=0pxなので、4倍音の成分は0pxです。"
+      },
+      {
+        "label": "5. 合計",
+        "calculation": "同じ時刻の成分を足します。y=24+0−6+0=18px。デモのカーソル位置と読み上げ表示で確かめます。"
+      }
+    ],
+    "noteTitle": "形と高さの比を分けて考える",
+    "note": "倍音A₂〜A₄の大きさを変えると、一周期の形が変わります。周期Tを変えると全ての音の速さが同じ比率で変わり、同じ割合t/Tで見た波形の形は保たれます。デモは波形を描くもので、音は再生しません。"
+  },
+  "code": "const amplitudes = [24, 12, 6, 0]; // 基音から第4倍音までの初期値\nconst period = 1; // 基音の周期 T は1秒\nconst time = 0.25; // 1周期の4分の1の時刻\nlet sum = 0; // 合成波の値を入れる\nfor (let i = 0; i < amplitudes.length; i++) {\n  const harmonic = i + 1; // 基音=1、次が2倍音…\n  sum += amplitudes[i] * Math.sin(2 * Math.PI * harmonic * time / period); // 同時刻の値を足す\n}",
+  "codeHighlight": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "demo": {
+    "title": "高調波を足して波形を変える",
+    "caption": "初期値 T=1秒、A₁=24px、A₂=12px、A₃=6px、A₄=0px、t/T=0.25。各成分は+24、0、−6、0pxで、合計は18pxです。4成分の振幅、周期、時間位置、表示、配色を変えられます。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;background:#f4f2ea;color:#20343a;font:15px/1.5 system-ui,sans-serif}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin-bottom:12px}label{display:grid;gap:4px;font-size:13px}select,input,button{min-height:44px;padding:7px;border:1px solid #bac5bf;border-radius:8px;background:#fff;color:#20343a;font:inherit}input[type=range]{padding:0;accent-color:#397d8a}.check{display:flex;align-items:center;gap:8px}.check input{width:22px;height:22px}.wrap{padding:7px;border:1px solid #d3d8d0;border-radius:10px;background:#fff}.wrap canvas{display:block;width:100%;height:auto;aspect-ratio:13/10;border-radius:6px}.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;margin:7px 2px}.swatch{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;background:#397d8a}.swatch.two{background:#df8650}.swatch.three{background:#66835d}.swatch.sum{background:#20343a}.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}.actions button{cursor:pointer;background:#20343a;color:#fff}.status{font-size:13px;font-weight:650}.note{font-size:13px;color:#596660;margin:8px 0 0}@media(max-width:560px){body{padding:8px}.controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}}@media(max-width:360px){.controls{grid-template-columns:1fr}}\n</style></head><body>\n<div class=\"controls\">\n<label>基音の振幅 A₁：<output id=\"a1out\">24 px</output><input id=\"a1\" type=\"range\" min=\"0\" max=\"24\" step=\"1\" value=\"24\"></label>\n<label>2倍音の振幅 A₂：<output id=\"a2out\">12 px</output><input id=\"a2\" type=\"range\" min=\"0\" max=\"16\" step=\"1\" value=\"12\"></label>\n<label>3倍音の振幅 A₃：<output id=\"a3out\">6 px</output><input id=\"a3\" type=\"range\" min=\"0\" max=\"16\" step=\"1\" value=\"6\"></label>\n<label>4倍音の振幅 A₄：<output id=\"a4out\">0 px</output><input id=\"a4\" type=\"range\" min=\"0\" max=\"16\" step=\"1\" value=\"0\"></label>\n<label>基音の周期 T：<output id=\"periodOut\">1.0 秒</output><input id=\"period\" type=\"range\" min=\"0.5\" max=\"2\" step=\"0.1\" value=\"1\"></label>\n<label>時刻位置 t/T：<output id=\"ratioOut\">0.25</output><input id=\"ratio\" type=\"range\" min=\"0\" max=\"1\" step=\"0.01\" value=\"0.25\"></label>\n<label>表示<select id=\"view\"><option value=\"parts\" selected>成分と合計</option><option value=\"sum\">合計だけ</option></select></label>\n<label>配色<select id=\"palette\"><option value=\"cool\" selected>藍・朱・海松</option><option value=\"warm\">朱・砂・墨</option><option value=\"mono\">墨と紙</option></select></label>\n<label>音の組み合わせ<select id=\"preset\"><option value=\"free\" selected>自由に調整</option><option value=\"pure\">基音だけ</option><option value=\"soft\">やわらかい混合</option><option value=\"bright\">高い倍音も混ぜる</option></select></label>\n</div>\n<div class=\"wrap\"><canvas id=\"canvas\" role=\"img\" aria-label=\"基音と倍音の成分波、合計した波形、現在時刻の値を示すグラフ\"></canvas></div>\n<div class=\"legend\"><span><i class=\"swatch\"></i>基音</span><span><i class=\"swatch two\"></i>2倍音</span><span><i class=\"swatch three\"></i>3倍音・4倍音</span><span><i class=\"swatch sum\"></i>合計</span></div>\n<div class=\"actions\"><button id=\"play\" type=\"button\">再生</button><button id=\"step\" type=\"button\">0.1周期進める</button><button id=\"reset\" type=\"button\">初期化</button><button id=\"save\" type=\"button\">PNG保存</button><span id=\"status\" class=\"status\" role=\"status\" aria-live=\"polite\"></span></div>\n<p class=\"note\">横軸は基音の1周期 T。n番目の波は周波数 n/T で揺れます。縦軸は各成分の変位を足した値で、再生ボタンは時間カーソルを動かします（音は鳴りません）。</p>\n<script>\nconst $=id=>document.getElementById(id),canvas=$(\"canvas\"),ctx=canvas.getContext(\"2d\");\nconst ids=[\"a1\",\"a2\",\"a3\",\"a4\",\"period\",\"ratio\",\"view\",\"palette\",\"preset\"].map($);\nconst colors={cool:{bg:\"#f7f5ed\",line:[\"#397d8a\",\"#df8650\",\"#66835d\",\"#9573a6\"],sum:\"#20343a\",grid:\"#d9dfd9\",text:\"#20343a\"},warm:{bg:\"#fff4e9\",line:[\"#b64d39\",\"#d99047\",\"#6e7650\",\"#557e88\"],sum:\"#342c2b\",grid:\"#e8d6c7\",text:\"#342c2b\"},mono:{bg:\"#f4f2ea\",line:[\"#606967\",\"#777a72\",\"#90928b\",\"#a6a79e\"],sum:\"#111817\",grid:\"#d8d6cf\",text:\"#333936\"}};\nconst initial=[24,12,6,0];\nlet playing=false,last=0,raf=0;\nfunction state(){return{A:[1,2,3,4].map(n=>Number($(\"a\"+n).value)),T:Number($(\"period\").value),u:Number($(\"ratio\").value),view:$(\"view\").value,p:colors[$(\"palette\").value]}}\nfunction sumAt(u,s){let y=0;for(let i=0;i<4;i++)y+=s.A[i]*Math.sin(2*Math.PI*(i+1)*u);return y}\nfunction draw(){\n const r=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2),W=r.width,H=W*10/13;if(!W)return;\n if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.max(1,Math.round(W*dpr));canvas.height=Math.max(1,Math.round(H*dpr))}\n ctx.setTransform(dpr,0,0,dpr,0,0);\n const s=state(),left=48,right=W-18,top=44,bottom=H-35,mid=(top+bottom)/2,span=(right-left),samples=260;\n ctx.fillStyle=s.p.bg;ctx.fillRect(0,0,W,H);\n ctx.strokeStyle=s.p.grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,mid);ctx.lineTo(right,mid);ctx.stroke();\n ctx.fillStyle=s.p.text;ctx.font=\"12px system-ui,sans-serif\";ctx.fillText(\"1周期 T = \"+s.T.toFixed(1)+\"秒\",left,24);ctx.fillText(\"合計 y(t)\",left,top-8);\n for(let k=0;k<4;k++){\n  if(s.view===\"sum\")continue;\n  ctx.strokeStyle=s.p.line[k];ctx.lineWidth=1.6;ctx.globalAlpha=.7;ctx.beginPath();\n  for(let i=0;i<=samples;i++){const u=i/samples,x=left+span*u,y=mid-s.A[k]*Math.sin(2*Math.PI*(k+1)*u);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.stroke();ctx.globalAlpha=1;\n }\n ctx.strokeStyle=s.p.sum;ctx.lineWidth=3;ctx.beginPath();\n for(let i=0;i<=samples;i++){const u=i/samples,x=left+span*u,y=mid-sumAt(u,s);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.stroke();\n const cursorX=left+span*s.u,cursorY=mid-sumAt(s.u,s);\n ctx.strokeStyle=s.p.text;ctx.lineWidth=1.3;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(cursorX,top);ctx.lineTo(cursorX,bottom);ctx.stroke();ctx.setLineDash([]);\n ctx.fillStyle=s.p.sum;ctx.beginPath();ctx.arc(cursorX,cursorY,5,0,Math.PI*2);ctx.fill();\n const t=s.u*s.T,parts=s.A.map((a,i)=>a*Math.sin(2*Math.PI*(i+1)*s.u)),total=parts.reduce((a,b)=>a+b,0);\n $(\"a1out\").textContent=s.A[0]+\" px\";$(\"a2out\").textContent=s.A[1]+\" px\";$(\"a3out\").textContent=s.A[2]+\" px\";$(\"a4out\").textContent=s.A[3]+\" px\";$(\"periodOut\").textContent=s.T.toFixed(1)+\" 秒\";$(\"ratioOut\").textContent=s.u.toFixed(2);\n $(\"status\").textContent=\"t=\"+t.toFixed(3)+\"秒 ／ y=\"+total.toFixed(1)+\" px ／ A₁〜A₄の値 \"+parts.map(v=>v.toFixed(1)).join(\"、\");\n}\nfunction tick(now){if(!playing)return;if(last){const s=state(),dt=(now-last)/1000;let u=Number($(\"ratio\").value)+dt/s.T;while(u>1)u-=1;$(\"ratio\").value=u}last=now;draw();raf=requestAnimationFrame(tick)}\nids.forEach(c=>c.addEventListener(\"input\",()=>{if(c.id.startsWith(\"a\"))$(\"preset\").value=\"free\";draw()}));\n$(\"preset\").addEventListener(\"change\",()=>{const presets={free:initial,pure:[24,0,0,0],soft:[24,12,6,0],bright:[24,12,8,6]},A=presets[$(\"preset\").value];A.forEach((v,i)=>$(\"a\"+(i+1)).value=v);draw()});\n$(\"play\").addEventListener(\"click\",()=>{playing=!playing;$(\"play\").textContent=playing?\"一時停止\":\"再生\";if(playing){last=0;raf=requestAnimationFrame(tick)}else cancelAnimationFrame(raf)});\n$(\"step\").addEventListener(\"click\",()=>{$(\"ratio\").value=(Number($(\"ratio\").value)+.1)%1;draw()});\n$(\"reset\").addEventListener(\"click\",()=>{playing=false;cancelAnimationFrame(raf);$(\"play\").textContent=\"再生\";initial.forEach((v,i)=>$(\"a\"+(i+1)).value=v);$(\"period\").value=\"1\";$(\"ratio\").value=\"0.25\";$(\"view\").value=\"parts\";$(\"palette\").value=\"cool\";$(\"preset\").value=\"free\";draw()});\n$(\"save\").addEventListener(\"click\",()=>{const a=document.createElement(\"a\");a.download=\"day45-additive-synthesis.png\";a.href=canvas.toDataURL(\"image/png\");a.click()});\nwindow.addEventListener(\"resize\",draw);draw();\n</script></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "1. 基音だけの波を見る",
+      "action": "プリセット「基音だけ」を選びます。",
+      "observe": "A₂〜A₄が0になり、なめらかな一周期の正弦波だけになります。",
+      "demoState": [
+        {
+          "selector": "#preset",
+          "value": "pure"
+        },
+        {
+          "selector": "#view",
+          "value": "parts"
+        }
+      ]
+    },
+    {
+      "title": "2. 2倍音を加える",
+      "action": "A₂を12pxにし、A₁は24pxのままにします。",
+      "observe": "一周期の中に2回揺れる成分が加わり、合計波の形が変わることを見ます。",
+      "demoState": [
+        {
+          "selector": "#a1",
+          "value": "24"
+        },
+        {
+          "selector": "#a2",
+          "value": "12"
+        },
+        {
+          "selector": "#a3",
+          "value": "0"
+        },
+        {
+          "selector": "#a4",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "title": "3. 数値例を確かめる",
+      "action": "A₁=24px、A₂=12px、A₃=6px、A₄=0px、t/T=0.25に戻します。",
+      "observe": "成分表示が+24、0、−6、0pxとなり、合計y=18pxになることを読み取ります。",
+      "demoState": [
+        {
+          "selector": "#a1",
+          "value": "24"
+        },
+        {
+          "selector": "#a2",
+          "value": "12"
+        },
+        {
+          "selector": "#a3",
+          "value": "6"
+        },
+        {
+          "selector": "#a4",
+          "value": "0"
+        },
+        {
+          "selector": "#period",
+          "value": "1"
+        },
+        {
+          "selector": "#ratio",
+          "value": "0.25"
+        }
+      ]
+    },
+    {
+      "title": "4. 高い倍音を強くする",
+      "action": "A₄を16pxまで上げ、成分と合計を表示します。",
+      "observe": "一周期に4回揺れる成分が合計へ加わり、細かな山と谷が現れる様子を見ます。",
+      "demoState": [
+        {
+          "selector": "#a1",
+          "value": "24"
+        },
+        {
+          "selector": "#a2",
+          "value": "12"
+        },
+        {
+          "selector": "#a3",
+          "value": "8"
+        },
+        {
+          "selector": "#a4",
+          "value": "16"
+        }
+      ]
+    },
+    {
+      "title": "5. 周期と音色を別々に変える",
+      "action": "周期Tを0.5秒、次に2秒へ変え、割合t/T=0.25を保ちます。",
+      "observe": "基音周波数は2Hzから0.5Hzへ変わりますが、一周期の中で見た合成波形は同じ形です。",
+      "demoState": [
+        {
+          "selector": "#a1",
+          "value": "24"
+        },
+        {
+          "selector": "#a2",
+          "value": "12"
+        },
+        {
+          "selector": "#a3",
+          "value": "6"
+        },
+        {
+          "selector": "#a4",
+          "value": "0"
+        },
+        {
+          "selector": "#period",
+          "value": "0.5"
+        },
+        {
+          "selector": "#ratio",
+          "value": "0.25"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Paul Klee",
+    "work": "Fugue in Red, 1921",
+    "context": "Wikimedia Commonsの作品記録はPaul Kleeの《Fugue in Red》（1921）とし、作品画像にPublic Domain Mark 1.0を示しています。",
+    "relation": "「フーガ」という題名を手がかりに、色面や線が一つずつ現れて全体のリズムになる様子を見ます。絵がこの音響アルゴリズムを使ったという意味ではなく、複数の要素を重ねた印象を考える比較例です。",
+    "highlight": "赤を中心に重なる色面と繰り返す形を眺め、単独の線と全体のまとまりの関係を観察します。波の合成も、一つひとつの成分と足し合わせた結果を分けて比べます。",
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品情報・作者・年・Public Domain記録",
+        "url": "https://commons.wikimedia.org/wiki/File:Paul_Klee_Fuge_in_Rot.jpg"
+      },
+      {
+        "source": "Creative Commons",
+        "label": "Public Domain Mark 1.0",
+        "url": "https://creativecommons.org/publicdomain/mark/1.0/"
+      }
+    ],
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/87/Paul_Klee_Fuge_in_Rot.jpg",
+      "alt": "パウル・クレー《赤のフーガ》。紙の上に赤や橙などの色面と線が重なり、リズムのある抽象的な構成になっている水彩画。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Paul_Klee_Fuge_in_Rot.jpg",
+      "license": "Public Domain",
+      "credit": "Paul Klee, Fugue in Red, 1921. Image via Wikimedia Commons, Public Domain Mark 1.0."
+    },
+    "realWorldExample": {
+      "title": "ギターの一音に含まれる倍音",
+      "description": "ギターの弦をはじくと、基音だけでなく整数倍の周波数を持つ倍音も同時に響きます。成分の比が変わると、同じ高さの音でも音色の印象が変わります。",
+      "relation": "この図は基音と第2・第3倍音を足す考え方を示した模式図です。実際のギターを録音・分析したデータではなく、波の合成を説明するために制作しました。",
+      "visual": {
+        "src": "./assets/day-45-guitar-harmonics.svg",
+        "alt": "ギター弦の横に基音・2倍音・3倍音を描き、それぞれの重なりで一周期の複雑な波形ができることを示す図。",
+        "caption": "ギター音の倍音を説明する模式図。Generative Art Lab制作、CC0 1.0。"
+      }
+    }
+  },
+  "extension": {
+    "title": "波形から音色や質感を設計する",
+    "keywords": [
+      "additive synthesis",
+      "harmonics",
+      "timbre",
+      "Fourier series",
+      "waveform"
+    ],
+    "next": "次は、倍音ごとの振幅や位相を変え、ノコギリ波や矩形波に近い形を作る方法を試します。"
+  }
+}
