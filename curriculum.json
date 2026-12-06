@@ -373,6 +373,14 @@
       "description": "弦の両端を節にする整数個の半波長から、モードごとの節の数と周波数を決める。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 45,
+      "title": "Additive Synthesis of Harmonics",
+      "topic": "高調波の加算合成",
+      "description": "基音と整数倍音の値を同じ時刻ごとに足し、波形の形や音色の違いを作る。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
