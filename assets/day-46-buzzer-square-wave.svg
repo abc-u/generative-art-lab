@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 440" role="img" aria-labelledby="title desc">
+<title id="title">電子ブザーの矩形波の模式図</title><desc id="desc">小さな電子ブザーの図から理想化したHighとLowの信号波形へ矢印が伸びる。段差のある波形は矩形波を表す。</desc>
+<rect width="880" height="440" rx="24" fill="#f7f5ed"/>
+<text x="32" y="42" font-family="sans-serif" font-size="24" fill="#20343a">電子ブザーを鳴らす信号のイメージ</text>
+<g transform="translate(70 112)">
+<rect x="0" y="45" width="175" height="130" rx="22" fill="#d9dfd9" stroke="#20343a" stroke-width="5"/>
+<circle cx="88" cy="110" r="48" fill="#f7f5ed" stroke="#397d8a" stroke-width="5"/>
+<circle cx="88" cy="110" r="9" fill="#397d8a"/>
+<path d="M185 80 Q220 110 185 140 M205 62 Q255 110 205 158" fill="none" stroke="#df8650" stroke-width="6" stroke-linecap="round"/>
+<text x="15" y="212" font-family="sans-serif" font-size="16" fill="#20343a">電子ブザー</text>
+</g>
+<path d="M350 213 C390 213 400 170 435 170" fill="none" stroke="#7f8b85" stroke-width="3"/>
+<path d="M430 162 L445 170 L430 178" fill="none" stroke="#7f8b85" stroke-width="3"/>
+<g transform="translate(455 95)">
+<rect x="0" y="0" width="365" height="250" rx="16" fill="#fff" stroke="#cfd8d2" stroke-width="2"/>
+<line x1="42" y1="195" x2="335" y2="195" stroke="#aab6b0" stroke-width="2"/>
+<line x1="42" y1="55" x2="335" y2="55" stroke="#e3e7e3" stroke-width="2"/>
+<path d="M45 195 L45 70 L118 70 L118 195 L191 195 L191 70 L264 70 L264 195 L335 195" fill="none" stroke="#397d8a" stroke-width="5" stroke-linejoin="round"/>
+<text x="10" y="78" font-family="sans-serif" font-size="14" fill="#20343a">High</text><text x="10" y="200" font-family="sans-serif" font-size="14" fill="#20343a">Low</text>
+<text x="92" y="232" font-family="sans-serif" font-size="15" fill="#20343a">急に切り替わる矩形波</text>
+</g>
+<text x="32" y="400" font-family="sans-serif" font-size="14" fill="#58645f">説明用の模式図。特定のブザーの実測波形ではありません。</text>
+</svg>
