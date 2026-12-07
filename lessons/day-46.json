@@ -178,7 +178,7 @@
   "artist": {
     "name": "Katsushika Hokusai",
     "work": "Under the Wave off Kanagawa (The Great Wave), ca. 1830–1833",
-    "context": "Wikimedia Commonsの記録は作者を北斎、制作・出版時期を1829〜1833年ごろとし、元画像の提供元としてArt Institute of Chicagoの作品ページを示しています。画像はCC0 1.0として公開されています。",
+    "context": "Wikimedia Commonsの記録は作者を葛飾北斎、制作・出版時期を1829〜1833年ごろとし、この画像にCC0 1.0を示しています。記録には元画像の提供元としてArt Institute of Chicagoも記載されています。",
     "relation": "《神奈川沖浪裏》の大きな波の輪郭を見て、滑らかな曲線のどこが急に立ち上がり、どこが細かくうねるか観察します。この版画がフーリエ級数で作られた、という意味ではありません。波の形を「いくつかの成分の重なり」として見るための比較例です。",
     "highlight": "波頭の丸みと、波の下側に続く曲線を眺めます。デモでは項数を増やした時に、曲線の平らな部分と急な切り替わりがどう変わるか比べます。",
     "references": [
@@ -186,11 +186,6 @@
         "source": "Wikimedia Commons",
         "label": "作品情報・作者・年代・CC0 1.0",
         "url": "https://commons.wikimedia.org/wiki/File:The_Great_Wave_off_Kanagawa.png"
-      },
-      {
-        "source": "Art Institute of Chicago",
-        "label": "所蔵作品情報・元画像",
-        "url": "https://www.artic.edu/artworks/24645/under-the-wave-off-kanagawa-kanagawa-oki-nami-ura-also-known-as-the-great-wave-from-the-series-thirty-six-views-of-mount-fuji-fugaku-sanjurokkei"
       },
       {
         "source": "Creative Commons",
