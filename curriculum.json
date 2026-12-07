@@ -381,6 +381,14 @@
       "description": "基音と整数倍音の値を同じ時刻ごとに足し、波形の形や音色の違いを作る。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 46,
+      "title": "Square Wave from Odd Harmonics",
+      "topic": "フーリエ級数による矩形波の近似",
+      "description": "奇数倍音を1/nの振幅で足し、段差のある矩形波に近づける。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
