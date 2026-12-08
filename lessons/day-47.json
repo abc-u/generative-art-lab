@@ -1,0 +1,221 @@
+{
+  "day": 47,
+  "status": "published",
+  "title": "Triangle Wave from Odd Harmonics",
+  "subtitle": "奇数倍音の符号と1/n²で三角波を組み立てる",
+  "topic": "フーリエ級数による三角波の合成",
+  "phase": 4,
+  "minutes": 18,
+  "level": "初級",
+  "algorithm": "フーリエ級数の加算合成は、周期的な形を複数の正弦波に分け、同じ時刻の値を足して表す方法です。三角波では基本波に3倍、5倍…の奇数倍音を使います。肝は、項番号kが一つ増えるごとに符号を交互にし、振幅を1/n²へ急速に小さくすることです。符号と小さな高調波が丸い正弦波を折り返しのある直線的な形へ近づけます。",
+  "applications": "三角波はシンセサイザーの音色、電子回路の信号、周期的な動きや模様の設計に使えます。",
+  "prerequisites": "Day 44の高調波、Day 45の加算合成、Day 46の奇数倍音による矩形波を知っていると進めやすいです。",
+  "connection": "Day 46では奇数倍音を1/nで弱めて矩形波を近似しました。今回は同じ奇数倍音を使いながら、1/n²でさらに弱め、符号を交互に変えると三角波になる理由を比べます。",
+  "ruleSummary": "三角波は奇数倍音を1/n²で弱め、符号を交互にして、各時刻の値を足して作る。",
+  "ruleCode": "y(t)=(8A/π²)Σ[k=0..m−1](-1)^k sin(2π(2k+1)t/T)/(2k+1)²",
+  "codeNote": "初期値A=30px、T=1秒、t=0.25秒、3項(n=1,3,5)。各項は+24.32、+2.70、+0.97px、合計y≈27.99pxです。",
+  "goalTitle": "奇数倍音の足し算で三角波を作る",
+  "algorithmVisual": {
+    "src": "./assets/day-47-triangle-harmonics.svg",
+    "alt": "基本波、3倍音、5倍音の波とその合計を並べ、振幅がプラス1、マイナス1/9、プラス1/25の順に小さくなる様子を示す図。",
+    "caption": "三角波の第1・第3・第5倍音と3項の合成波。Generative Art Lab制作、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "折り返す坂道を、波の足し算で作る",
+    "story": "最初の正弦波は丸い坂道です。そこへ少し速く揺れる小さな波を重ねると、丸い山のてっぺんが平らに近づき、上り下りはまっすぐな坂道に近づきます。さらに倍音を足すと折り返す場所が鋭くなります。小さな波ほど急速に弱めるので、矩形波のようなぎざぎざではなく、直線の斜面が目立つ三角波になります。",
+    "visual": "正弦波から3倍音、5倍音へ順に重ねると、各成分の高さは急速に小さくなる。",
+    "diagram": "奇数倍音を選ぶ → 符号を交互に変える → 振幅を1/n²にする → 同じ時刻で足す"
+  },
+  "numbers": {
+    "title": "t/T=0.25で三つの波を足す",
+    "setup": "初期値は目標の高さA=30px、周期T=1秒、時刻t=0.25秒（t/T=0.25）、3項（n=1,3,5）です。",
+    "steps": [
+      {
+        "label": "1. 係数を出す",
+        "calculation": "共通係数は8A/π²=240/π²≈24.317pxです。まず、各倍音の振幅比を1/n²にします。"
+      },
+      {
+        "label": "2. 基本波 n=1",
+        "calculation": "sin(2π×1×0.25)=1。符号は+、振幅比は1なので、第1項は約+24.317pxです。"
+      },
+      {
+        "label": "3. 3倍音 n=3",
+        "calculation": "sin(2π×3×0.25)=sin(3π/2)=−1。符号も−で比は1/9。−×−1/9で、第3項は約+2.702pxです。"
+      },
+      {
+        "label": "4. 5倍音 n=5",
+        "calculation": "sin(2π×5×0.25)=1。符号は+、比は1/25なので、第5項は約+0.973pxです。"
+      },
+      {
+        "label": "5. 同じ時刻で合計",
+        "calculation": "y≈24.317+2.702+0.973=27.992px、約27.99pxです。項を無限に加えるとこの位置の高さは目標A=30pxに近づきます。"
+      }
+    ],
+    "noteTitle": "なぜ矩形波より角が丸い？",
+    "note": "Day 46の矩形波は第3倍音も基本波の1/3でした。三角波では第3倍音が1/9、第5倍音は1/25と小さくなり、輪郭の急な揺れが弱まります。項数を増やすと直線の斜面がはっきりし、有限項では折り返しが少し丸く残ります。"
+  },
+  "code": "const amplitude = 30; // 目指す三角波の高さ A（px）\nconst period = 1; // 基本波の周期 T（秒）\nconst time = 0.25; // t/T = 0.25\nconst terms = 3; // 3項なら n = 1, 3, 5\nlet sum = 0;\nfor (let k = 0; k < terms; k++) {\n  const n = 2 * k + 1; // 奇数倍音だけを選ぶ\n  const sign = k % 2 === 0 ? 1 : -1; // +, −, +…\n  sum += sign * Math.sin(2 * Math.PI * n * time / period) / (n * n);\n}\nconst y = (8 * amplitude / (Math.PI * Math.PI)) * sum; // 約27.99px",
+  "codeHighlight": [
+    1,
+    2,
+    3,
+    4,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "demo": {
+    "title": "項数・振幅・周期を動かして三角波を見る",
+    "caption": "初期値A=30px、T=1秒、t/T=0.25、3項(n=1,3,5)でy≈27.99px。項数・振幅・周期・時刻・表示・配色を操作できます。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;background:#f4f2ea;color:#20343a;font:15px/1.55 system-ui,sans-serif}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:9px;margin-bottom:12px}label{display:grid;gap:4px;font-size:13px;font-weight:600}select,input,button{min-height:44px;padding:7px;border:1px solid #bac5bf;border-radius:8px;background:#fff;color:#20343a;font:inherit}input[type=range]{padding:0;accent-color:#397d8a}.wrap{padding:7px;border:1px solid #d3d8d0;border-radius:10px;background:#fff}.wrap canvas{display:block;width:100%;height:auto;aspect-ratio:13/9;border-radius:6px}.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;margin:7px 2px}.swatch{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px}.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}.actions button{cursor:pointer;background:#20343a;color:#fff}.status{font-size:13px;font-weight:650}.note{font-size:13px;color:#596660;margin:8px 0 0}@media(max-width:560px){body{padding:8px}.controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}}@media(max-width:360px){.controls{grid-template-columns:1fr}}\n</style></head><body>\n<div class=\"controls\">\n<label>奇数倍音の数：<output id=\"termsOut\">3項（n=1,3,5）</output><input id=\"terms\" type=\"range\" min=\"1\" max=\"9\" step=\"1\" value=\"3\"></label>\n<label>目標の振幅 A：<output id=\"ampOut\">30 px</output><input id=\"amp\" type=\"range\" min=\"12\" max=\"36\" step=\"1\" value=\"30\"></label>\n<label>基本周期 T：<output id=\"periodOut\">1.0 秒</output><input id=\"period\" type=\"range\" min=\"0.5\" max=\"2\" step=\"0.1\" value=\"1\"></label>\n<label>時刻の割合 t/T：<output id=\"phaseOut\">0.25</output><input id=\"phase\" type=\"range\" min=\"0\" max=\"1\" step=\"0.01\" value=\"0.25\"></label>\n<label>波の表示<select id=\"view\"><option value=\"parts\" selected>成分と合計</option><option value=\"sum\">合計だけ</option></select></label>\n<label>配色<select id=\"palette\"><option value=\"cool\" selected>藍・朱・松</option><option value=\"warm\">朱・砂・墨</option><option value=\"mono\">墨と紙</option></select></label>\n<label>項数プリセット<select id=\"preset\"><option value=\"free\" selected>自由に調整</option><option value=\"1\">1項</option><option value=\"3\">3項</option><option value=\"9\">9項</option></select></label>\n</div>\n<div class=\"wrap\"><canvas id=\"canvas\" role=\"img\" aria-label=\"奇数倍音の成分と合計波形を示すグラフ。現在の時刻位置には縦線と合計の値を示す点がある。\"></canvas></div>\n<div class=\"legend\"><span><i class=\"swatch\" style=\"background:#397d8a\"></i>基本波</span><span><i class=\"swatch\" style=\"background:#df8650\"></i>3倍音</span><span><i class=\"swatch\" style=\"background:#66835d\"></i>5倍音以降</span><span><i class=\"swatch\" style=\"background:#20343a\"></i>合計</span></div>\n<div class=\"actions\"><button id=\"play\" type=\"button\">再生</button><button id=\"step\" type=\"button\">0.1周期進める</button><button id=\"reset\" type=\"button\">初期化</button><button id=\"save\" type=\"button\">PNG保存</button><span id=\"status\" class=\"status\" role=\"status\" aria-live=\"polite\"></span></div>\n<p class=\"note\">横軸は基本波の1周期T。n=1,3,5…の正弦波を足しています。振幅Aは目指す三角波の高さです。項数を増やすと直線に近づきますが、折り返しは有限の項数では丸く残ります。再生は時刻カーソルだけを動かし、音は出ません。</p>\n<script>\nconst $=id=>document.getElementById(id),canvas=$(\"canvas\"),ctx=canvas.getContext(\"2d\");\nconst colors={cool:{bg:\"#f7f5ed\",line:[\"#397d8a\",\"#df8650\",\"#66835d\",\"#9573a6\",\"#a88955\",\"#557e88\",\"#a35f69\",\"#6f8a7e\",\"#b27d53\"],sum:\"#20343a\",grid:\"#d9dfd9\",text:\"#20343a\"},warm:{bg:\"#fff4e9\",line:[\"#b64d39\",\"#d99047\",\"#6e7650\",\"#557e88\",\"#8c627b\",\"#89915f\",\"#b9764a\",\"#687b80\",\"#a45143\"],sum:\"#342c2b\",grid:\"#e8d6c7\",text:\"#342c2b\"},mono:{bg:\"#f4f2ea\",line:[\"#606967\",\"#777a72\",\"#90928b\",\"#a6a79e\",\"#4f5754\",\"#747c77\",\"#858b86\",\"#999d97\",\"#b0b1ab\"],sum:\"#111817\",grid:\"#d8d6cf\",text:\"#333936\"}};\nconst initial={terms:3,amp:30,T:1,phase:.25,view:\"parts\",palette:\"cool\",preset:\"free\"};\nlet playing=false,last=0,raf=0;\nfunction state(){return{m:Number($(\"terms\").value),A:Number($(\"amp\").value),T:Number($(\"period\").value),u:Number($(\"phase\").value),view:$(\"view\").value,p:colors[$(\"palette\").value]}}\nfunction part(n,k,u,s){return ((k%2===0)?1:-1)*Math.sin(2*Math.PI*n*u)/(n*n)}\nfunction total(u,s){let sum=0;for(let k=0;k<s.m;k++){const n=2*k+1;sum+=part(n,k,u,s)}return 8*s.A/(Math.PI*Math.PI)*sum}\nfunction draw(){\n const r=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2),W=r.width,H=W*9/13;if(!W)return;\n if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.max(1,Math.round(W*dpr));canvas.height=Math.max(1,Math.round(H*dpr))}\n ctx.setTransform(dpr,0,0,dpr,0,0);\n const s=state(),left=48,right=W-18,top=54,bottom=H-35,mid=(top+bottom)/2,span=right-left,samples=420,limit=s.A*1.16;\n ctx.fillStyle=s.p.bg;ctx.fillRect(0,0,W,H);\n ctx.strokeStyle=s.p.grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,mid);ctx.lineTo(right,mid);ctx.moveTo(left,top);ctx.lineTo(left,bottom);ctx.stroke();\n ctx.fillStyle=s.p.text;ctx.font=\"12px system-ui,sans-serif\";ctx.fillText(\"T = \"+s.T.toFixed(1)+\" 秒 ／ A = \"+s.A+\" px\",left,24);ctx.fillText(\"−A\",8,bottom+4);ctx.fillText(\"+A\",8,top+7);\n const y=(value)=>mid-value/limit*(bottom-top)/2;\n if(s.view===\"parts\"){\n  for(let k=0;k<s.m;k++){const n=2*k+1;ctx.strokeStyle=s.p.line[k];ctx.lineWidth=k===0?2:1.4;ctx.globalAlpha=.8;ctx.beginPath();\n   for(let i=0;i<=samples;i++){const u=i/samples,x=left+span*u,point=8*s.A/(Math.PI*Math.PI)*part(n,k,u,s),py=y(point);if(i===0)ctx.moveTo(x,py);else ctx.lineTo(x,py)}ctx.stroke();ctx.globalAlpha=1}\n }\n ctx.strokeStyle=s.p.sum;ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<=samples;i++){const u=i/samples,x=left+span*u,py=y(total(u,s));if(i===0)ctx.moveTo(x,py);else ctx.lineTo(x,py)}ctx.stroke();\n const cx=left+span*s.u,cy=y(total(s.u,s));\n ctx.strokeStyle=s.p.text;ctx.lineWidth=1.2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(cx,top);ctx.lineTo(cx,bottom);ctx.stroke();ctx.setLineDash([]);\n ctx.fillStyle=s.p.sum;ctx.beginPath();ctx.arc(cx,cy,5,0,Math.PI*2);ctx.fill();\n const t=s.u*s.T,parts=[];for(let k=0;k<s.m;k++)parts.push(8*s.A/(Math.PI*Math.PI)*part(2*k+1,k,s.u,s));\n $(\"termsOut\").textContent=s.m+\"項（n=\"+Array.from({length:s.m},(_,k)=>2*k+1).join(\",\")+\")\";\n $(\"ampOut\").textContent=s.A+\" px\";$(\"periodOut\").textContent=s.T.toFixed(1)+\" 秒\";$(\"phaseOut\").textContent=s.u.toFixed(2);\n $(\"status\").textContent=\"t=\"+t.toFixed(3)+\"秒 ／ y=\"+total(s.u,s).toFixed(2)+\" px ／ 各項 \"+parts.map(v=>v.toFixed(2)).join(\"、\");\n}\nfunction tick(now){if(!playing)return;if(last){const s=state(),dt=(now-last)/1000;let u=Number($(\"phase\").value)+dt/s.T;u%=1;$(\"phase\").value=u}last=now;draw();raf=requestAnimationFrame(tick)}\n[\"terms\",\"amp\",\"period\",\"phase\",\"view\",\"palette\"].forEach(id=>$(id).addEventListener(\"input\",()=>{if(id===\"terms\")$(\"preset\").value=\"free\";draw()}));\n[\"view\",\"palette\"].forEach(id=>$(id).addEventListener(\"change\",draw));\n$(\"preset\").addEventListener(\"change\",()=>{const n=Number($(\"preset\").value);if(n){$(\"terms\").value=n;draw()}});\n$(\"play\").addEventListener(\"click\",()=>{playing=!playing;$(\"play\").textContent=playing?\"一時停止\":\"再生\";if(playing){last=0;raf=requestAnimationFrame(tick)}else cancelAnimationFrame(raf)});\n$(\"step\").addEventListener(\"click\",()=>{$(\"phase\").value=(Number($(\"phase\").value)+.1)%1;draw()});\n$(\"reset\").addEventListener(\"click\",()=>{playing=false;cancelAnimationFrame(raf);$(\"play\").textContent=\"再生\";$(\"terms\").value=initial.terms;$(\"amp\").value=initial.amp;$(\"period\").value=initial.T;$(\"phase\").value=initial.phase;$(\"view\").value=initial.view;$(\"palette\").value=initial.palette;$(\"preset\").value=initial.preset;draw()});\n$(\"save\").addEventListener(\"click\",()=>{const a=document.createElement(\"a\");a.download=\"day47-triangle-harmonics.png\";a.href=canvas.toDataURL(\"image/png\");a.click()});\nwindow.addEventListener(\"resize\",draw);draw();\n</script></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "1. 基本波だけを観察する",
+      "action": "項数を1にして、t/Tを0.25に合わせます。",
+      "observe": "丸い正弦波が見えます。値は約24.32pxで、まだ三角波の直線的な斜面はありません。",
+      "demoState": [
+        {
+          "selector": "#terms",
+          "value": "1"
+        },
+        {
+          "selector": "#phase",
+          "value": "0.25"
+        }
+      ]
+    },
+    {
+      "title": "2. 3倍音と5倍音を重ねる",
+      "action": "項数を3にして、合計値と各成分を見比べます。",
+      "observe": "t/T=0.25の値が約27.99pxになります。丸い山が平らに近づき、上り下りの斜面が現れます。",
+      "demoState": [
+        {
+          "selector": "#terms",
+          "value": "3"
+        },
+        {
+          "selector": "#phase",
+          "value": "0.25"
+        },
+        {
+          "selector": "#view",
+          "value": "parts"
+        }
+      ]
+    },
+    {
+      "title": "3. 倍音を9項まで増やす",
+      "action": "項数を9にして、三角波の折り返しを拡大して観察します。",
+      "observe": "斜面がより直線に近づきます。折り返しの角だけは有限項なので少し丸く見えます。",
+      "demoState": [
+        {
+          "selector": "#terms",
+          "value": "9"
+        },
+        {
+          "selector": "#phase",
+          "value": "0.25"
+        }
+      ]
+    },
+    {
+      "title": "4. 振幅を小さく、次に大きくする",
+      "action": "Aを12pxに下げた後、36pxへ上げて比べます。",
+      "observe": "高さだけがほぼ比例して変わり、山の数や斜面の形は変わりません。",
+      "demoState": [
+        {
+          "selector": "#terms",
+          "value": "3"
+        },
+        {
+          "selector": "#amp",
+          "value": "36"
+        },
+        {
+          "selector": "#phase",
+          "value": "0.25"
+        }
+      ]
+    },
+    {
+      "title": "5. 速さを周期で変える",
+      "action": "周期Tを0.5秒、次に2秒にし、位相を同じ0.25に保ちます。",
+      "observe": "基本周波数は2Hzから0.5Hzへ変わります。横軸を一周期として見ると、形は同じです。",
+      "demoState": [
+        {
+          "selector": "#terms",
+          "value": "3"
+        },
+        {
+          "selector": "#period",
+          "value": "2"
+        },
+        {
+          "selector": "#phase",
+          "value": "0.25"
+        }
+      ]
+    },
+    {
+      "title": "6. 成分と合計を切り替える",
+      "action": "表示を「合計だけ」と「成分と合計」で切り替えます。",
+      "observe": "それぞれの正弦波が小さくなる割合と、同じ時刻に足された位置を確認できます。",
+      "demoState": [
+        {
+          "selector": "#terms",
+          "value": "5"
+        },
+        {
+          "selector": "#view",
+          "value": "sum"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Wassily Kandinsky",
+    "work": "Circles in a Circle, 1923",
+    "context": "Wikimedia Commonsは作品をPhiladelphia Museum of Art所蔵の油彩《Circles in a Circle》（1923年）と記録し、作者の死後経過とCC Public Domain Mark 1.0にもとづくパブリックドメイン表記を掲載しています。",
+    "relation": "《円の中の円》に並ぶ円や斜線の繰り返しを、少数の要素から全体の印象が生まれる例として見ます。絵画はフーリエ級数で作られたという意味ではありません。波を重ねる規則と、画面で形を重ねる見方を比べるための作品例です。",
+    "highlight": "画面の中で異なる大きさの円が重なる場所と、斜めの線が横切る方向を観察します。デモでは項数が増えると、合成した一本の曲線の斜面がどう変わるか比べます。",
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品情報・作者・年代・パブリックドメイン表記",
+        "url": "https://commons.wikimedia.org/wiki/File:Vassily_Kandinsky,_1923_-_Circles_in_a_Circle.jpg"
+      }
+    ],
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Vassily_Kandinsky%2C_1923_-_Circles_in_a_Circle.jpg",
+      "alt": "ワシリー・カンディンスキー《円の中の円》（1923年）。黒い大きな円の内側に色と大きさの異なる小円、交差する斜線が描かれた抽象画。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Vassily_Kandinsky,_1923_-_Circles_in_a_Circle.jpg",
+      "license": "Public Domain",
+      "credit": "Wassily Kandinsky, Circles in a Circle, 1923; Philadelphia Museum of Art. Wikimedia Commons, Public Domain Mark 1.0."
+    },
+    "realWorldExample": {
+      "title": "波形を選べるシンセサイザー",
+      "description": "電子シンセサイザーでは、正弦波や三角波など、波の形を音色の材料として選べる機種があります。三角波は倍音を弱く含む、やわらかな音色の例として知られています。",
+      "relation": "図は具体的な小型シンセサイザーを想定した解説用のイラストです。実機写真や測定データではありません。波形の選択・音色は機種によって異なり、このデモは音を再生せず、数式の形だけを描きます。",
+      "visual": {
+        "src": "./assets/day-47-triangle-synth.svg",
+        "alt": "波形選択画面に三角波を表示し、鍵盤と操作つまみを備えた小型シンセサイザーの解説用イラスト。",
+        "caption": "三角波を音色に使うシンセサイザーの説明図。実機写真ではなくGenerative Art Lab制作、CC0 1.0。"
+      }
+    }
+  },
+  "extension": {
+    "title": "対称性と倍音の関係を見る",
+    "keywords": [
+      "Fourier series",
+      "triangle wave",
+      "odd harmonics",
+      "alternating signs",
+      "harmonic amplitude"
+    ],
+    "next": "次は、ノコギリ波で奇数倍音と偶数倍音がそろい、1/nで弱まると波形がどう変わるかを比べます。"
+  }
+}
