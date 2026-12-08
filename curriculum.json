@@ -389,6 +389,14 @@
       "description": "奇数倍音を1/nの振幅で足し、段差のある矩形波に近づける。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 47,
+      "title": "Triangle Wave from Odd Harmonics",
+      "topic": "フーリエ級数による三角波の合成",
+      "description": "奇数倍音を1/n²で弱めて符号を交互にし、同じ時刻の値を足して三角波を作る。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
