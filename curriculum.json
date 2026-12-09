@@ -397,6 +397,14 @@
       "description": "奇数倍音を1/n²で弱めて符号を交互にし、同じ時刻の値を足して三角波を作る。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 48,
+      "title": "Sawtooth Wave from All Harmonics",
+      "topic": "フーリエ級数によるノコギリ波の合成",
+      "description": "すべての整数倍音を1/nの振幅で足し、斜面と急な戻りをくり返すノコギリ波を作る。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 500" role="img" aria-labelledby="title desc">
+<title id="title">工作用の手のこぎりと歯の形</title><desc id="desc">木材を切る手のこぎりの刃に、同じ向きに並ぶ鋸歯の拡大図を添え、歯の斜面と戻りの急な辺を示す説明イラスト。</desc>
+<rect width="920" height="500" rx="22" fill="#e9e2d4"/><text x="42" y="52" font-family="sans-serif" font-size="23" font-weight="700" fill="#27383a">身近な形：のこぎりの歯</text>
+<g transform="translate(60 92)">
+<path d="M75 120 Q16 91 18 43 Q26 4 84 20 L143 68 L117 104 L79 74 Q61 68 59 88 Q59 105 75 120Z" fill="#9a5d39" stroke="#68422f" stroke-width="7"/>
+<path d="M111 105 L711 105 L687 231 L132 231 Z" fill="#aab8b2" stroke="#425b5a" stroke-width="5"/>
+<path d="M132 231 L156 191 L179 231 L202 191 L225 231 L248 191 L271 231 L294 191 L317 231 L340 191 L363 231 L386 191 L409 231 L432 191 L455 231 L478 191 L501 231 L524 191 L547 231 L570 191 L593 231 L616 191 L639 231 L662 191 L685 231" fill="#eef1e8" stroke="#425b5a" stroke-width="4" stroke-linejoin="round"/>
+<text x="215" y="166" font-family="sans-serif" font-size="17" font-weight="700" fill="#294448">刃の方向</text>
+</g>
+<g transform="translate(570 342)"><rect x="0" y="0" width="295" height="116" rx="12" fill="#fffaf0" stroke="#c4c8bd" stroke-width="2"/>
+<path d="M25 84 L70 34 L115 84 L160 34 L205 84 L250 34" fill="none" stroke="#d56d49" stroke-width="5" stroke-linejoin="round"/>
+<path d="M25 93H270" stroke="#80918b" stroke-width="1.5" stroke-dasharray="5 6"/>
+<text x="20" y="25" font-family="sans-serif" font-size="13" fill="#425b5a">波の見え方を模式化</text></g>
+<text x="43" y="473" font-family="sans-serif" font-size="13" fill="#596760">実在の道具を参考にした説明イラスト。測定写真ではありません。</text></svg>
