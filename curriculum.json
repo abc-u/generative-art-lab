@@ -405,6 +405,14 @@
       "description": "すべての整数倍音を1/nの振幅で足し、斜面と急な戻りをくり返すノコギリ波を作る。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 49,
+      "title": "Pulse Waves and Duty Cycle",
+      "topic": "デューティ比で変わるパルス波",
+      "description": "デューティ比で周期内のON時間を変え、パルス波とその高調波の組合せを操作する。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
