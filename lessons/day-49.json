@@ -1,0 +1,263 @@
+{
+  "day": 49,
+  "status": "published",
+  "title": "Pulse Waves and Duty Cycle",
+  "subtitle": "1周期のONの割合から、パルス波と倍音をつくる",
+  "topic": "デューティ比で変わるパルス波",
+  "phase": 4,
+  "minutes": 18,
+  "level": "初級",
+  "algorithm": "パルス波を作るしきい値判定と、フーリエ級数の加算合成を使います。周期内の位置 u=t/T を0〜1にそろえ、u<DならHIGH（A）、それ以外はLOW（0）と判定します。D=ON時間/Tがデューティ比です。次にこのパルスを、直流成分ADと整数倍音の足し算で近似します。肝は、Dを動かすとパルス幅だけでなく、n番目の係数 sin(πnD)/n も変わることです。D=1/2では偶数倍音が消え、D=1/4では2倍音が残ります。",
+  "applications": "PWM方式を使うLED調光器では、周期内のON時間を変えて時間平均の出力を調整します。パルス波は周期信号やシンセサイザーの音色づくりにも使われます。",
+  "prerequisites": "Day 45の高調波と加算合成、Day 46〜48の矩形波・三角波・ノコギリ波の違いを見ておくと理解しやすいです。",
+  "connection": "Day 48では全整数倍音を1/nで足してノコギリ波を作りました。今回は周期の一部だけHIGHになるパルス波へ進みます。パルスの幅を決めるデューティ比Dが、偶数倍音を含むかどうかまで変える点を比べます。",
+  "ruleSummary": "周期位相uがデューティ比Dより小さい間をHIGHにし、直流成分と高調波を足してパルス波を近似する。",
+  "ruleCode": "yₘ(u)=AD+(2A/π)Σ[n=1..m] sin(πnD)/n · cos(2πn(u−D/2))",
+  "codeNote": "初期値A=24px、D=0.25、T=1秒、t=0.125秒（u=0.125）、3項で、直流6pxと各項10.80、7.64、3.60pxを足すと約28.04pxです。目標のHIGH=24pxを少し超えるのは3項だけの近似だからです。",
+  "goalTitle": "デューティ比でパルス波の形を変える",
+  "algorithmVisual": {
+    "src": "./assets/day-49-duty-cycle.svg",
+    "alt": "1周期を0から1に正規化し、デューティ比Dの場所でHIGHからLOWへ切り替えるパルス波の図。",
+    "caption": "位相uをDと比較してパルス波を決める。Generative Art Lab制作、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "点灯時間の割合をスライダーで決める",
+    "story": "1秒ごとに点滅する小さなランプを想像します。点灯している時間が周期の4分の1ならD=0.25、半分ならD=0.5です。まず一周期を0〜1の物差しにし、Dの手前をHIGH、その先をLOWにします。その波を正弦波の部品に分けて足すと、角ばった形を別の見方から作れます。",
+    "visual": "周期を0〜1に正規化し、しきい値Dを越えたところでHIGHからLOWへ切り替える。",
+    "diagram": "時刻を周期内の割合uにする → u<DならA、そうでなければ0 → 直流成分と倍音を足す"
+  },
+  "numbers": {
+    "title": "D=0.25のパルスを3項で近似",
+    "setup": "初期値はHIGHの高さA=24px、デューティ比D=0.25、周期T=1秒、時刻t=0.125秒（u=t/T=0.125）、高調波3項（n=1,2,3）です。",
+    "steps": [
+      {
+        "label": "1. 周期内の位置をそろえる",
+        "calculation": "u=t/T=0.125/1=0.125です。ON区間は0≤u<0.25なので、この位置の目標値はHIGH=24pxです。"
+      },
+      {
+        "label": "2. 平均値の成分",
+        "calculation": "一周期の25%だけ24pxなので、直流成分はA×D=24×0.25=6pxです。"
+      },
+      {
+        "label": "3. 基本波 n=1",
+        "calculation": "係数は(48/π)×sin(π/4)/1≈10.8038px。位相の中心u=D/2なのでcos(0)=1、第1項は約+10.80pxです。"
+      },
+      {
+        "label": "4. 2倍音 n=2",
+        "calculation": "(48/π)×sin(π/2)/2≈7.6394px。D=0.25では2倍音が消えず、第2項は約+7.64pxです。"
+      },
+      {
+        "label": "5. 3倍音 n=3",
+        "calculation": "(48/π)×sin(3π/4)/3≈3.6013px。第3項は約+3.60pxです。"
+      },
+      {
+        "label": "6. 合計と目標を比べる",
+        "calculation": "6+10.8038+7.6394+3.6013=28.0445px、約28.04pxです。目標の24pxより少し上に出ます。項数が3つの有限近似なので、段差付近に波打ちが残ります。"
+      }
+    ],
+    "noteTitle": "Dを半分にすると偶数倍音が消える",
+    "note": "D=0.5なら sin(πnD)=sin(πn/2) です。n=2,4,6…では正弦が0になるため偶数倍音は消えます。D=0.25ではn=2の係数が0ではなく、ON幅を変えると波の対称性と倍音の組合せも変わります。"
+  },
+  "code": "const amplitude = 24; // HIGHの高さ A（px）\nconst duty = 0.25; // 1周期の25%がON\nconst period = 1; // 周期 T（秒）\nconst time = 0.125; // 時刻 t（秒）\nconst terms = 3; // n = 1, 2, 3\nconst phase = time / period; // u = t/T\nlet y = amplitude * duty; // 直流成分 AD = 6px\nfor (let n = 1; n <= terms; n++) {\n  const coefficient = (2 * amplitude / Math.PI) * Math.sin(Math.PI * n * duty) / n;\n  y += coefficient * Math.cos(2 * Math.PI * n * (phase - duty / 2));\n}\n// y ≈ 28.04px（3項の近似）",
+  "codeHighlight": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "demo": {
+    "title": "デューティ比と高調波の数を動かしてパルス波を見る",
+    "caption": "初期値A=24px、D=25%、T=1秒、u=0.125、3項で近似値は約28.04px、目標HIGHは24pxです。D・項数・周期・位相・表示・配色を操作できます。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;background:#f4f2ea;color:#26343a;font:15px/1.55 system-ui,sans-serif}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin-bottom:12px}label{display:grid;gap:4px;font-size:13px;font-weight:650}output{color:#9a493b;font-variant-numeric:tabular-nums}select,input,button{width:100%;min-height:44px;padding:7px;border:1px solid #b8c3bd;border-radius:8px;background:#fff;color:#26343a;font:inherit}input[type=range]{padding:0;accent-color:#bd5c46}canvas{display:block;width:100%;height:360px;border:1px solid #c7c9c1;border-radius:10px;background:#fffdf7}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.buttons button{flex:1 1 112px;cursor:pointer;font-weight:650}#readout{min-height:3em;margin:10px 2px;padding:8px 10px;background:#ebe8dc;border-radius:8px;font-size:13px;font-variant-numeric:tabular-nums}.hint{margin:8px 2px 0;color:#526168;font-size:12px}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #d07a5c;outline-offset:2px}@media(max-width:420px){body{padding:9px}.controls{grid-template-columns:1fr 1fr;gap:8px}label{font-size:12px}canvas{height:330px}.buttons button{flex-basis:calc(50% - 8px)}}\n</style></head><body>\n<div class=\"controls\">\n<label for=\"terms\">高調波の数 m <output id=\"termsOut\">3項</output><input id=\"terms\" type=\"range\" min=\"1\" max=\"16\" value=\"3\"></label>\n<label for=\"amp\">HIGHの高さ A <output id=\"ampOut\">24 px</output><input id=\"amp\" type=\"range\" min=\"12\" max=\"36\" value=\"24\"></label>\n<label for=\"period\">基本周期 T <output id=\"periodOut\">1.00 秒</output><input id=\"period\" type=\"range\" min=\"0.5\" max=\"2\" step=\"0.25\" value=\"1\"></label>\n<label for=\"duty\">ONの割合 D <output id=\"dutyOut\">25%</output><input id=\"duty\" type=\"range\" min=\"10\" max=\"90\" step=\"5\" value=\"25\"></label>\n<label for=\"phase\">周期内の位置 u=t/T <output id=\"phaseOut\">0.125</output><input id=\"phase\" type=\"range\" min=\"0\" max=\"0.995\" step=\"0.005\" value=\"0.125\"></label>\n<label for=\"view\">波の表示<select id=\"view\"><option value=\"both\">合成と目標</option><option value=\"sum\">合成だけ</option><option value=\"parts\">成分だけ</option></select></label>\n<label for=\"preset\">デューティ比<select id=\"preset\"><option value=\"manual\">自由に調整</option><option value=\"25\">25%</option><option value=\"50\">50%</option><option value=\"75\">75%</option></select></label>\n<label for=\"palette\">配色<select id=\"palette\"><option value=\"indigo\">藍・朱・松</option><option value=\"paper\">墨と紙</option><option value=\"night\">夜・金・青</option></select></label>\n</div>\n<canvas id=\"chart\" role=\"img\" aria-label=\"デューティ比で変わる目標パルスとフーリエ級数による近似波のグラフ\"></canvas>\n<div class=\"buttons\"><button id=\"play\" type=\"button\">再生</button><button id=\"step\" type=\"button\">0.1周期進める</button><button id=\"reset\" type=\"button\">初期化</button><button id=\"save\" type=\"button\">PNG保存</button></div>\n<p id=\"readout\" aria-live=\"polite\"></p><p class=\"hint\">有限個の項で近似するため、段差のそばには波打ちが残ります。音は鳴りません。</p>\n<script>\nconst el={terms:document.querySelector(\"#terms\"),amp:document.querySelector(\"#amp\"),period:document.querySelector(\"#period\"),duty:document.querySelector(\"#duty\"),phase:document.querySelector(\"#phase\"),view:document.querySelector(\"#view\"),preset:document.querySelector(\"#preset\"),palette:document.querySelector(\"#palette\"),canvas:document.querySelector(\"#chart\"),readout:document.querySelector(\"#readout\")};\nconst palettes={indigo:{bg:\"#fffdf7\",grid:\"#d9ddd5\",axis:\"#53636a\",target:\"#25343b\",sum:\"#bd5c46\",parts:[\"#405ca8\",\"#1b846c\",\"#bf6b28\",\"#8057a3\",\"#1f7890\"]},paper:{bg:\"#fbfaf6\",grid:\"#dedbd1\",axis:\"#5b5851\",target:\"#1d1d1b\",sum:\"#55514b\",parts:[\"#77736b\",\"#908b81\",\"#aaa59a\",\"#5f5b54\",\"#c0bbb1\"]},night:{bg:\"#18242d\",grid:\"#394a53\",axis:\"#d8e0df\",target:\"#edf0e9\",sum:\"#f2bf58\",parts:[\"#6e9fe6\",\"#54c6aa\",\"#f1846b\",\"#c99be8\",\"#8cd0df\"]}};\nlet playing=false,last=0,raf=0;\nfunction state(){return{m:+el.terms.value,A:+el.amp.value,T:+el.period.value,D:+el.duty.value/100,u:+el.phase.value,view:el.view.value,p:palettes[el.palette.value]}}\nfunction termsAt(u,s){const a=[];for(let n=1;n<=s.m;n++){const c=(2*s.A/Math.PI)*Math.sin(Math.PI*n*s.D)/n;a.push(c*Math.cos(2*Math.PI*n*(u-s.D/2)))}return a}\nfunction pulseSum(u,s){return s.A*s.D+termsAt(u,s).reduce((a,b)=>a+b,0)}\nfunction path(ctx,fn,x0,x1,yAt,color,width,dash){ctx.beginPath();for(let i=0;i<=320;i++){const u=i/320,x=x0+(x1-x0)*u,y=yAt(fn(u));if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash||[]);ctx.stroke();ctx.setLineDash([])}\nfunction draw(){const s=state(),c=el.canvas,r=c.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);if(!r.width)return;c.width=Math.max(1,Math.round(r.width*dpr));c.height=Math.max(1,Math.round(r.height*dpr));const ctx=c.getContext(\"2d\");ctx.setTransform(dpr,0,0,dpr,0,0);const W=r.width,H=r.height,pl=52,pr=14,pt=22,pb=31,x0=pl,x1=W-pr,y0=pt,y1=H-pb,A=s.A,minY=-.25*A,maxY=1.25*A,xAt=u=>x0+(x1-x0)*u,yAt=y=>y0+(maxY-y)/(maxY-minY)*(y1-y0),base=A*s.D;\nctx.fillStyle=s.p.bg;ctx.fillRect(0,0,W,H);\nfor(const val of [0,base,A]){const yy=yAt(val);ctx.beginPath();ctx.moveTo(x0,yy);ctx.lineTo(x1,yy);ctx.strokeStyle=s.p.grid;ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=s.p.axis;ctx.font=\"11px system-ui\";ctx.textAlign=\"right\";ctx.fillText(val===base?\"AD=\"+base.toFixed(1):val.toFixed(0),pl-8,yy+4)}\nctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0,y1);ctx.lineTo(x1,y1);ctx.strokeStyle=s.p.axis;ctx.stroke();ctx.textAlign=\"center\";ctx.fillStyle=s.p.axis;ctx.fillText(\"u=0\",x0,y1+18);ctx.fillText(\"D=\"+Math.round(s.D*100)+\"%\",xAt(s.D),y1+18);ctx.fillText(\"u=1\",x1,y1+18);\nif(s.view===\"both\"){ctx.beginPath();ctx.moveTo(x0,yAt(A));ctx.lineTo(xAt(s.D),yAt(A));ctx.lineTo(xAt(s.D),yAt(0));ctx.lineTo(x1,yAt(0));ctx.strokeStyle=s.p.target;ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([])}\nif(s.view===\"parts\"){for(let n=1;n<=s.m;n++){const c=(2*s.A/Math.PI)*Math.sin(Math.PI*n*s.D)/n;path(ctx,u=>base+c*Math.cos(2*Math.PI*n*(u-s.D/2)),x0,x1,yAt,s.p.parts[(n-1)%s.p.parts.length],n<=4?1.8:1.2,[])}}\nif(s.view===\"both\"||s.view===\"sum\")path(ctx,u=>pulseSum(u,s),x0,x1,yAt,s.p.sum,3,[]);\nconst x=xAt(s.u);ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.strokeStyle=s.p.axis;ctx.setLineDash([2,4]);ctx.stroke();ctx.setLineDash([]);\nconst target=s.u<s.D?s.A:0;if(s.view!==\"parts\"){ctx.beginPath();ctx.arc(x,yAt(pulseSum(s.u,s)),4,0,Math.PI*2);ctx.fillStyle=s.p.sum;ctx.fill();ctx.beginPath();ctx.arc(x,yAt(target),4,0,Math.PI*2);ctx.fillStyle=s.p.target;ctx.fill()}\nel.termsOut.textContent=s.m+\"項\";el.ampOut.textContent=s.A+\" px\";el.periodOut.textContent=s.T.toFixed(2)+\" 秒\";el.dutyOut.textContent=Math.round(s.D*100)+\"%\";el.phaseOut.textContent=s.u.toFixed(3);\nel.readout.textContent=\"t=\"+(s.u*s.T).toFixed(3)+\"秒 ／ u=\"+s.u.toFixed(3)+\" ／ 近似 y=\"+pulseSum(s.u,s).toFixed(2)+\"px ／ 目標=\"+target+\"px ／ 直流成分 AD=\"+base.toFixed(2)+\"px ／ 各項 \"+termsAt(s.u,s).map((v,i)=>\"n=\"+(i+1)+\" \"+v.toFixed(2)+\"px\").join(\"、\")}\nfunction stop(){playing=false;cancelAnimationFrame(raf);el.play.textContent=\"再生\"}\nfunction frame(now){if(!playing)return;if(!last)last=now;const dt=Math.min(now-last,80),s=state();last=now;el.phase.value=String((s.u+dt/1000/s.T)%1);draw();raf=requestAnimationFrame(frame)}\nel.play.addEventListener(\"click\",()=>{playing=!playing;el.play.textContent=playing?\"一時停止\":\"再生\";last=0;if(playing)raf=requestAnimationFrame(frame)});\nel.step.addEventListener(\"click\",()=>{el.phase.value=String((+el.phase.value+0.1)%1);draw()});\nel.reset.addEventListener(\"click\",()=>{stop();el.terms.value=\"3\";el.amp.value=\"24\";el.period.value=\"1\";el.duty.value=\"25\";el.phase.value=\"0.125\";el.view.value=\"both\";el.palette.value=\"indigo\";el.preset.value=\"manual\";draw()});\nel.save.addEventListener(\"click\",()=>{draw();el.canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement(\"a\");a.href=URL.createObjectURL(blob);a.download=\"day49-pulse-wave.png\";a.click();URL.revokeObjectURL(a.href)})});\nel.preset.addEventListener(\"change\",()=>{if(el.preset.value!==\"manual\"){el.duty.value=el.preset.value;el.phase.value=String((+el.duty.value/100/2).toFixed(3));draw()}});\nfor(const key of [\"terms\",\"amp\",\"period\",\"duty\",\"phase\",\"view\",\"palette\"])el[key].addEventListener(\"input\",()=>{el.preset.value=\"manual\";draw()});\nwindow.addEventListener(\"resize\",draw,{passive:true});if(\"ResizeObserver\"in window)new ResizeObserver(draw).observe(el.canvas);draw();\n</script></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "1. ON区間と近似のずれを見る",
+      "action": "初期値D=25%、u=0.125、3項で、目標と合成波を重ねて見ます。",
+      "observe": "u<Dなので目標は24pxですが、3項の合計は約28.04pxです。段差の近くで有限項の合計が少し高くなる理由を確認します。",
+      "demoState": [
+        {
+          "selector": "#duty",
+          "value": "25"
+        },
+        {
+          "selector": "#phase",
+          "value": "0.125"
+        },
+        {
+          "selector": "#terms",
+          "value": "3"
+        },
+        {
+          "selector": "#view",
+          "value": "both"
+        }
+      ]
+    },
+    {
+      "title": "2. デューティ比を50%にする",
+      "action": "Dを50%に変え、位置uを0.25（ON区間の中央）に合わせます。",
+      "observe": "n=2の係数は0になります。ONとOFFが半周期ずつのとき、偶数倍音が消えることを見ます。",
+      "demoState": [
+        {
+          "selector": "#duty",
+          "value": "50"
+        },
+        {
+          "selector": "#phase",
+          "value": "0.25"
+        },
+        {
+          "selector": "#terms",
+          "value": "4"
+        },
+        {
+          "selector": "#view",
+          "value": "both"
+        }
+      ]
+    },
+    {
+      "title": "3. 25%と75%を比べる",
+      "action": "D=25%、次に75%へ変え、各ON区間の中央を見ます。",
+      "observe": "幅が反転し、係数の符号や波形が変わります。D=25%では偶数倍音n=2が残ります。",
+      "demoState": [
+        {
+          "selector": "#duty",
+          "value": "75"
+        },
+        {
+          "selector": "#phase",
+          "value": "0.375"
+        },
+        {
+          "selector": "#terms",
+          "value": "6"
+        },
+        {
+          "selector": "#view",
+          "value": "both"
+        }
+      ]
+    },
+    {
+      "title": "4. 極端な短い点灯を試す",
+      "action": "Dを10%にし、u=0.05、項数を16にします。",
+      "observe": "目標パルスは細くなり、同じ高さAでも一周期に占める面積と直流成分ADが小さくなります。",
+      "demoState": [
+        {
+          "selector": "#duty",
+          "value": "10"
+        },
+        {
+          "selector": "#phase",
+          "value": "0.05"
+        },
+        {
+          "selector": "#terms",
+          "value": "16"
+        },
+        {
+          "selector": "#view",
+          "value": "both"
+        }
+      ]
+    },
+    {
+      "title": "5. 倍音を増やす",
+      "action": "D=25%、u=0.125のまま、項数を3から16へ増やします。",
+      "observe": "合成波が目標のHIGH/LOWの形に近づきます。段差の付近には小さな波打ちが残るので、滑らかさと角の鋭さを比べます。",
+      "demoState": [
+        {
+          "selector": "#duty",
+          "value": "25"
+        },
+        {
+          "selector": "#phase",
+          "value": "0.125"
+        },
+        {
+          "selector": "#terms",
+          "value": "16"
+        },
+        {
+          "selector": "#view",
+          "value": "both"
+        }
+      ]
+    },
+    {
+      "title": "6. 成分を組み合わせて観察する",
+      "action": "D=25%、項数5、表示を「成分だけ」にしてから「合成と目標」へ戻します。",
+      "observe": "基本波と2倍音以降を重ねた結果が、目標のパルスに近づく道筋を見つけます。LED調光の模式図と対応させてください。",
+      "demoState": [
+        {
+          "selector": "#duty",
+          "value": "25"
+        },
+        {
+          "selector": "#phase",
+          "value": "0.125"
+        },
+        {
+          "selector": "#terms",
+          "value": "5"
+        },
+        {
+          "selector": "#view",
+          "value": "parts"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Manfred Mohr",
+    "work": "P1640_1322, 2014",
+    "context": "Wikimedia Commonsの作品ページは、Manfred Mohrによる2014年の顔料インク作品《P1640_1322》（43×56cm）として記載し、作者の許可とVRT確認を明記しています。画像はCC BY-SA 4.0で公開されています。",
+    "relation": "この作品がパルス波で描かれたという意味ではありません。Manfred Mohrのコンピュータ・アルゴリズムによる構成を、単純な反復ルールが複雑な全体を生む例として見ます。デモでは周期内のON区間という一つの条件が、倍音の足し算を通して全体の形へ広がります。",
+    "highlight": "線や形の重なりと、画面全体をまとめる反復の規則に注目します。デモではDを変えたとき、同じ周期の中の空白がどう変わるか比べます。",
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品情報・作者許可・CC BY-SA 4.0のライセンス",
+        "url": "https://commons.wikimedia.org/wiki/File:Manfred_Mohr_P1640_1322.jpg"
+      }
+    ],
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/ae/Manfred_Mohr_P1640_1322.jpg",
+      "alt": "Manfred Mohr《P1640_1322》（2014年）。作者が制作したアルゴリズムによる抽象作品。黒い線と幾何学的な形が重なる構成。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Manfred_Mohr_P1640_1322.jpg",
+      "license": "CC BY-SA 4.0",
+      "credit": "Manfred Mohr, P1640_1322 (2014), pigment ink on canvas. Licensed CC BY-SA 4.0; via Wikimedia Commons."
+    },
+    "realWorldExample": {
+      "title": "PWM方式で調光するLEDランプ",
+      "description": "一部のLED調光器は電気を短い周期でON/OFFし、周期内でONにする時間の割合を変えます。点滅が速いと光は連続して見え、ONの割合が変わると時間平均の出力も変わります。",
+      "relation": "図は机のランプとPWM信号を組み合わせた模式図です。すべてのLED調光器がPWMを使うという意味ではありません。Dが1周期に占めるON時間を表す点を、パルス波の図と比べてください。",
+      "visual": {
+        "src": "./assets/day-49-pwm-led.svg",
+        "alt": "机のLEDランプと、周期ごとにONとOFFを切り替えるPWM信号を描いた模式図。ON時間の割合Dが変わると平均出力が変化する。",
+        "caption": "PWM方式のLED調光を示す概念イラスト。Generative Art Lab制作、CC0 1.0。"
+      }
+    }
+  },
+  "extension": {
+    "title": "パルスの幅を模様のリズムへ",
+    "keywords": [
+      "Fourier series",
+      "pulse wave",
+      "duty cycle",
+      "pulse-width modulation",
+      "Gibbs phenomenon"
+    ],
+    "next": "Dを変えるとHIGHとLOWの幅だけでなく偶数倍音も変わります。次はこの比率を線の長さや余白、点灯リズムに置き換え、パルス波を画面の模様と動きへつなげます。"
+  }
+}
