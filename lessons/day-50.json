@@ -1,0 +1,182 @@
+{
+  "day": 50,
+  "status": "published",
+  "title": "Spatial Periodic Masks",
+  "subtitle": "座標を周期に変換し、帯と余白をくり返す",
+  "topic": "空間周期しきい値マスク",
+  "phase": 4,
+  "minutes": 18,
+  "level": "初級",
+  "algorithm": "空間周期しきい値マスクは、画面の座標を帯の向きへ投影し、周期内の位相uがデューティ比Dより小さい場所だけを塗る方法です。座標を周期で割って小数部分を取り出すと、同じ判定が空間にくり返されます。",
+  "applications": "横断歩道、布のストライプ、壁紙、舞台背景など、同じ幅の帯と余白をくり返す模様を作れます。角度を変えると斜め帯になります。",
+  "prerequisites": "Day 2の条件分岐、Day 3の行と列の組合せ、Day 49のデューティ比によるパルス幅を見ておくとつながります。",
+  "connection": "Day 49では時間の位相uをDと比べ、1周期のON区間を決めました。Day 50では時刻を画面上の座標に置き換えます。空間位置を周期へ写し、同じON/OFF判定を横断歩道のような帯模様へ広げます。",
+  "ruleSummary": "座標を向きに沿って投影し、周期内の位相uがD未満なら帯を塗る。周期をくり返すことでストライプの間隔を決める。",
+  "ruleCode": "s=x cosθ+y sinθ、P=L/N、u=fract((s−smin)/P+φ)。u<Dなら帯、そうでなければ余白。",
+  "codeNote": "初期値は720×360px、角度0°、8本、D=0.25、位相0です。周期P=90px、帯幅22.5px、余白67.5px。x=101.25pxではu=0.125なので帯の内側です。",
+  "goalTitle": "空間の座標を周期的な帯へ変える",
+  "algorithmVisual": {
+    "src": "./assets/day-50-spatial-pulse-mask.svg",
+    "alt": "画面座標を帯の向きへ投影し、周期Pごとに位相uを0から1へ戻し、Dより小さい区間を帯として塗る図。",
+    "caption": "座標を周期へ写し、デューティ比Dで帯と余白を分ける。Generative Art Lab制作、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "横断歩道の白線を、周期のものさしで並べる",
+    "story": "道路に横断歩道の白い帯を並べる場面を考えます。道路を横切る方向の位置だけを測り、一定の間隔Pで「帯の区間」と「空白の区間」をくり返します。帯の幅が周期に占める割合をDにすると、Day 49のパルス幅を時間から空間へ移せます。",
+    "visual": "どの位置も帯の向きに沿って一つの数sに投影し、周期内の位置を0〜1へ折り返す。",
+    "diagram": "座標(x,y) → 向きθへ投影s → 周期Pで位相uを折り返す → u<Dなら塗る"
+  },
+  "numbers": {
+    "title": "幅720pxに8本の帯を並べる",
+    "setup": "初期値は論理キャンバス720×360px、帯の角度θ=0°、繰り返し数N=8、デューティ比D=25%、位相φ=0です。",
+    "steps": [
+      {
+        "label": "1. 1周期の幅を決める",
+        "calculation": "θ=0°なので横方向の投影幅Lは720pxです。P=L/N=720/8=90px。帯と余白の組を90pxごとにくり返します。"
+      },
+      {
+        "label": "2. 帯と余白の幅を分ける",
+        "calculation": "D=25%=0.25なので帯幅はP×D=90×0.25=22.5px。余白は90−22.5=67.5pxです。"
+      },
+      {
+        "label": "3. 座標を周期内の位置へ変える",
+        "calculation": "左端からx=101.25pxの位置ではq=x/P=101.25/90=1.125です。小数部分を取るとu=0.125になります。"
+      },
+      {
+        "label": "4. しきい値を比べる",
+        "calculation": "u=0.125<D=0.25なので、この位置は帯として塗ります。x=120pxならu=120/90−1=0.333…となり、余白です。"
+      },
+      {
+        "label": "5. 位相をずらす",
+        "calculation": "φ=0.125にすると、同じ位置の位相はu=fract(1.125+0.125)=0.25です。u<Dを満たさない境界になり、模様全体の位置が変わります。"
+      }
+    ],
+    "noteTitle": "角度は投影方向を変える",
+    "note": "帯の法線方向をθで表します。画面中心からs=x cosθ+y sinθを計算し、投影された長さL=幅×|cosθ|+高さ×|sinθ|をN個に分けます。角度θ=0°では縦の帯、θ=90°では横の帯になります。"
+  },
+  "code": "const width = 720, height = 360;\nconst repeats = 8, duty = 0.25, phase = 0;\nconst angle = 0 * Math.PI / 180;\nconst cos = Math.cos(angle), sin = Math.sin(angle);\nconst span = width * Math.abs(cos) + height * Math.abs(sin);\nconst period = span / repeats;\nconst dx = 101.25 - width / 2, dy = 0;\nconst s = dx * cos + dy * sin;\nconst u = ((s + span / 2) / period + phase) % 1;\nconst isBand = u < duty; // trueなら帯、falseなら余白\n// period=90px、帯幅=22.5px、u=0.125なので帯",
+  "codeHighlight": [
+    5,
+    6,
+    9,
+    10
+  ],
+  "demo": {
+    "title": "周期マスクを動かしてみる",
+    "caption": "本数・幅・角度・位相・配色を変えて、どの条件が帯の見え方を変えるか試します。初期値は本文の数値例と同じです。",
+    "html": "<!doctype html>\n<html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;font:16px/1.5 system-ui,sans-serif;color:#23313a;background:#f7f6f1}main{max-width:900px;margin:auto}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}.control{display:block;padding:10px;border:1px solid #d2d7d3;border-radius:10px;background:#fff}.control span{display:flex;justify-content:space-between;gap:8px;font-weight:650}.control output{font-variant-numeric:tabular-nums}input,select{width:100%;min-height:34px;margin-top:7px;accent-color:#b44d3d}select{padding:6px;border:1px solid #aeb8b5;border-radius:6px;background:#fff}canvas{display:block;width:100%;height:auto;aspect-ratio:2/1;border:1px solid #aab3af;border-radius:10px;background:#fff}nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}button{min-height:44px;padding:8px 14px;border:1px solid #5d6a70;border-radius:8px;background:#fff;color:#23313a;font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2673a3;outline-offset:2px}#readout{min-height:2.8em;padding:10px;border-radius:8px;background:#e9eeea;font-variant-numeric:tabular-nums}.hint{color:#4b585d;font-size:.92rem}@media(max-width:520px){body{padding:8px}.controls{grid-template-columns:1fr 1fr;gap:7px}.control{padding:8px}.control:last-child{grid-column:1/-1}button{flex:1}}\n</style></head><body><main>\n<div class=\"controls\">\n<label class=\"control\" for=\"count\"><span>繰り返し数 <output id=\"countOut\">8</output></span><input id=\"count\" type=\"range\" min=\"3\" max=\"24\" step=\"1\" value=\"8\"></label>\n<label class=\"control\" for=\"duty\"><span>帯の割合 D <output id=\"dutyOut\">25%</output></span><input id=\"duty\" type=\"range\" min=\"10\" max=\"90\" step=\"1\" value=\"25\"></label>\n<label class=\"control\" for=\"angle\"><span>帯の角度 θ <output id=\"angleOut\">0°</output></span><input id=\"angle\" type=\"range\" min=\"-90\" max=\"90\" step=\"1\" value=\"0\"></label>\n<label class=\"control\" for=\"phase\"><span>位相 φ <output id=\"phaseOut\">0%</output></span><input id=\"phase\" type=\"range\" min=\"0\" max=\"100\" step=\"1\" value=\"0\"></label>\n<label class=\"control\" for=\"pattern\"><span>帯の色</span><select id=\"pattern\"><option value=\"solid\">単色</option><option value=\"alternate\">交互色</option></select></label>\n<label class=\"control\" for=\"palette\"><span>配色</span><select id=\"palette\"><option value=\"paper\">紙と墨</option><option value=\"pop\">朱と青</option><option value=\"night\">夜と光</option></select></label>\n</div>\n<canvas id=\"canvas\" width=\"720\" height=\"360\" role=\"img\" aria-label=\"本数、帯の割合、角度、位相、配色を変えられる周期ストライプのCanvas\"></canvas>\n<nav aria-label=\"デモ操作\"><button id=\"reset\" type=\"button\">初期値に戻す</button><button id=\"save\" type=\"button\">PNG保存</button></nav>\n<p id=\"readout\" aria-live=\"polite\"></p><p class=\"hint\">帯幅は「1周期×D」。位相を変えると帯列全体がずれ、角度を変えると帯の向きが変わります。</p>\n<script>\nconst el={count:document.querySelector(\"#count\"),duty:document.querySelector(\"#duty\"),angle:document.querySelector(\"#angle\"),phase:document.querySelector(\"#phase\"),pattern:document.querySelector(\"#pattern\"),palette:document.querySelector(\"#palette\"),canvas:document.querySelector(\"#canvas\"),readout:document.querySelector(\"#readout\")};\nconst themes={paper:{bg:[255,253,247],inks:[[39,55,70],[39,55,70]]},pop:{bg:[250,244,232],inks:[[196,77,61],[45,97,141]]},night:{bg:[24,35,45],inks:[[241,190,84],[104,163,221]]}};\nfunction fract(value){return value-Math.floor(value)}\nfunction draw(){\n const c=el.canvas,ctx=c.getContext(\"2d\"),w=c.width,h=c.height;\n const n=Number(el.count.value),duty=Number(el.duty.value)/100,theta=Number(el.angle.value)*Math.PI/180,phase=Number(el.phase.value)/100;\n const cos=Math.cos(theta),sin=Math.sin(theta),span=w*Math.abs(cos)+h*Math.abs(sin),period=span/n,theme=themes[el.palette.value],image=ctx.createImageData(w,h);\n for(let y=0;y<h;y++)for(let x=0;x<w;x++){\n  const dx=x+0.5-w/2,dy=y+0.5-h/2,s=dx*cos+dy*sin;\n  const q=(s+span/2)/period+phase,u=fract(q),inside=u<duty,index=(y*w+x)*4;\n  let color=theme.bg;\n  if(inside){const band=Math.floor(q),which=el.pattern.value===\"alternate\"?((band%2)+2)%2:0;color=theme.inks[which]}\n  image.data[index]=color[0];image.data[index+1]=color[1];image.data[index+2]=color[2];image.data[index+3]=255;\n }\n ctx.putImageData(image,0,0);\n document.querySelector(\"#countOut\").textContent=String(n);\n document.querySelector(\"#dutyOut\").textContent=Math.round(duty*100)+\"%\";\n document.querySelector(\"#angleOut\").textContent=Number(el.angle.value)+\"°\";\n document.querySelector(\"#phaseOut\").textContent=Math.round(phase*100)+\"%\";\n document.querySelector(\"#readout\").textContent=\"周期 P=\"+period.toFixed(2)+\"px ／ 帯幅 P×D=\"+(period*duty).toFixed(2)+\"px ／ 投影長 L=\"+span.toFixed(2)+\"px\";\n}\nfor(const control of [el.count,el.duty,el.angle,el.phase,el.pattern,el.palette])control.addEventListener(\"input\",draw);\ndocument.querySelector(\"#reset\").addEventListener(\"click\",()=>{el.count.value=\"8\";el.duty.value=\"25\";el.angle.value=\"0\";el.phase.value=\"0\";el.pattern.value=\"solid\";el.palette.value=\"paper\";draw()});\ndocument.querySelector(\"#save\").addEventListener(\"click\",()=>el.canvas.toBlob(blob=>{if(!blob)return;const link=document.createElement(\"a\");link.href=URL.createObjectURL(blob);link.download=\"day50-spatial-periodic-mask.png\";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}));\ndraw();\n</script></main></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "1. 初期値の帯と余白を見る",
+      "action": "初期値N=8、D=25%、角度0°、位相0%のまま観察します。",
+      "observe": "幅720pxに90px周期が8回並び、各周期の22.5pxが帯、67.5pxが余白になります。"
+    },
+    {
+      "title": "2. 本数だけを変える",
+      "action": "繰り返し数を8から16へ増やします。",
+      "observe": "投影幅は同じで周期Pが45pxになり、帯と余白の両方が細かくなります。",
+      "demoState": [
+        {
+          "selector": "#count",
+          "value": "16"
+        }
+      ]
+    },
+    {
+      "title": "3. デューティ比を大きくする",
+      "action": "本数を8へ戻し、Dを25%から60%へ上げます。",
+      "observe": "周期90pxのうち帯が54pxになり、余白は36pxへ縮みます。"
+    },
+    {
+      "title": "4. 角度の端を試す",
+      "action": "角度を0°、45°、90°に順番にします。",
+      "observe": "縦帯から斜め帯、横帯へ向きが変わります。投影長が変わるため、周期幅も変わります。",
+      "demoState": [
+        {
+          "selector": "#angle",
+          "value": "90"
+        }
+      ]
+    },
+    {
+      "title": "5. 位相と色を組み合わせる",
+      "action": "位相を30%にし、帯の色を交互色、配色を朱と青にします。",
+      "observe": "帯列の位置がずれ、隣り合う帯の色が交互になります。どの操作が位置・色を変えたか分けて観察します。",
+      "demoState": [
+        {
+          "selector": "#phase",
+          "value": "30"
+        },
+        {
+          "selector": "#pattern",
+          "value": "alternate"
+        },
+        {
+          "selector": "#palette",
+          "value": "pop"
+        }
+      ]
+    },
+    {
+      "title": "6. 極端な幅を試して模様を改造する",
+      "action": "Dを10%と90%で見比べ、本数と角度を自分で一つずつ調整します。",
+      "observe": "10%では細い帯と広い余白、90%では広い帯と細い余白になります。好みの組合せをPNGで保存します。",
+      "demoState": [
+        {
+          "selector": "#duty",
+          "value": "90"
+        },
+        {
+          "selector": "#count",
+          "value": "12"
+        },
+        {
+          "selector": "#angle",
+          "value": "25"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Gianni Sarcone",
+    "work": "Hypnotic Vibes (1997)",
+    "context": "Wikimedia Commonsのファイル情報はGianni Sarconeの1997年の作品《Hypnotic Vibes》を、70×70cmのミクストメディア作品として記載しています。ファイルページには、権利者が公開を承認したこととCC BY-SA 4.0の条件が掲載されています。",
+    "relation": "この作品が本レッスンのコードで作られたという意味ではありません。規則的な図形反復と赤い領域が脈動して見える錯視に注目し、単純な周期ルールが画面の印象を組み立てる例として見ます。",
+    "highlight": "白黒の反復と赤い部分の見え方に注目します。デモの本数・デューティ比・角度を変えたとき、反復の密度と帯の向きがどう違うか比べます。",
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品説明、作者情報、権利者の公開承認、CC BY-SA 4.0ライセンス",
+        "url": "https://commons.wikimedia.org/wiki/File:Gianni_Sarcone,_1997,_Hypnotic_Vibes,_mixed_media,_70_x_70_cm,_Museum_of_Illusions,_Ljubljana.jpg"
+      }
+    ],
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/99/Gianni_Sarcone%2C_1997%2C_Hypnotic_Vibes%2C_mixed_media%2C_70_x_70_cm%2C_Museum_of_Illusions%2C_Ljubljana.jpg",
+      "alt": "白黒の規則的な図形反復の上に赤い領域が置かれ、赤い部分が脈動して見える錯視作品、Gianni Sarcone《Hypnotic Vibes》（1997年）。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gianni_Sarcone,_1997,_Hypnotic_Vibes,_mixed_media,_70_x_70_cm,_Museum_of_Illusions,_Ljubljana.jpg",
+      "license": "CC BY-SA 4.0",
+      "credit": "Gianni Sarcone, Hypnotic Vibes (1997), mixed media, 70 × 70 cm; file by Ruotailfoglio via Wikimedia Commons, CC BY-SA 4.0."
+    },
+    "realWorldExample": {
+      "title": "道路に並ぶ横断歩道の白線",
+      "description": "横断歩道は、道路を横切る白い帯と間の余白が周期的に並ぶ身近な例です。交通安全の表示なのでデモの模様をそのまま道路へ使うのではなく、同じ幅の反復を見つける観察例として扱います。",
+      "relation": "イラストでは道路面に白い横断歩道の帯を描いています。白線の幅と間隔を周期P、白線の幅の割合をDに見立てると、しきい値マスクの考え方をつかめます。実際の道路標示の規格や寸法を表した図ではありません。",
+      "visual": {
+        "src": "./assets/day-50-crosswalk-example.svg",
+        "alt": "道路を横切って並ぶ白い横断歩道の帯、道路の縁石、歩行者を描いた模式イラスト。",
+        "caption": "横断歩道の帯と余白を周期模様の例として示すイラスト。実写・寸法図ではありません。Generative Art Lab制作、CC0 1.0。"
+      }
+    }
+  },
+  "extension": {
+    "title": "周期模様を発展させる",
+    "keywords": [
+      "周期マスク",
+      "空間周波数",
+      "ストライプパターン",
+      "タイル模様"
+    ],
+    "next": "Day 49の時間方向のパルス判定を空間方向へ移したので、次は周期マスクを他の形や距離場と組み合わせると、限られた場所だけに繰り返し模様を出せます。"
+  }
+}
