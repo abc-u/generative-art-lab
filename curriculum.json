@@ -413,6 +413,14 @@
       "description": "デューティ比で周期内のON時間を変え、パルス波とその高調波の組合せを操作する。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 50,
+      "title": "Spatial Periodic Masks",
+      "topic": "空間周期しきい値マスク",
+      "description": "空間座標を向きに沿って投影し、周期内の位相とデューティ比から帯と余白をくり返す。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
