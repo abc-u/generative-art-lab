@@ -1,0 +1,162 @@
+{
+  "day": 51,
+  "status": "published",
+  "title": "Gated Stripe Masks",
+  "subtitle": "縞模様を図形の内側だけに描く",
+  "topic": "図形の内側へ縞模様を切り抜く",
+  "phase": 4,
+  "minutes": 18,
+  "level": "初級",
+  "algorithm": "マスク合成（論理積）は、二つの条件を同時に満たした場所だけを描く方法です。ここでは円の距離マスクで図形の内側を判定し、周期マスクで縞のON区間を判定します。円の内側かつ縞の区間だけ色を付けるので、規則模様を好きな輪郭へ切り抜けます。",
+  "applications": "丸いコースターの模様、図形の塗り分け、ポスターのマスキング、文字やロゴの内側だけに出すストライプ模様に使えます。",
+  "prerequisites": "Day 28〜30の距離場、Day 50の空間周期マスクを見ておくと、形の条件と縞の条件を組み合わせる意味が分かりやすいです。",
+  "connection": "Day 50では周期マスクだけで画面全体に縞を並べました。今回は距離場から形の内外を調べ、その判定と周期内の位相u<DをANDで合成します。二つのルールが通った画素だけを塗ると、縞を円形などの輪郭に合わせて切り抜けます。",
+  "ruleSummary": "円の内側かつ周期位相uがデューティ比D未満の画素だけを塗る。二つのマスクの論理積で縞を輪郭内に切り抜く。",
+  "ruleCode": "d=√((x−cx)²+(y−cy)²)−r。u=fract((x−xmin)/P+φ)。d≤0 かつ u<D のとき塗る。",
+  "codeNote": "初期値は720×360px、円の半径140px、縞8本、D=0.5、角度0°です。周期P=90px、縞幅45px。点(300,180)は円内かつ縞区間、(540,180)は円外でも縞区間です。",
+  "goalTitle": "二つのマスクを重ねて図形を切り抜く",
+  "algorithmVisual": {
+    "src": "./assets/day-51-gated-stripe-mask.svg",
+    "alt": "縦縞の周期マスクと中央の円形距離マスクを重ね、両方が重なる円の内側の帯だけを描く図。",
+    "caption": "距離マスクと周期マスクの論理積で、模様を輪郭内へ切り抜く。Generative Art Lab制作、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "丸いコースターに縞模様を印刷する",
+    "story": "縞模様の紙を丸い型紙で切り抜くところを想像します。まず紙の模様だけを見ると縞が画面いっぱいに続いています。次に型紙が通す場所だけを残します。円の内側という条件と、縞の位置という条件の両方がOKの場所だけ色を付けるのがマスク合成です。",
+    "visual": "一枚の透明シートで円の内側を通し、もう一枚で縞の区間を通す。重なった場所だけに色が現れる。",
+    "diagram": "円の距離d≤0？ → 縞の位相u<D？ → 両方Yesなら描画"
+  },
+  "numbers": {
+    "title": "円と8本の縞を重ねる",
+    "setup": "初期値は論理キャンバス720×360px、円の中心(360,180)、半径r=140px、角度0°、縞数N=8、デューティ比D=50%、位相φ=0です。",
+    "steps": [
+      {
+        "label": "1. 縞の周期を計算する",
+        "calculation": "角度0°では横方向の投影幅L=720pxです。周期P=L/N=720/8=90px、縞幅はP×D=90×0.5=45pxです。"
+      },
+      {
+        "label": "2. 円の距離を調べる",
+        "calculation": "点A=(300,180)から中心までの距離は√((300−360)²+0²)=60pxです。符号付き距離d=60−140=−80pxなので、円の内側です。"
+      },
+      {
+        "label": "3. 同じ点の縞位相を調べる",
+        "calculation": "点Aではu=fract((300−0)/90)=fract(3.333…)=0.333…です。u<0.5なので縞区間に入ります。円内かつ縞区間なので色を付けます。"
+      },
+      {
+        "label": "4. 円内の余白も確かめる",
+        "calculation": "点B=(250,180)は中心から110px、d=110−140=−30pxで円内です。一方u=fract(250/90)=0.777…なので縞区間ではなく、背景のままです。"
+      },
+      {
+        "label": "5. 円外にある縞を止める",
+        "calculation": "点C=(540,180)は中心から180px、d=180−140=40pxで円外です。u=fract(540/90)=0なので周期マスクは通しますが、円のマスクが止めるため描きません。"
+      }
+    ],
+    "noteTitle": "両方の条件を満たす場所だけを描く",
+    "note": "円マスクはd≤0なら1、それ以外なら0です。縞マスクはu<Dなら1、それ以外なら0です。二つの値を掛けると、1×1の場所だけが1になり、片方でも0なら描画されません。"
+  },
+  "code": "const dx = x - 360, dy = y - 180;\nconst distance = Math.sqrt(dx * dx + dy * dy);\nconst insideCircle = distance <= 140;\nconst period = 720 / 8; // 90px\nconst u = ((x / period) % 1 + 1) % 1;\nconst onStripe = u < 0.5; // D = 50%\nconst paint = insideCircle && onStripe;\n// paintがtrueの画素だけ色を置く",
+  "codeHighlight": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "demo": {
+    "title": "円の形と縞の条件を組み合わせる",
+    "caption": "円の半径、縞の本数、デューティ比、角度、境界の柔らかさ、形と配色を独立して変えられます。初期値は本文の計算例に合わせています。",
+    "html": "<!doctype html>\n<html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;font:16px/1.5 system-ui,sans-serif;color:#24333b;background:#f7f6f1}main{max-width:920px;margin:auto}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;margin-bottom:12px}.control{display:block;padding:9px;border:1px solid #d2d7d3;border-radius:10px;background:#fff}.control span{display:flex;justify-content:space-between;gap:7px;font-weight:650}.control output{font-variant-numeric:tabular-nums}input,select{width:100%;min-height:35px;margin-top:6px;accent-color:#b45443}select{padding:6px;border:1px solid #aeb8b5;border-radius:6px;background:#fff}canvas{display:block;width:100%;height:auto;aspect-ratio:2/1;border:1px solid #aab3af;border-radius:10px;background:#fff}nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}button{min-height:44px;padding:8px 14px;border:1px solid #596970;border-radius:8px;background:#fff;color:#24333b;font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2673a3;outline-offset:2px}#readout{min-height:2.8em;padding:10px;border-radius:8px;background:#e9eeea;font-variant-numeric:tabular-nums}.hint{color:#4b585d;font-size:.92rem}@media(max-width:520px){body{padding:8px}.controls{grid-template-columns:1fr 1fr;gap:7px}.control{padding:8px}.control:last-child{grid-column:1/-1}button{flex:1}}\n</style></head><body><main>\n<div class=\"controls\">\n<label class=\"control\" for=\"shape\"><span>切り抜く形</span><select id=\"shape\"><option value=\"circle\">円</option><option value=\"square\">正方形</option><option value=\"diamond\">ひし形</option></select></label>\n<label class=\"control\" for=\"radius\"><span>形の大きさ <output id=\"radiusOut\">140px</output></span><input id=\"radius\" type=\"range\" min=\"60\" max=\"170\" step=\"1\" value=\"140\"></label>\n<label class=\"control\" for=\"count\"><span>縞の本数 <output id=\"countOut\">8</output></span><input id=\"count\" type=\"range\" min=\"3\" max=\"24\" step=\"1\" value=\"8\"></label>\n<label class=\"control\" for=\"duty\"><span>縞の割合 D <output id=\"dutyOut\">50%</output></span><input id=\"duty\" type=\"range\" min=\"10\" max=\"90\" step=\"1\" value=\"50\"></label>\n<label class=\"control\" for=\"angle\"><span>縞の角度 θ <output id=\"angleOut\">0°</output></span><input id=\"angle\" type=\"range\" min=\"-90\" max=\"90\" step=\"1\" value=\"0\"></label>\n<label class=\"control\" for=\"softness\"><span>境界の柔らかさ <output id=\"softnessOut\">0px</output></span><input id=\"softness\" type=\"range\" min=\"0\" max=\"24\" step=\"1\" value=\"0\"></label>\n<label class=\"control\" for=\"pattern\"><span>縞の配色</span><select id=\"pattern\"><option value=\"single\">単色</option><option value=\"alternate\">交互色</option></select></label>\n<label class=\"control\" for=\"palette\"><span>カラーパレット</span><select id=\"palette\"><option value=\"paper\">紙と墨</option><option value=\"pop\">朱と青</option><option value=\"night\">夜と光</option></select></label>\n</div>\n<canvas id=\"canvas\" width=\"720\" height=\"360\" role=\"img\" aria-label=\"円、正方形、ひし形の中だけに縞模様を表示するCanvasデモ\"></canvas>\n<nav aria-label=\"デモ操作\"><button id=\"reset\" type=\"button\">初期値に戻す</button><button id=\"save\" type=\"button\">PNG保存</button></nav>\n<p id=\"readout\" aria-live=\"polite\"></p><p class=\"hint\">「形の条件」と「縞の条件」の両方が通った画素だけに色を置きます。境界の柔らかさは、輪郭近くの色をなめらかに混ぜます。</p>\n<script>\nconst el={shape:document.querySelector(\"#shape\"),radius:document.querySelector(\"#radius\"),count:document.querySelector(\"#count\"),duty:document.querySelector(\"#duty\"),angle:document.querySelector(\"#angle\"),softness:document.querySelector(\"#softness\"),pattern:document.querySelector(\"#pattern\"),palette:document.querySelector(\"#palette\"),canvas:document.querySelector(\"#canvas\"),readout:document.querySelector(\"#readout\")};\nconst themes={paper:{bg:[255,253,247],inks:[[39,55,70],[39,55,70]]},pop:{bg:[250,244,232],inks:[[196,77,61],[45,97,141]]},night:{bg:[24,35,45],inks:[[241,190,84],[104,163,221]]}};\nfunction fract(v){return ((v%1)+1)%1}\nfunction smoothstep(a,b,x){const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}\nfunction shapeDistance(dx,dy,r,shape){\n if(shape===\"circle\")return Math.hypot(dx,dy)-r;\n if(shape===\"square\")return Math.max(Math.abs(dx),Math.abs(dy))-r;\n return Math.abs(dx)+Math.abs(dy)-r;\n}\nfunction draw(){\n const c=el.canvas,ctx=c.getContext(\"2d\"),w=c.width,h=c.height;\n const r=Number(el.radius.value),n=Number(el.count.value),duty=Number(el.duty.value)/100,theta=Number(el.angle.value)*Math.PI/180,soft=Number(el.softness.value),phase=0;\n const cos=Math.cos(theta),sin=Math.sin(theta),span=w*Math.abs(cos)+h*Math.abs(sin),period=span/n,theme=themes[el.palette.value],im=ctx.createImageData(w,h);\n for(let y=0;y<h;y++)for(let x=0;x<w;x++){\n  const dx=x+0.5-w/2,dy=y+0.5-h/2;\n  const dist=shapeDistance(dx,dy,r,el.shape.value);\n  const coverage=soft===0?(dist<=0?1:0):1-smoothstep(-soft,soft,dist);\n  const projected=dx*cos+dy*sin,q=(projected+span/2)/period+phase,u=fract(q);\n  const onStripe=u<duty,bandIndex=Math.floor(q),which=el.pattern.value===\"alternate\"?((bandIndex%2)+2)%2:0;\n  const amount=onStripe?coverage:0,index=(y*w+x)*4,ink=theme.inks[which],bg=theme.bg;\n  im.data[index]=Math.round(bg[0]+(ink[0]-bg[0])*amount);im.data[index+1]=Math.round(bg[1]+(ink[1]-bg[1])*amount);im.data[index+2]=Math.round(bg[2]+(ink[2]-bg[2])*amount);im.data[index+3]=255;\n }\n ctx.putImageData(im,0,0);\n document.querySelector(\"#radiusOut\").textContent=r+\"px\";document.querySelector(\"#countOut\").textContent=String(n);\n document.querySelector(\"#dutyOut\").textContent=Math.round(duty*100)+\"%\";document.querySelector(\"#angleOut\").textContent=Number(el.angle.value)+\"°\";\n document.querySelector(\"#softnessOut\").textContent=soft+\"px\";\n document.querySelector(\"#readout\").textContent=\"周期 P=\"+period.toFixed(2)+\"px ／ 縞幅 P×D=\"+(period*duty).toFixed(2)+\"px ／ 境界ぼかし=\"+soft+\"px\";\n}\nfor(const input of [el.shape,el.radius,el.count,el.duty,el.angle,el.softness,el.pattern,el.palette])input.addEventListener(\"input\",draw);\ndocument.querySelector(\"#reset\").addEventListener(\"click\",()=>{el.shape.value=\"circle\";el.radius.value=\"140\";el.count.value=\"8\";el.duty.value=\"50\";el.angle.value=\"0\";el.softness.value=\"0\";el.pattern.value=\"single\";el.palette.value=\"paper\";draw()});\ndocument.querySelector(\"#save\").addEventListener(\"click\",()=>el.canvas.toBlob(blob=>{if(!blob)return;const link=document.createElement(\"a\");link.href=URL.createObjectURL(blob);link.download=\"day51-gated-stripes.png\";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}));\ndraw();\n</script></main></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "1. 円の内側と外側を見る",
+      "action": "初期値の円、8本、D=50%、角度0°で形の境界を観察します。",
+      "observe": "縞が円の境界で止まります。縞が画面全体に続くDay 50と見比べます。"
+    },
+    {
+      "title": "2. 縞の本数を変える",
+      "action": "縞の本数を8から12へ変えます。他の値は固定します。",
+      "observe": "縞は細かくなりますが、円の輪郭は同じ位置に保たれます。"
+    },
+    {
+      "title": "3. 縞の割合を変える",
+      "action": "Dを50%から25%、次に75%へ変えます。",
+      "observe": "周期90pxの縞幅は22.5px、次に67.5pxになります。円の境界は変化しません。"
+    },
+    {
+      "title": "4. マスクの形を変える",
+      "action": "円を正方形、ひし形へ切り替えます。",
+      "observe": "縞の周期は同じまま、図形マスクだけが通す範囲を決めます。"
+    },
+    {
+      "title": "5. 境界を柔らかくする",
+      "action": "境界の柔らかさを0pxから12pxへ上げます。",
+      "observe": "輪郭の内外が急に切り替わる状態から、境界近くの色がなめらかに混ざる状態へ変わります。"
+    },
+    {
+      "title": "6. 表現を組み合わせて保存する",
+      "action": "縞を30°、D=65%、交互色、朱と青にして形を選びます。",
+      "observe": "縞の向き・密度・輪郭・色を別々に調整した結果が一枚の模様になります。PNGに保存して比べます。",
+      "demoState": [
+        {
+          "selector": "#angle",
+          "value": "30"
+        },
+        {
+          "selector": "#duty",
+          "value": "65"
+        },
+        {
+          "selector": "#pattern",
+          "value": "alternate"
+        },
+        {
+          "selector": "#palette",
+          "value": "pop"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Sophie Taeuber-Arp",
+    "work": "Bewegtes Kreisbild (Animated Circle Picture), 1935",
+    "context": "Wikimedia Commonsのファイルページは《Bewegtes Kreisbild》（1935年）をSophie Taeuber-Arpの絵画として掲載しています。写真ファイルにはCC BY-SA 4.0が指定され、ページは原作品についても作者が1943年に亡くなったためパブリックドメインと説明しています。",
+    "relation": "この作品が縞マスクのコードで作られたという意味ではありません。円を主題にした抽象絵画の構成を見て、図形の輪郭の中に模様を収める考え方と比べます。デモでは縞のルールを円・正方形・ひし形のマスクで切り替えます。",
+    "highlight": "作品の円形の構成と、図形の内側にまとまる色や形を観察します。デモでは輪郭を変えたとき、同じ縞模様がどう切り抜かれるかを比べます。",
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品説明、写真ファイルのCC BY-SA 4.0、原作品のパブリックドメイン情報",
+        "url": "https://commons.wikimedia.org/wiki/File:Bewegtes_Kreisbild_1935,_Sophie_Taeuber-Arp.jpg"
+      }
+    ],
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/9f/Bewegtes_Kreisbild_1935%2C_Sophie_Taeuber-Arp.jpg",
+      "alt": "Sophie Taeuber-Arpの絵画《Bewegtes Kreisbild》（1935年）。円を主題とする抽象絵画。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bewegtes_Kreisbild_1935,_Sophie_Taeuber-Arp.jpg",
+      "license": "CC BY-SA 4.0",
+      "credit": "Sophie Taeuber-Arp, Bewegtes Kreisbild (1935). Photograph by Paradise Chronicle via Wikimedia Commons, CC BY-SA 4.0; the depicted artwork is public domain."
+    },
+    "realWorldExample": {
+      "title": "縞模様の丸いコースター",
+      "description": "丸いコースターに印刷された縞模様は、縞のパターンを円形の輪郭で切り抜いた見た目です。机や食卓で見かける小物を、周期模様と形のマスクを重ねる例として考えます。",
+      "relation": "図は円形のコースターの内側にだけ縦縞が見える模式イラストです。縞の条件と円の内側という条件の両方が通った場所だけが残る点を、デモと照らして見ます。市販品の写真や寸法を示すものではありません。",
+      "visual": {
+        "src": "./assets/day-51-striped-coaster.svg",
+        "alt": "木の机に置かれた丸いコースターの表面に、円の内側だけ縦縞が印刷された様子を示す模式イラスト。",
+        "caption": "縞模様を丸いコースターの輪郭で切り抜いた概念イラスト。実写・商品写真ではありません。Generative Art Lab制作、CC0 1.0。"
+      }
+    }
+  },
+  "extension": {
+    "title": "マスクをさらに組み合わせる",
+    "keywords": [
+      "論理積マスク",
+      "距離場",
+      "アンチエイリアス",
+      "模様のクリッピング"
+    ],
+    "next": "Day 51では図形と縞の二つの条件を論理積で合成しました。次は境界をぼかす量や距離に応じた濃さを加えると、模様を形へなじませたり、輪郭を強調したりできます。"
+  }
+}
