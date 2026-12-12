@@ -421,6 +421,14 @@
       "description": "空間座標を向きに沿って投影し、周期内の位相とデューティ比から帯と余白をくり返す。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 51,
+      "title": "Gated Stripe Masks",
+      "topic": "図形の内側へ縞模様を切り抜く",
+      "description": "円の距離マスクと縞の周期マスクをANDで合成し、図形の内側だけに繰り返し模様を描く。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
