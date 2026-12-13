@@ -429,6 +429,14 @@
       "description": "円の距離マスクと縞の周期マスクをANDで合成し、図形の内側だけに繰り返し模様を描く。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 52,
+      "title": "Distance-Field Contours",
+      "topic": "距離場から等高線を描く",
+      "description": "符号付き距離を一定間隔で区切り、形の内側に等距離の輪郭線を描く。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
