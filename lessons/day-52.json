@@ -1,0 +1,160 @@
+{
+  "day": 52,
+  "status": "published",
+  "title": "Distance-Field Contours",
+  "subtitle": "距離の値を等間隔の線へ変換する",
+  "topic": "距離場から等高線を描く",
+  "phase": 4,
+  "minutes": 18,
+  "level": "初級",
+  "algorithm": "距離場の等間隔コンター抽出は、形の境界からの距離を調べ、一定間隔ごとに細い線を描く方法です。内側への距離を間隔で割った余りを使うと、同じ距離の場所が線になります。境界の内側かどうかと余りが線幅より小さいかを画素ごとに判定し、通った場所に等間隔の輪郭線を残します。",
+  "applications": "地形図の等高線、木目や断面の表現、立体感のあるポスター、距離場で作った図形の輪郭模様に使えます。",
+  "prerequisites": "Day 28〜31の距離場とDay 51の形マスクを見ておくと、境界からの距離を模様へ変える考え方がつながります。",
+  "connection": "Day 51では符号付き距離で図形の内外を判定し、縞のマスクを図形内へ切り抜きました。今回は同じ距離の値を一定間隔で拾い、形の輪郭に沿う等距離線を描きます。直線縞と異なり、円や四角形などの形に沿って線が曲がります。",
+  "ruleSummary": "形の内側の深さを一定間隔で割り、余りが線幅より小さい場所に輪郭線を描く。",
+  "ruleCode": "d=signedDistance(x,y)。depth=−d。r=mod(depth−offset, interval)。d≤0 かつ r<lineWidthなら線。",
+  "codeNote": "初期値は円の半径140px、間隔28px、線幅6px、ずれ0pxです。(444,180)では中心から84px、depth=56px、56 mod 28=0なので線になります。",
+  "goalTitle": "距離場を輪郭線の間隔へ変える",
+  "algorithmVisual": {
+    "src": "./assets/day-52-distance-contours.svg",
+    "alt": "円形距離場の内側に、境界から28ピクセルずつ離れた輪郭線を描き、距離値と余りの判定を示した図。",
+    "caption": "距離の値を28pxごとに拾うと、形に沿った線になる。Generative Art Lab制作、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "地形図の等高線のように、同じ距離をつなぐ",
+    "story": "山の地図では、同じ高さの場所を線で結ぶと地形のふくらみが見えてきます。ここでは高さの代わりに、図形の境界から何ピクセル内側かを使います。境界から28px、56px、84pxのように同じ間隔の場所をつなぐと、輪郭に沿った線が並びます。",
+    "visual": "境界からの距離をものさしで測り、同じ距離の場所を線として拾う。",
+    "diagram": "符号付き距離 → 内側の深さ → 間隔で割った余り → 線幅内なら描画"
+  },
+  "numbers": {
+    "title": "円の内側に28px間隔の輪郭線を作る",
+    "setup": "論理キャンバス720×360px。円の中心は(360,180)、半径r=140px、等高線の間隔28px、線幅6px、ずれ0pxです。",
+    "steps": [
+      {
+        "label": "1. 点から円の境界まで測る",
+        "calculation": "点A=(444,180)と中心(360,180)の距離は√(84²+0²)=84pxです。符号付き距離d=84−140=−56pxなので、点Aは円の内側です。"
+      },
+      {
+        "label": "2. 内側への深さに直す",
+        "calculation": "円の内側ではdがマイナスです。depth=−d=56pxとすると、境界から内側へ56px進んだ位置だと読めます。"
+      },
+      {
+        "label": "3. 間隔で割った余りを見る",
+        "calculation": "r=56 mod 28=0pxです。余りrが線幅6pxより小さいので、点Aは輪郭線の上にあります。"
+      },
+      {
+        "label": "4. となりの位置と比べる",
+        "calculation": "点B=(430,180)では境界から内側へ70pxです。70 mod 28=14pxで、余り14pxは線幅6px以上なので線の間になります。"
+      },
+      {
+        "label": "5. 外側は線を出さない",
+        "calculation": "点C=(540,180)は中心から180px、d=180−140=40pxで円の外側です。余りに関係なく形の内外条件で止めます。"
+      }
+    ],
+    "noteTitle": "余りが0へ戻る場所に線が並ぶ",
+    "note": "intervalは輪郭線どうしの間隔、lineWidthは各線の太さです。offsetを動かすと線の列が境界から内側へずれます。Day 8は中心からの距離を波にして輪を作りましたが、今回は形の境界からの符号付き距離を間隔で区切り、円以外の形にも沿わせます。"
+  },
+  "code": "const d = Math.hypot(x - 360, y - 180) - 140;\nconst depth = -d; // 円の内側なら正\nconst interval = 28, lineWidth = 6, offset = 0;\nconst remainder = ((depth - offset) % interval + interval) % interval;\nconst inside = d <= 0;\nconst isContour = inside && remainder < lineWidth;\n// isContourがtrueの画素に輪郭線を描く\n// (444, 180): depth=56、56 mod 28=0 → 線",
+  "codeHighlight": [
+    1,
+    3,
+    4,
+    6
+  ],
+  "demo": {
+    "title": "距離場から輪郭線を取り出す",
+    "caption": "形の種類、大きさ、線どうしの間隔、線幅、開始位置、色を別々に動かせます。初期値は本文の円の数値例にそろえています。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;font:16px/1.5 system-ui,sans-serif;color:#24333b;background:#f7f6f1}main{max-width:920px;margin:auto}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;margin-bottom:12px}.control{display:block;padding:9px;border:1px solid #d2d7d3;border-radius:10px;background:#fff}.control span{display:flex;justify-content:space-between;gap:7px;font-weight:650}output{font-variant-numeric:tabular-nums}input,select{width:100%;min-height:35px;margin-top:6px;accent-color:#436e56}select{padding:6px;border:1px solid #aeb8b5;border-radius:6px;background:#fff}canvas{display:block;width:100%;height:auto;aspect-ratio:2/1;border:1px solid #aab3af;border-radius:10px;background:#fff}nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}button{min-height:44px;padding:8px 14px;border:1px solid #596970;border-radius:8px;background:#fff;color:#24333b;font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2673a3;outline-offset:2px}#readout{min-height:2.8em;padding:10px;border-radius:8px;background:#e9eeea;font-variant-numeric:tabular-nums}.hint{color:#4b585d;font-size:.92rem}@media(max-width:520px){body{padding:8px}.controls{grid-template-columns:1fr 1fr;gap:7px}.control{padding:8px}.control:last-child{grid-column:1/-1}button{flex:1}}\n</style></head><body><main><div class=\"controls\">\n<label class=\"control\" for=\"shape\"><span>輪郭の形</span><select id=\"shape\"><option value=\"circle\">円</option><option value=\"square\">正方形</option><option value=\"diamond\">ひし形</option></select></label>\n<label class=\"control\" for=\"size\"><span>形の大きさ <output id=\"sizeOut\">140px</output></span><input id=\"size\" type=\"range\" min=\"60\" max=\"170\" step=\"1\" value=\"140\"></label>\n<label class=\"control\" for=\"interval\"><span>線の間隔 <output id=\"intervalOut\">28px</output></span><input id=\"interval\" type=\"range\" min=\"18\" max=\"56\" step=\"1\" value=\"28\"></label>\n<label class=\"control\" for=\"width\"><span>線の太さ <output id=\"widthOut\">6px</output></span><input id=\"width\" type=\"range\" min=\"2\" max=\"12\" step=\"1\" value=\"6\"></label>\n<label class=\"control\" for=\"offset\"><span>線のずれ <output id=\"offsetOut\">0% (0px)</output></span><input id=\"offset\" type=\"range\" min=\"0\" max=\"90\" step=\"1\" value=\"0\"></label>\n<label class=\"control\" for=\"palette\"><span>配色</span><select id=\"palette\"><option value=\"terrain\">地形図</option><option value=\"ocean\">深い海</option><option value=\"sunset\">夕暮れ</option></select></label>\n</div><canvas id=\"canvas\" width=\"720\" height=\"360\" role=\"img\" aria-label=\"円、正方形、ひし形の内側に距離の間隔で輪郭線を描くCanvasデモ\"></canvas>\n<nav aria-label=\"デモ操作\"><button id=\"reset\" type=\"button\">初期値に戻す</button><button id=\"save\" type=\"button\">PNG保存</button></nav><p id=\"readout\" aria-live=\"polite\"></p><p class=\"hint\">形の境界からの距離を測り、一定間隔の場所だけ線として残します。線のずれは間隔に対する割合です。</p>\n<script>\nconst e={shape:document.querySelector(\"#shape\"),size:document.querySelector(\"#size\"),interval:document.querySelector(\"#interval\"),width:document.querySelector(\"#width\"),offset:document.querySelector(\"#offset\"),palette:document.querySelector(\"#palette\"),canvas:document.querySelector(\"#canvas\"),readout:document.querySelector(\"#readout\")};\nconst colors={terrain:{outside:[222,228,220],inside:[246,240,220],line:[46,65,52]},ocean:{outside:[218,231,234],inside:[226,241,238],line:[36,91,114]},sunset:{outside:[48,56,73],inside:[248,202,143],line:[156,64,67]}};\nfunction mod(v,n){return((v%n)+n)%n}\nfunction sdf(x,y,r,s){if(s===\"circle\")return Math.hypot(x,y)-r;if(s===\"diamond\")return(Math.abs(x)+Math.abs(y)-r)/Math.SQRT2;const a=Math.abs(x)-r,b=Math.abs(y)-r;return Math.hypot(Math.max(a,0),Math.max(b,0))+Math.min(Math.max(a,b),0)}\nfunction draw(){const c=e.canvas,ctx=c.getContext(\"2d\"),w=c.width,h=c.height,r=Number(e.size.value),gap=Number(e.interval.value),thick=Math.min(Number(e.width.value),gap-1),offset=gap*Number(e.offset.value)/100,p=colors[e.palette.value],im=ctx.createImageData(w,h);\nfor(let y=0;y<h;y++)for(let x=0;x<w;x++){const d=sdf(x+.5-w/2,y+.5-h/2,r,e.shape.value),depth=-d,rem=mod(depth-offset,gap),inside=d<=0,line=inside&&rem<thick,col=line?p.line:inside?p.inside:p.outside,i=(y*w+x)*4;im.data[i]=col[0];im.data[i+1]=col[1];im.data[i+2]=col[2];im.data[i+3]=255}\nctx.putImageData(im,0,0);document.querySelector(\"#sizeOut\").textContent=r+\"px\";document.querySelector(\"#intervalOut\").textContent=gap+\"px\";document.querySelector(\"#widthOut\").textContent=thick+\"px\";document.querySelector(\"#offsetOut\").textContent=e.offset.value+\"% (\"+offset.toFixed(1)+\"px)\";e.readout.textContent=\"線の間隔=\"+gap+\"px ／ 線幅=\"+thick+\"px ／ 境界からのずれ=\"+offset.toFixed(1)+\"px\"}\nfor(const x of [e.shape,e.size,e.interval,e.width,e.offset,e.palette])x.addEventListener(\"input\",draw);\ndocument.querySelector(\"#reset\").addEventListener(\"click\",()=>{e.shape.value=\"circle\";e.size.value=\"140\";e.interval.value=\"28\";e.width.value=\"6\";e.offset.value=\"0\";e.palette.value=\"terrain\";draw()});\ndocument.querySelector(\"#save\").addEventListener(\"click\",()=>e.canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement(\"a\");a.href=URL.createObjectURL(blob);a.download=\"day52-distance-contours.png\";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}));draw();\n</script></main></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "1. 初期値の輪郭を観察",
+      "action": "円、半径140px、間隔28px、線幅6px、ずれ0%で見ます。",
+      "observe": "境界から28px、56px、84px…の場所に線が並びます。"
+    },
+    {
+      "title": "2. 線の間隔を変える",
+      "action": "間隔を28pxから20pxへ下げます。",
+      "observe": "輪郭線の本数が増え、線幅は6pxのままです。"
+    },
+    {
+      "title": "3. 線幅だけを変える",
+      "action": "線幅を6pxから10pxへ太くします。",
+      "observe": "線どうしの間隔は同じで、線の存在感だけが強くなります。"
+    },
+    {
+      "title": "4. ずれを動かす",
+      "action": "線のずれを0%から50%へ変えます。",
+      "observe": "線の列が境界から間隔の半分だけ内側へ移ります。"
+    },
+    {
+      "title": "5. 輪郭の形を比べる",
+      "action": "円から正方形、ひし形へ切り替えます。",
+      "observe": "輪郭線は中心からの円形距離でなく、選んだ形の境界に沿って並びます。"
+    },
+    {
+      "title": "6. 極端な値を組み合わせる",
+      "action": "間隔56px、線幅2px、ずれ75%、夕暮れ配色で形を選びます。",
+      "observe": "離れて細い線の印象を比べ、好みの等高線模様をPNGに保存します。",
+      "demoState": [
+        {
+          "selector": "#interval",
+          "value": "56"
+        },
+        {
+          "selector": "#width",
+          "value": "2"
+        },
+        {
+          "selector": "#offset",
+          "value": "75"
+        },
+        {
+          "selector": "#palette",
+          "value": "sunset"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "MikeRun",
+    "work": "Relief with contour lines (2021)",
+    "context": "Wikimedia Commonsのファイルページは、MikeRunが2021年に制作した《Relief with contour lines》を本人の作品として掲載し、画像をCC BY-SA 4.0で公開しています。",
+    "relation": "この作品が本レッスンの距離場コードから生成されたという意味ではありません。地形の起伏を線で表す作品として、線の間隔が形の見え方にどう影響するかを見ます。デモでは形の境界から一定の距離にある場所を機械的に拾い、輪郭線を作ります。",
+    "highlight": "起伏に沿って重なる線を観察します。デモで線の間隔と太さを変えたとき、形の見え方や密度がどう変わるか比べます。",
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品説明、作者情報、CC BY-SA 4.0ライセンス",
+        "url": "https://commons.wikimedia.org/wiki/File:Relief-with-contour-lines.jpg"
+      }
+    ],
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/79/Relief-with-contour-lines.jpg",
+      "alt": "MikeRunが制作した《Relief with contour lines》（2021年）。起伏を輪郭線で表したレリーフ作品。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Relief-with-contour-lines.jpg",
+      "license": "CC BY-SA 4.0",
+      "credit": "MikeRun, Relief with contour lines (2021), Wikimedia Commons, licensed CC BY-SA 4.0."
+    },
+    "realWorldExample": {
+      "title": "ハイキング地図の等高線",
+      "description": "登山やハイキングの地図では、同じ標高の地点を結んだ線が地形の高さや斜面の急さを伝えます。線が混み合う場所は短い距離で標高が変わり、間隔が広い場所はゆるやかな地形です。",
+      "relation": "模式図は山の周囲に同じ高さの線を重ねた地形図を表します。デモは標高ではなく図形境界からの距離を一定間隔で線にしますが、等しい値を選び、線の間隔から形の変化を読む点が共通します。",
+      "visual": {
+        "src": "./assets/day-52-topographic-map.svg",
+        "alt": "山頂を囲む複数の閉じた等高線、標高ラベル、登山道を描いた地形図の模式イラスト。",
+        "caption": "等高線地図の読み方を示す模式イラスト。実在の地図や標高データではありません。Generative Art Lab制作、CC0 1.0。"
+      }
+    }
+  },
+  "extension": {
+    "title": "輪郭線を応用する",
+    "keywords": [
+      "等値線",
+      "符号付き距離場",
+      "輪郭抽出",
+      "空間周波数"
+    ],
+    "next": "Day 52では距離値を一定間隔で区切り、形に沿う線を取り出しました。次は線を部分的に欠かしたり、別の距離場や色の変化と合成したりすると、地形図のような模様から独自の構造へ発展できます。"
+  }
+}
