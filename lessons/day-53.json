@@ -1,0 +1,156 @@
+{
+  "day": 53,
+  "status": "published",
+  "title": "Marching Squares: Contour Extraction",
+  "subtitle": "格子の4点から等値線をつなぐ",
+  "topic": "マーチングスクエア法",
+  "phase": 4,
+  "minutes": 18,
+  "level": "初級",
+  "algorithm": "マーチングスクエア法は、値が並んだ2D格子の各マスを調べ、しきい値をまたぐ辺どうしを線で結ぶ等値線抽出アルゴリズムです。4つの角がしきい値より上か下かを判定し、辺上の交点を補間して隣のマスへ進みます。全てのマスで繰り返すと、曲がった輪郭を短い線分の列として描けます。",
+  "applications": "気圧配置図の等圧線、地形や熱の分布、画像処理の輪郭線、ゲームの地面や液体の境界を描くときに使われます。",
+  "prerequisites": "Day 52の距離値から輪郭線を選ぶ考え方と、格子を扱ったDay 1〜3を見ておくと、値の判定と線の接続が分かりやすくなります。",
+  "connection": "Day 52では距離場の値から等間隔の輪郭を描きました。今回は距離場だけに限らず、各位置に高さ・温度・気圧などの値がある2D格子を使います。各マスの4点でしきい値をまたぐ辺を見つけ、交点をつなぐことで等値線を取り出します。",
+  "ruleSummary": "格子の各マスで4つの角をしきい値と比べ、しきい値をまたぐ辺上の交点をつないで等値線を作る。",
+  "ruleCode": "t=(level−a)/(b−a)。辺上の交点はA+t(B−A)。マスごとに交点を結び、全格子を調べる。",
+  "codeNote": "初期デモの格子幅は16px、最初のしきい値は20です。角の値[10,30,30,10]なら上辺と下辺が半分の位置で交差し、横線で結びます。",
+  "goalTitle": "格子点の値から等値線をつなぐ",
+  "algorithmVisual": {
+    "src": "./assets/day-53-marching-squares.svg",
+    "alt": "四隅の値が10、30、30、10のマスで、しきい値20をまたぐ上辺と下辺の中点を線で結ぶ図。",
+    "caption": "しきい値をまたぐ辺を見つけ、交点をつなぐ。Generative Art Lab制作、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "マス目の中で、水面の高さをたどる",
+    "story": "地面の高さがマス目の角ごとに書かれていると想像します。高さ20の水を張ったら、20より低い角は水の中、高い角は水の外です。水面が辺を横切る場所を見つけ、同じマスの交点を線で結びます。これを隣のマスへ進みながら繰り返すと、地面の形をなぞる線になります。",
+    "visual": "各マスの角にある値をしきい値と比べ、上と下が切り替わる辺だけを調べる。",
+    "diagram": "4つの角を比較 → 交差する辺を特定 → 辺の中で位置を補間 → 交点を線で結ぶ"
+  },
+  "numbers": {
+    "title": "4つの角から横線を1本作る",
+    "setup": "1マスを16×16pxとし、左上・右上・右下・左下の値を[10,30,30,10]、しきい値levelを20にします。",
+    "steps": [
+      {
+        "label": "1. 角をしきい値と比べる",
+        "calculation": "左上10は20より小さく、右上30は大きいので上辺をまたぎます。右下30は大きく、左下10は小さいので下辺もまたぎます。"
+      },
+      {
+        "label": "2. 上辺の交点を求める",
+        "calculation": "上辺は10から30へ変わります。t=(20−10)/(30−10)=10/20=0.5なので、交点は左から半分、8pxの位置です。"
+      },
+      {
+        "label": "3. 下辺の交点を求める",
+        "calculation": "下辺は右下30から左下10へ変わります。t=(20−30)/(10−30)=−10/−20=0.5なので、交点は右から半分の場所です。"
+      },
+      {
+        "label": "4. 交点をつなぐ",
+        "calculation": "上辺の中点(8,0)と下辺の中点(8,16)を結ぶと、マスの中央を通る縦線ができます。"
+      },
+      {
+        "label": "5. 隣のマスへ進む",
+        "calculation": "同じ比較を隣のマスでも行い、線分の端を共有します。格子全体を調べると、短い線分が連続した等値線になります。"
+      }
+    ],
+    "noteTitle": "交点は辺の中で補間する",
+    "note": "角の大小だけでなく、しきい値が辺のどこにあるかも計算します。t=0ならAの角、t=1ならBの角、t=0.5ならちょうど中央です。格子を細かくすると、線分が短くなって輪郭の曲がりを滑らかに表せます。"
+  },
+  "code": "const corners = [10, 30, 30, 10]; // 左上→右上→右下→左下\nconst level = 20;\nconst edges = [[0,1], [1,2], [2,3], [3,0]];\nconst crossings = edges.filter(([a,b]) =>\n  (corners[a] < level) !== (corners[b] < level)\n);\nconst tTop = (level - 10) / (30 - 10); // 0.5\nconst tBottom = (level - 30) / (10 - 30); // 0.5\n// 上辺と下辺の交点を結ぶ",
+  "codeHighlight": [
+    3,
+    4,
+    6,
+    7
+  ],
+  "demo": {
+    "title": "2つの山から等値線を描く",
+    "caption": "格子の細かさ、等値線の間隔、山どうしの距離、山の広がり、格子表示、配色を操作できます。初期値の格子幅は16px、最初のしきい値は20です。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;font:16px/1.5 system-ui,sans-serif;color:#24333b;background:#f7f6f1}main{max-width:920px;margin:auto}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;margin-bottom:12px}.control{display:block;padding:9px;border:1px solid #d2d7d3;border-radius:10px;background:#fff}.control span{display:flex;justify-content:space-between;gap:7px;font-weight:650}output{font-variant-numeric:tabular-nums}input,select{width:100%;min-height:35px;margin-top:6px;accent-color:#436e56}select{padding:6px;border:1px solid #aeb8b5;border-radius:6px;background:#fff}canvas{display:block;width:100%;height:auto;aspect-ratio:2/1;border:1px solid #aab3af;border-radius:10px;background:#fff}nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}button{min-height:44px;padding:8px 14px;border:1px solid #596970;border-radius:8px;background:#fff;color:#24333b;font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2673a3;outline-offset:2px}#readout{min-height:2.8em;padding:10px;border-radius:8px;background:#e9eeea;font-variant-numeric:tabular-nums}.hint{color:#4b585d;font-size:.92rem}@media(max-width:520px){body{padding:8px}.controls{grid-template-columns:1fr 1fr;gap:7px}.control{padding:8px}.control:last-child{grid-column:1/-1}button{flex:1}}\n</style></head><body><main><div class=\"controls\">\n<label class=\"control\" for=\"cell\"><span>格子の幅 <output id=\"cellOut\">16px</output></span><input id=\"cell\" type=\"range\" min=\"8\" max=\"32\" step=\"2\" value=\"16\"></label>\n<label class=\"control\" for=\"interval\"><span>等値線の間隔 <output id=\"intervalOut\">20</output></span><input id=\"interval\" type=\"range\" min=\"8\" max=\"30\" step=\"2\" value=\"20\"></label>\n<label class=\"control\" for=\"separation\"><span>山の距離 <output id=\"separationOut\">200px</output></span><input id=\"separation\" type=\"range\" min=\"80\" max=\"300\" step=\"10\" value=\"200\"></label>\n<label class=\"control\" for=\"spread\"><span>山の広がり <output id=\"spreadOut\">65px</output></span><input id=\"spread\" type=\"range\" min=\"30\" max=\"110\" step=\"5\" value=\"65\"></label>\n<label class=\"control\" for=\"grid\"><span>格子を表示</span><select id=\"grid\"><option value=\"off\">表示しない</option><option value=\"on\">表示する</option></select></label>\n<label class=\"control\" for=\"palette\"><span>配色</span><select id=\"palette\"><option value=\"terrain\">地形図</option><option value=\"ocean\">深い海</option><option value=\"sunset\">夕暮れ</option></select></label>\n</div><canvas id=\"canvas\" width=\"720\" height=\"360\" role=\"img\" aria-label=\"2つの山の高さ場からマーチングスクエア法で等値線を描くCanvasデモ\"></canvas>\n<nav aria-label=\"デモ操作\"><button id=\"reset\" type=\"button\">初期値に戻す</button><button id=\"save\" type=\"button\">PNG保存</button></nav><p id=\"readout\" aria-live=\"polite\"></p><p class=\"hint\">格子幅を小さくすると線が滑らかになり、処理するマスは増えます。</p>\n<script>\nconst e={cell:document.querySelector(\"#cell\"),interval:document.querySelector(\"#interval\"),separation:document.querySelector(\"#separation\"),spread:document.querySelector(\"#spread\"),grid:document.querySelector(\"#grid\"),palette:document.querySelector(\"#palette\"),canvas:document.querySelector(\"#canvas\"),readout:document.querySelector(\"#readout\")};\nconst colors={terrain:{bg:\"#f5f0df\",grid:\"#d8d4c5\",lines:[\"#44644c\",\"#708653\",\"#9d9c5f\",\"#b67b50\"]},ocean:{bg:\"#e6f1f2\",grid:\"#c5d9dd\",lines:[\"#176c83\",\"#3e8792\",\"#62a3a2\",\"#8bb8ad\"]},sunset:{bg:\"#fff0dd\",grid:\"#e3c9b6\",lines:[\"#a2424d\",\"#cc6356\",\"#e18a57\",\"#7d5276\"]}};\nfunction levelAt(x,y,sep,sigma){const c1=360-sep/2,c2=360+sep/2,dy=y-180,a=(x-c1)*(x-c1)+dy*dy,b=(x-c2)*(x-c2)+dy*dy;return 100*Math.exp(-a/(2*sigma*sigma))+100*Math.exp(-b/(2*sigma*sigma))}\nfunction interp(a,b,va,vb,level){const t=vb===va?.5:(level-va)/(vb-va);return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}}\nfunction pairsFor(mask,centerHigh){if(mask===1)return[[3,0]];if(mask===2)return[[0,1]];if(mask===3)return[[1,3]];if(mask===4)return[[1,2]];if(mask===5)return centerHigh?[[0,1],[2,3]]:[[0,3],[1,2]];if(mask===6)return[[0,2]];if(mask===7)return[[2,3]];if(mask===8)return[[2,3]];if(mask===9)return[[0,2]];if(mask===10)return centerHigh?[[0,3],[1,2]]:[[0,1],[2,3]];if(mask===11)return[[1,2]];if(mask===12)return[[1,3]];if(mask===13)return[[0,1]];if(mask===14)return[[3,0]];return[]}\nfunction draw(){const c=e.canvas,ctx=c.getContext(\"2d\"),w=c.width,h=c.height,step=Number(e.cell.value),gap=Number(e.interval.value),sep=Number(e.separation.value),sigma=Number(e.spread.value),p=colors[e.palette.value];ctx.fillStyle=p.bg;ctx.fillRect(0,0,w,h);const xs=[],ys=[];for(let x=0;x<w;x+=step)xs.push(x);if(xs[xs.length-1]!==w)xs.push(w);for(let y=0;y<h;y+=step)ys.push(y);if(ys[ys.length-1]!==h)ys.push(h);const values=ys.map(y=>xs.map(x=>levelAt(x,y,sep,sigma)));\nif(e.grid.value===\"on\"){ctx.beginPath();ctx.strokeStyle=p.grid;ctx.lineWidth=.6;for(const x of xs){ctx.moveTo(x,0);ctx.lineTo(x,h)}for(const y of ys){ctx.moveTo(0,y);ctx.lineTo(w,y)}ctx.stroke()}\nlet lineNo=0,segments=0;const levels=[];for(let level=20;level<100;level+=gap){levels.push(level);ctx.beginPath();ctx.strokeStyle=p.lines[lineNo%p.lines.length];ctx.lineWidth=2;for(let j=0;j<ys.length-1;j++)for(let i=0;i<xs.length-1;i++){const pts=[{x:xs[i],y:ys[j]},{x:xs[i+1],y:ys[j]},{x:xs[i+1],y:ys[j+1]},{x:xs[i],y:ys[j+1]}],v=[values[j][i],values[j][i+1],values[j+1][i+1],values[j+1][i]],mask=v.reduce((m,z,k)=>m|(z>=level?1<<k:0),0),edges=[[0,1],[1,2],[2,3],[3,0]],cross={};for(let k=0;k<4;k++){const[a,b]=edges[k];if((v[a]<level)!==(v[b]<level))cross[k]=interp(pts[a],pts[b],v[a],v[b],level)}const centerHigh=(v[0]+v[1]+v[2]+v[3])/4>=level;for(const[a,b]of pairsFor(mask,centerHigh)){const A=cross[a],B=cross[b];if(A&&B){ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);segments++}}}ctx.stroke();lineNo++}\ndocument.querySelector(\"#cellOut\").textContent=step+\"px\";document.querySelector(\"#intervalOut\").textContent=gap;document.querySelector(\"#separationOut\").textContent=sep+\"px\";document.querySelector(\"#spreadOut\").textContent=sigma+\"px\";e.readout.textContent=\"等値線の値: \"+levels.join(\", \")+\" ／ 描いた線分: \"+segments}\nfor(const x of [e.cell,e.interval,e.separation,e.spread,e.grid,e.palette])x.addEventListener(\"input\",draw);\ndocument.querySelector(\"#reset\").addEventListener(\"click\",()=>{e.cell.value=\"16\";e.interval.value=\"20\";e.separation.value=\"200\";e.spread.value=\"65\";e.grid.value=\"off\";e.palette.value=\"terrain\";draw()});\ndocument.querySelector(\"#save\").addEventListener(\"click\",()=>e.canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement(\"a\");a.href=URL.createObjectURL(blob);a.download=\"day53-marching-squares.png\";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}));draw();\n</script></main></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "1. 初期値で線のつながりを見る",
+      "action": "格子幅16px、間隔20、山の距離200px、広がり65pxで観察します。",
+      "observe": "値20、40、60、80の輪郭線が山ごとに閉じ、中央の谷で形が変わります。"
+    },
+    {
+      "title": "2. 格子だけを細かくする",
+      "action": "格子幅を16pxから8pxへ変えます。",
+      "observe": "曲線の折れが細かくなります。一本の線分は短くなり、調べるマスは増えます。"
+    },
+    {
+      "title": "3. 等値線の間隔を変える",
+      "action": "値の間隔を20から10へ下げます。",
+      "observe": "高さを測る段が増え、線の本数が多くなります。"
+    },
+    {
+      "title": "4. 山の距離を変える",
+      "action": "山の距離を200pxから100px、次に280pxへ動かします。",
+      "observe": "近いと二つの高まりの輪郭がつながり、離すと独立した輪になります。"
+    },
+    {
+      "title": "5. 山の広がりを試す",
+      "action": "広がりを30pxと110pxで比較し、格子表示をONにします。",
+      "observe": "値の変化が急な山は線が密になり、広い山は離れて見えます。格子と交点の関係を探します。"
+    },
+    {
+      "title": "6. 配色を変えて作品にする",
+      "action": "間隔を14、格子幅を10px、配色を夕暮れにします。",
+      "observe": "密度と線の色を組み合わせ、数値から生まれる輪郭の表情をPNGで保存します。",
+      "demoState": [
+        {
+          "selector": "#interval",
+          "value": "14"
+        },
+        {
+          "selector": "#cell",
+          "value": "10"
+        },
+        {
+          "selector": "#palette",
+          "value": "sunset"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Samuel Harper Muldoon",
+    "work": "Line Contour Drawing of a Man's Head (2023)",
+    "context": "Wikimedia Commonsのファイル情報は、Samuel Harper Muldoonが2023年に制作した男性の頭部の線描作品として記載し、作者本人が画像をCC BY-SA 4.0で公開しています。",
+    "relation": "この作品がマーチングスクエア法で作られたという意味ではありません。線をつないで頭部の輪郭を表す作例として見て、デモでは格子点の値から線分を接続して等値線を描く仕組みと比べます。",
+    "highlight": "一本の線が頭部の形をどう伝えるか観察します。デモでは格子を細かくしたとき、短い線分がどうつながって曲線に見えるかを比べます。",
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品説明、作者、CC BY-SA 4.0ライセンス",
+        "url": "https://commons.wikimedia.org/wiki/File:Line_Contour_Drawing.png"
+      }
+    ],
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/c/cc/Line_Contour_Drawing.png",
+      "alt": "Samuel Harper Muldoonによる男性の頭部の線描作品。Wikimedia Commonsの説明ではLine Contour Drawingと記載。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Line_Contour_Drawing.png",
+      "license": "CC BY-SA 4.0",
+      "credit": "Samuel Harper Muldoon, Line Contour Drawing of a Man's Head (2023), Wikimedia Commons, CC BY-SA 4.0."
+    },
+    "realWorldExample": {
+      "title": "天気図の等圧線",
+      "description": "天気図の等圧線は、同じ気圧の場所を結んだ線です。閉じた線のまとまりから高気圧や低気圧の位置が分かり、線の間隔は気圧の変化の強さを読み取る手がかりになります。",
+      "relation": "模式図には低気圧の周囲を囲む等圧線を描きました。実際の天気図は観測値から計算されますが、格子上の値をしきい値ごとに線へ変える点はデモのマーチングスクエア法と共通します。",
+      "visual": {
+        "src": "./assets/day-53-isobars-example.svg",
+        "alt": "低気圧を中心に、1000、1004、1008ヘクトパスカルの閉じた等圧線と風向矢印を描いた天気図の模式イラスト。",
+        "caption": "天気図の等圧線を示す概念図。実際の観測データや予報ではありません。Generative Art Lab制作、CC0 1.0。"
+      }
+    }
+  },
+  "extension": {
+    "title": "線分を整えて形を育てる",
+    "keywords": [
+      "マーチングスクエア",
+      "等値線",
+      "格子補間",
+      "曖昧セル"
+    ],
+    "next": "Day 53では格子ごとに線分を出しました。次は隣り合う線分を一本のパスとしてつなぐ方法や、曖昧なマス目の接続を中心値で選ぶ方法を試すと、滑らかな輪郭や複雑な形に発展できます。"
+  }
+}

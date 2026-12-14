@@ -437,6 +437,14 @@
       "description": "符号付き距離を一定間隔で区切り、形の内側に等距離の輪郭線を描く。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 53,
+      "title": "Marching Squares: Contour Extraction",
+      "topic": "マーチングスクエア法",
+      "description": "格子の各マスでしきい値をまたぐ辺を調べ、交点を補間して等値線を描く。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
