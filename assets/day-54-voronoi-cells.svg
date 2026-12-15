@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-labelledby="title desc">
+<title id="title">3つの点で面を分けるVoronoi図</title>
+<desc id="desc">Aは120,120、Bは480,120、Cは300,480。各点に近い領域を色分けし、等距離境界を描く。</desc>
+<rect width="600" height="600" rx="24" fill="#f4efe4"/>
+<path d="M0 0H300V255L0 405Z" fill="#d9e3c8"/><path d="M300 0H600V405L300 255Z" fill="#e9c9b7"/><path d="M0 405L300 255L600 405V600H0Z" fill="#c8dce0"/>
+<path d="M300 0V255M0 405L300 255L600 405" fill="none" stroke="#37464b" stroke-width="3"/>
+<g fill="#37464b"><circle cx="120" cy="120" r="9"/><circle cx="480" cy="120" r="9"/><circle cx="300" cy="480" r="9"/></g>
+<g font-family="system-ui,sans-serif" font-size="20" font-weight="700" fill="#243238"><text x="136" y="116">A</text><text x="496" y="116">B</text><text x="316" y="476">C</text></g>
+<g font-family="system-ui,sans-serif" font-size="16" fill="#243238"><text x="28" y="36">Aに最も近い</text><text x="432" y="36">Bに最も近い</text><text x="266" y="576">Cに最も近い</text></g>
+<g stroke="#596b70" stroke-width="1.5" stroke-dasharray="5 6" opacity=".8"><path d="M120 120L300 480M480 120L300 480M120 120L480 120"/></g>
+<g fill="#fff" stroke="#37464b" stroke-width="2"><circle cx="300" cy="120" r="6"/></g>
+<text x="309" y="146" font-family="system-ui,sans-serif" font-size="14" fill="#243238">A・Bまで同じ距離</text>
+</svg>

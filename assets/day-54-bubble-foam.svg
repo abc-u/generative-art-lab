@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 740" role="img" aria-labelledby="title desc">
+<title id="title">石けん泡がつくる細胞状の模様</title>
+<desc id="desc">石けん泡を接写した写真。泡が隣り合って区切られたセル状の境界が見える。</desc>
+<rect width="960" height="740" fill="#182427"/>
+<text x="32" y="44" fill="#f4efe4" font-family="system-ui,sans-serif" font-size="20" letter-spacing="3">SOAP FOAM · CELL-LIKE PATTERN</text>
+<a href="https://commons.wikimedia.org/wiki/File:Bubble_patterns.jpg" target="_blank" rel="noopener noreferrer">
+<image href="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Bubble_patterns.jpg/960px-Bubble_patterns.jpg" x="0" y="70" width="960" height="640" preserveAspectRatio="xMidYMid meet"/>
+</a>
+<text x="32" y="730" fill="#f4efe4" font-family="system-ui,sans-serif" font-size="14">泡の膜は等距離境界に似たセルを作る（ただし厳密なVoronoi図ではない）</text>
+</svg>

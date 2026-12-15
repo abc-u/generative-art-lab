@@ -1,0 +1,209 @@
+{
+  "day": 54,
+  "status": "published",
+  "title": "Voronoi Regions: Nearest-Seed Partitioning",
+  "subtitle": "いちばん近い点が、画面の担当領域を決める",
+  "topic": "ボロノイ分割",
+  "phase": 4,
+  "minutes": 18,
+  "level": "初級",
+  "algorithm": "ボロノイ分割は、複数の地点（種点）を置き、画面や地図上の各場所から全ての種点までの距離を計算して、一番近い種点を選ぶアルゴリズムです。選ばれた種点ごとに場所を同じ色で塗ると、担当する領域（セル）ができます。隣り合うセルの境界では、両側の種点までの距離が等しくなります。格子状に場所を調べれば、セル状の模様をCanvasに描けます。",
+  "applications": "最寄りの施設の担当範囲、地図のサービス圏、細胞状のジェネラティブ模様、ゲーム地形や建築のスクリーン設計に使われます。",
+  "prerequisites": "Day 53のマーチングスクエア法とDay 52の距離場を見ておくと、距離から境界を作る考え方の共通点と違いを比べられます。",
+  "connection": "Day 53は格子にある値がしきい値をまたぐ場所をつなぎ、等値線を取り出しました。今回は場所ごとに複数の種点までの距離を比べ、最短の種点の担当色を塗ります。最短の相手が入れ替わる境界は、2点から等距離の線です。",
+  "ruleSummary": "画面の各場所から全ての種点までの距離を比べ、最短の種点の色を塗る。境界では2点までの距離が同じ。",
+  "ruleCode": "担当ID = argminᵢ ((x−xᵢ)² + (y−yᵢ)²)",
+  "codeNote": "シード42・拠点3点のデモは、数値例のA=(2,2)、B=(8,2)、C=(5,8)を60倍した位置で始まります。数値例のP=(4,3)では距離の2乗が5、17、26なのでAが担当です。",
+  "goalTitle": "いちばん近い点が、画面のどこを担当する？",
+  "algorithmVisual": {
+    "src": "./assets/day-54-voronoi-cells.svg",
+    "alt": "3つの種点A・B・Cに最も近い場所を三色で塗り分けた図。境界線では隣り合う2点までの距離が等しい。",
+    "caption": "各場所を最近の種点へ割り当て、距離が等しい線で領域を分ける。Generative Art Lab制作、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "どのお店が近所を担当する？",
+    "story": "街に3つのお店があり、近いお店へ行くと想像してください。街のどの場所でも「一番近いお店」を選び、そのお店の色で塗ります。二つのお店まで同じ距離になる道が、担当が切り替わる境界です。",
+    "visual": "各ピクセルが全ての種点へ距離をたずね、いちばん近い点の色を受け取る。",
+    "diagram": "種点を置く → 場所ごとに距離を比べる → 最短の種点を選ぶ → 色の切り替わりが境界"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-54-voronoi-cells.svg",
+    "alt": "近くの種点の担当領域を色分けし、等距離となる境界を描いた模式図。",
+    "caption": "店舗の担当範囲にたとえると、境界の意味がつかみやすい。"
+  },
+  "numbers": {
+    "title": "3点のうち、どこがいちばん近い？",
+    "setup": "10×10の座標面にA=(2,2)、B=(8,2)、C=(5,8)を置きます。調べる場所をP=(4,3)とします。",
+    "steps": [
+      {
+        "label": "1. Aまでの距離の2乗",
+        "calculation": "(4−2)²+(3−2)²=2²+1²=5。"
+      },
+      {
+        "label": "2. Bまでの距離の2乗",
+        "calculation": "(4−8)²+(3−2)²=(−4)²+1²=17。"
+      },
+      {
+        "label": "3. Cまでの距離の2乗",
+        "calculation": "(4−5)²+(3−8)²=(−1)²+(−5)²=26。"
+      },
+      {
+        "label": "4. いちばん小さい値を選ぶ",
+        "calculation": "5、17、26の中で最小は5なので、Pの担当はAです。距離そのものに直すため平方根を出す必要はありません。"
+      },
+      {
+        "label": "5. 境界になる場所を調べる",
+        "calculation": "Q=(5,2)ならAまで9、Bまで9、Cまで36。AとBが同じ距離なので、この2点の担当境界はx=5の縦線です。"
+      }
+    ],
+    "noteTitle": "距離の2乗だけで順番を比べられる",
+    "note": "平方根は正の数の大小順を変えません。そこで距離の2乗 dx²+dy² を使うと、平方根を計算せず、どの種点が近いかを選べます。境界は2つの距離の2乗が同じになる場所です。"
+  },
+  "code": "const seeds = [\n  { x: 2, y: 2 }, // A\n  { x: 8, y: 2 }, // B\n  { x: 5, y: 8 }  // C\n];\n\nfunction nearest(point, seeds) {\n  let winner = 0;\n  let best = Infinity;\n  for (let i = 0; i < seeds.length; i++) {\n    const dx = point.x - seeds[i].x;\n    const dy = point.y - seeds[i].y;\n    const d2 = dx * dx + dy * dy;\n    if (d2 < best) {\n      best = d2;\n      winner = i;\n    }\n  }\n  return winner;\n}\n\nnearest({ x: 4, y: 3 }, seeds); // 0、つまりA",
+  "codeHighlight": [
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "demo": {
+    "title": "最近の点がつくるセル模様",
+    "caption": "初期値は3拠点・描画解像度6px・境界線2px・シード42。点の数、描画解像度、境界線、シード、配色、点の表示を別々に操作できます。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;background:#f5f3ec;color:#263238;font:16px/1.5 system-ui,sans-serif}main{max-width:700px;margin:auto}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px;margin-bottom:12px}.control{display:block;padding:9px 10px;border:1px solid #cbd2ce;border-radius:10px;background:#fff}.control span{display:flex;justify-content:space-between;gap:7px;font-weight:650}output{font-variant-numeric:tabular-nums}input,select{width:100%;min-height:36px;margin-top:6px;accent-color:#315d62}select{padding:6px;border:1px solid #aeb8b5;border-radius:6px;background:#fff}input[type=checkbox]{width:20px;height:20px;vertical-align:middle}canvas{display:block;width:min(100%,600px);height:auto;aspect-ratio:1;border:1px solid #aab3af;border-radius:10px;background:#fff;touch-action:manipulation}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}button{min-height:44px;padding:8px 14px;border:1px solid #596970;border-radius:8px;background:#fff;color:#24333b;font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2673a3;outline-offset:2px}#readout{min-height:2.8em;padding:10px;border-radius:8px;background:#e7ece7;font-variant-numeric:tabular-nums}.hint{color:#4b585d;font-size:.92rem;margin-bottom:0}@media(max-width:520px){body{padding:8px}.controls{grid-template-columns:1fr 1fr;gap:7px}.control{padding:8px}.buttons button{flex:1}}\n</style></head><body><main>\n<div class=\"controls\">\n<label class=\"control\" for=\"count\"><span>拠点の数 <output id=\"countOut\">3点</output></span><input id=\"count\" type=\"range\" min=\"3\" max=\"24\" step=\"1\" value=\"3\"></label>\n<label class=\"control\" for=\"resolution\"><span>描画解像度 <output id=\"resolutionOut\">6px</output></span><input id=\"resolution\" type=\"range\" min=\"3\" max=\"24\" step=\"1\" value=\"6\"></label>\n<label class=\"control\" for=\"edge\"><span>境界線の太さ <output id=\"edgeOut\">2px</output></span><input id=\"edge\" type=\"range\" min=\"1\" max=\"6\" step=\"1\" value=\"2\"></label>\n<label class=\"control\" for=\"seed\"><span>配置シード <output id=\"seedOut\">42</output></span><input id=\"seed\" type=\"number\" min=\"1\" max=\"999\" step=\"1\" value=\"42\"></label>\n<label class=\"control\" for=\"palette\"><span>配色</span><select id=\"palette\"><option value=\"paper\">紙と土</option><option value=\"ocean\">青い海</option><option value=\"night\">夜のネオン</option></select></label>\n<label class=\"control\" for=\"show\"><span>拠点を表示 <output id=\"showOut\">表示</output></span><input id=\"show\" type=\"checkbox\" checked></label>\n</div>\n<canvas id=\"map\" width=\"600\" height=\"600\" role=\"img\" aria-label=\"各場所を一番近い拠点に割り当てて色分けするVoronoi分割のCanvasデモ\"></canvas>\n<div class=\"buttons\" aria-label=\"デモ操作\"><button id=\"shuffle\" type=\"button\">配置を変える</button><button id=\"reset\" type=\"button\">初期値に戻す</button><button id=\"save\" type=\"button\">PNG保存</button></div>\n<p id=\"readout\" aria-live=\"polite\"></p><p class=\"hint\">シード42・拠点3点では、数値例のA=(2,2)、B=(8,2)、C=(5,8)を60倍した位置から始まります。境界は隣り合う色が切り替わる場所です。</p>\n<script>\nconst e={count:document.querySelector(\"#count\"),resolution:document.querySelector(\"#resolution\"),edge:document.querySelector(\"#edge\"),seed:document.querySelector(\"#seed\"),palette:document.querySelector(\"#palette\"),show:document.querySelector(\"#show\"),map:document.querySelector(\"#map\"),readout:document.querySelector(\"#readout\")};\nconst palette={paper:[\"#d6e3cb\",\"#e4c4b0\",\"#bfd8dc\",\"#e9dcaa\",\"#d6c3dc\"],ocean:[\"#4d94a4\",\"#78b7b2\",\"#c4d8c9\",\"#387286\",\"#a6c8d1\"],night:[\"#ff8b74\",\"#f3d36c\",\"#8ed4c7\",\"#bba5f4\",\"#f1a5c2\"]};\nfunction rng(seed){let s=seed>>>0;return()=>{s=(1664525*s+1013904223)>>>0;return s/4294967296}}\nfunction makeSeeds(count,seed){const anchors=[{x:120,y:120},{x:480,y:120},{x:300,y:480}];if(seed===42&&count<=3)return anchors.slice(0,count);const random=rng(seed);if(seed===42){const extras=Array.from({length:count-3},()=>({x:30+random()*540,y:30+random()*540}));return anchors.concat(extras)}return Array.from({length:count},()=>({x:30+random()*540,y:30+random()*540}))}\nfunction nearest(x,y,seeds){let winner=0,best=Infinity;for(let i=0;i<seeds.length;i++){const dx=x-seeds[i].x,dy=y-seeds[i].y,d2=dx*dx+dy*dy;if(d2<best){best=d2;winner=i}}return winner}\nfunction draw(){const c=e.map,ctx=c.getContext(\"2d\"),w=c.width,h=c.height,count=Number(e.count.value),step=Number(e.resolution.value),edge=Number(e.edge.value),seed=Math.max(1,Math.min(999,Number(e.seed.value)||1)),seeds=makeSeeds(count,seed),colors=palette[e.palette.value],cols=Math.ceil(w/step),rows=Math.ceil(h/step),ids=new Int16Array(cols*rows);for(let row=0;row<rows;row++)for(let col=0;col<cols;col++)ids[row*cols+col]=nearest(Math.min(w-1,col*step+step/2),Math.min(h-1,row*step+step/2),seeds);ctx.fillStyle=\"#f5f3ec\";ctx.fillRect(0,0,w,h);for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){const idx=row*cols+col,id=ids[idx],x=col*step,y=row*step,ww=Math.min(step,w-x),hh=Math.min(step,h-y);ctx.fillStyle=colors[id%colors.length];ctx.fillRect(x,y,ww,hh);ctx.strokeStyle=\"#253238\";ctx.lineWidth=edge;if(col+1<cols&&id!==ids[idx+1]){ctx.beginPath();ctx.moveTo(x+ww,y);ctx.lineTo(x+ww,y+hh);ctx.stroke()}if(row+1<rows&&id!==ids[idx+cols]){ctx.beginPath();ctx.moveTo(x,y+hh);ctx.lineTo(x+ww,y+hh);ctx.stroke()}}if(e.show.checked){seeds.forEach((p,i)=>{ctx.beginPath();ctx.fillStyle=\"#fff\";ctx.strokeStyle=\"#182427\";ctx.lineWidth=3;ctx.arc(p.x,p.y,9,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle=\"#182427\";ctx.font=\"bold 13px system-ui\";ctx.fillText(String.fromCharCode(65+i),p.x+11,p.y-10)})}document.querySelector(\"#countOut\").textContent=count+\"点\";document.querySelector(\"#resolutionOut\").textContent=step+\"px\";document.querySelector(\"#edgeOut\").textContent=edge+\"px\";document.querySelector(\"#seedOut\").textContent=String(seed);document.querySelector(\"#showOut\").textContent=e.show.checked?\"表示\":\"非表示\";e.readout.textContent=count+\"個の拠点までの距離を比べ、最短の拠点の色で領域を塗りました。描画間隔 \"+step+\"px・境界線 \"+edge+\"px・シード \"+seed+\"。\"}\nfor(const control of [e.count,e.resolution,e.edge,e.seed,e.palette,e.show])control.addEventListener(\"input\",draw);\ndocument.querySelector(\"#shuffle\").addEventListener(\"click\",()=>{const n=Number(e.seed.value)||42;e.seed.value=n>=999?1:n+1;draw()});\ndocument.querySelector(\"#reset\").addEventListener(\"click\",()=>{e.count.value=\"3\";e.resolution.value=\"6\";e.edge.value=\"2\";e.seed.value=\"42\";e.palette.value=\"paper\";e.show.checked=true;draw()});\ndocument.querySelector(\"#save\").addEventListener(\"click\",()=>e.map.toBlob(blob=>{if(!blob)return;const a=document.createElement(\"a\");a.href=URL.createObjectURL(blob);a.download=\"day54-voronoi.png\";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}));draw();\n</script></main></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "1. 初期配置の3つの担当範囲を見る",
+      "action": "拠点3点、描画解像度6px、境界線2px、シード42で眺めます。",
+      "observe": "三つの種点から近い場所がそれぞれ色分けされ、境界では色の担当が切り替わることを見ます。"
+    },
+    {
+      "title": "2. 拠点の数だけを増やす",
+      "action": "拠点数を3点から8点へ増やします。",
+      "observe": "種点が増えると、画面が小さな担当領域へ分かれていきます。境界線の本数も増えるか見ます。",
+      "demoState": [
+        {
+          "selector": "#count",
+          "value": "8"
+        }
+      ]
+    },
+    {
+      "title": "3. 描画解像度を粗くする",
+      "action": "描画解像度を6pxから18pxへ上げます。",
+      "observe": "一度に塗る四角が大きくなり、境界が階段状に見えます。拠点の距離判定そのものは同じです。",
+      "demoState": [
+        {
+          "selector": "#resolution",
+          "value": "18"
+        }
+      ]
+    },
+    {
+      "title": "4. 種点の配置を変える",
+      "action": "拠点を8点にして、シードを42から77へ変えます。",
+      "observe": "同じ点数でも配置が変わると、セルの大きさや形も変わります。",
+      "demoState": [
+        {
+          "selector": "#count",
+          "value": "8"
+        },
+        {
+          "selector": "#seed",
+          "value": "77"
+        }
+      ]
+    },
+    {
+      "title": "5. 境界線を太くする",
+      "action": "境界線を2pxから6pxへ動かします。",
+      "observe": "担当領域の形は変わらず、境界だけが強く見えるか比べます。",
+      "demoState": [
+        {
+          "selector": "#edge",
+          "value": "6"
+        }
+      ]
+    },
+    {
+      "title": "6. 複数の値を組み合わせて作品にする",
+      "action": "拠点12点、解像度4px、境界線2px、配色「青い海」にし、PNGで保存します。",
+      "observe": "セルの細かさ、輪郭、配色を選んで、同じ距離ルールから異なる作品を作ります。",
+      "demoState": [
+        {
+          "selector": "#count",
+          "value": "12"
+        },
+        {
+          "selector": "#resolution",
+          "value": "4"
+        },
+        {
+          "selector": "#edge",
+          "value": "2"
+        },
+        {
+          "selector": "#palette",
+          "value": "ocean"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "WilkinsonEyre Architects & Professor Peter Green",
+    "work": "Voronoi Screen, Fry Building (2017)",
+    "context": "University of BristolのPublic Art案内は、Fry Buildingに設置されたVoronoi ScreenをWilkinsonEyreとProfessor Peter Greenの作品として紹介しています。画像のCommonsページでは写真家PamathsとCC BY-SA 4.0を確認できます。",
+    "relation": "建築スクリーンのセルの境界が、種点からの距離で変わるVoronoi分割を立体的な表現へつないでいます。写真そのものと作品の作者情報・ライセンスを別々の出典で確かめます。",
+    "highlight": "セルの辺がどの点の周囲を囲み、点の置き方で領域がどう変わるかを観察します。デモで拠点数やシードを変えた模様とも比べます。",
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "Fry BuildingのVoronoi Sculpture写真、撮影者とCC BY-SA 4.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Voronoi-Fry.jpg"
+      },
+      {
+        "source": "University of Bristol Public Art",
+        "label": "Voronoi Screenの作品紹介と作者情報",
+        "url": "https://public-art.bristol.ac.uk/permanent-artworks/professor-green-wilkinson-eyre-voronoi-screen/"
+      },
+      {
+        "source": "Wikimedia Commons",
+        "label": "石けん泡写真、撮影者とCC BY-SA 4.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Bubble_patterns.jpg"
+      }
+    ],
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/6/6c/Voronoi-Fry.jpg",
+      "alt": "University of BristolのFry Buildingに設置された、Voronoi分割をもとにした細胞状スクリーン作品。写真撮影者はPamaths。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Voronoi-Fry.jpg",
+      "license": "CC BY-SA 4.0",
+      "credit": "Photo: Pamaths, “Voronoi Sculpture on The Fry Building” (2020), Wikimedia Commons, CC BY-SA 4.0. Artwork: WilkinsonEyre & Professor Peter Green, Voronoi Screen."
+    },
+    "realWorldExample": {
+      "title": "石けん泡の細胞状の境界",
+      "description": "泡が隣り合って膜を共有し、大小のセルのような模様を作ります。近くの泡の中心が周囲を分けるVoronoi図に似た見た目です。",
+      "relation": "泡の境界は表面張力や泡の大きさにも左右されるため、数学的なVoronoi図そのものではありません。近くの中心が領域を分ける見た目の類似を観察します。",
+      "visual": {
+        "src": "./assets/day-54-bubble-foam.svg",
+        "alt": "Basavaraj Mが撮影した石けん泡の接写。泡が膜を共有し、セル状の模様を作っている。",
+        "caption": "石けん泡の写真。厳密なVoronoi図ではなく、セル状境界の身近な類例。Photo: Basavaraj M, Wikimedia Commons, CC BY-SA 4.0（縮小表示）。"
+      }
+    }
+  },
+  "extensionVisual": {
+    "src": "./assets/day-54-voronoi-cells.svg",
+    "alt": "三つの種点から距離が等しい境界で、平面を複数のセルに分ける図。",
+    "caption": "等距離境界を線として取り出すと、前回の等値線や次の境界表現に接続できます。"
+  },
+  "extension": {
+    "title": "境界を線として取り出す",
+    "keywords": [
+      "Voronoi図",
+      "最近傍探索",
+      "距離の2乗",
+      "垂直二等分線"
+    ],
+    "next": "次は、Voronoiの境界をマーチングスクエア法で線として抽出したり、格子の粗さを調整してセルの輪郭を整えたりすると、領域分割から輪郭表現へ進めます。"
+  }
+}
