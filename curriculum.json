@@ -445,6 +445,14 @@
       "description": "格子の各マスでしきい値をまたぐ辺を調べ、交点を補間して等値線を描く。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 54,
+      "title": "Voronoi Regions: Nearest-Seed Partitioning",
+      "topic": "ボロノイ分割",
+      "description": "各場所に最も近い種点を選び、等距離の境界で面を分ける。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
