@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400" role="img" aria-labelledby="title desc">
+<title id="title">Voronoiの種点をセルの重心へ移動する</title>
+<desc id="desc">Voronoiセルのサンプル点を平均した重心へ、種点AとBが矢印の向きに移動する。</desc>
+<rect width="720" height="400" rx="24" fill="#f5f0e5"/>
+<text x="36" y="42" font-family="system-ui,sans-serif" font-size="17" font-weight="700" fill="#314249">1回目：近い点で担当を分ける</text>
+<path d="M360 62V340" stroke="#87928d" stroke-width="2" stroke-dasharray="7 8"/>
+<path d="M30 72H360V340H30Z" fill="#dce7d0"/><path d="M360 72H690V340H360Z" fill="#f0d8c8"/>
+<g fill="#566c51"><circle cx="72" cy="132" r="5"/><circle cx="112" cy="190" r="5"/><circle cx="190" cy="125" r="5"/><circle cx="245" cy="230" r="5"/><circle cx="150" cy="285" r="5"/></g>
+<g fill="#b66d51"><circle cx="455" cy="128" r="5"/><circle cx="530" cy="190" r="5"/><circle cx="620" cy="142" r="5"/><circle cx="570" cy="278" r="5"/><circle cx="425" cy="250" r="5"/></g>
+<g fill="#fff" stroke="#314249" stroke-width="4"><circle cx="112" cy="215" r="11"/><circle cx="610" cy="215" r="11"/></g>
+<g fill="#314249"><circle cx="155" cy="206" r="9"/><circle cx="520" cy="198" r="9"/></g>
+<path d="M125 211L141 208M596 212L533 200" stroke="#314249" stroke-width="3" marker-end="url(#arrow)"/>
+<g font-family="system-ui,sans-serif" font-size="15" fill="#314249"><text x="65" y="235">旧A</text><text x="138" y="190">平均点 A</text><text x="584" y="238">旧B</text><text x="488" y="180">平均点 B</text><text x="310" y="368">境界</text></g>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#314249"/></marker></defs>
+<text x="36" y="385" font-family="system-ui,sans-serif" font-size="14" fill="#55636a">各領域の点を平均し、その位置へ種点を移す。これを繰り返す。</text>
+</svg>

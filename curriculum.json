@@ -453,6 +453,14 @@
       "description": "各場所に最も近い種点を選び、等距離の境界で面を分ける。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 55,
+      "title": "Lloyd's Relaxation: Smoother Voronoi Cells",
+      "topic": "Lloydの緩和法",
+      "description": "Voronoi領域内の点の重心へ種点を繰り返し移し、セルのかたよりを整える。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }

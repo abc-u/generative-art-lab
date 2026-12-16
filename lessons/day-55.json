@@ -1,0 +1,290 @@
+{
+  "day": 55,
+  "status": "published",
+  "title": "Lloyd's Relaxation: Smoother Voronoi Cells",
+  "subtitle": "領域の平均へ点を移し、模様のかたよりを整える",
+  "topic": "Lloydの緩和法",
+  "phase": 4,
+  "minutes": 18,
+  "level": "初級",
+  "algorithm": "Lloydの緩和法は、まずVoronoi分割で場所を最近傍の種点へ割り当て、各領域の点の重心（平均位置）へ種点を移し、この手順を繰り返すアルゴリズムです。重心へ動かすたび、種点のかたよりが少しずつ減り、セルの大きさや形がそろいやすくなります。今回はCanvas上から一様に選んだサンプル点で重心を近似します。",
+  "applications": "均一な点配置、地形や模様の生成、建築のセル状デザイン、メッシュや画像の領域分割に使われます。",
+  "prerequisites": "Day 54のVoronoi分割を知っていると、最近傍で領域を決める手順を土台にして、種点の移動を追えます。",
+  "connection": "Day 54では種点を置いたまま、最も近い点ごとに領域を塗り分けました。今回はその領域の中のサンプル点を平均し、重心へ種点を移します。移動後にもう一度領域分けと平均を繰り返すと、ランダムな配置がより均一なセル模様へ近づきます。",
+  "ruleSummary": "最近傍でVoronoi領域を作る → 各領域の点の平均位置を求める → 種点を平均位置へ移す → 繰り返す。",
+  "ruleCode": "新しい種点 = そのセルに入ったサンプル点の x・y の平均",
+  "codeNote": "デモ初期値はシード42、拠点12点、移動0回、計算用サンプル4,000点、描画解像度8pxです。数値例ではAの4点の平均を計算し、Aを(0,1)から(1,1)へ動かします。",
+  "goalTitle": "領域の平均へ点を移すと、模様はどう変わる？",
+  "algorithmVisual": {
+    "src": "./assets/day-55-lloyd-step.svg",
+    "alt": "Voronoi領域内のサンプル点の重心へ、旧位置の種点AとBを矢印方向に移動する図。",
+    "caption": "最寄りの領域を作り、その中の点の平均位置へ種点を移す。Generative Art Lab制作、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "人だかりの真ん中へ目印を置く",
+    "story": "広場に何人かの人が散らばり、目印ごとに「いちばん近い目印の担当」と分けます。担当になった人たちの真ん中へ目印を動かすと、次に分けたときの領域が少し整います。領域分けと移動を何度も繰り返すのがLloydの緩和法です。",
+    "visual": "各セルの点を集めて平均位置を計算し、種点をその平均へ移す。",
+    "diagram": "最近傍で担当分け → セル内の点を平均 → 種点を平均位置へ → もう一度担当分け"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-55-lloyd-step.svg",
+    "alt": "セル内のサンプル点から重心を求め、旧種点を重心へ移す手順の図。",
+    "caption": "平均位置が、次のVoronoi分割の新しい種点になる。"
+  },
+  "numbers": {
+    "title": "AとBの場所を1回動かす",
+    "setup": "座標平面にA=(0,1)、B=(10,1)を置きます。Aのセルにあるサンプルを(0,0)、(2,0)、(0,2)、(2,2)、Bのセルにあるサンプルを(8,0)、(10,0)、(8,2)、(10,2)とします。",
+    "steps": [
+      {
+        "label": "1. Aの点のxを合計する",
+        "calculation": "0+2+0+2=4。4点の平均は4÷4=1です。"
+      },
+      {
+        "label": "2. Aの点のyを合計する",
+        "calculation": "0+0+2+2=4。yの平均も4÷4=1です。"
+      },
+      {
+        "label": "3. Aを平均位置へ動かす",
+        "calculation": "Aは(0,1)から、重心(1,1)へ移動します。"
+      },
+      {
+        "label": "4. Bの重心も求める",
+        "calculation": "x平均は(8+10+8+10)÷4=9、y平均は(0+0+2+2)÷4=1。Bは(10,1)から(9,1)へ移動します。"
+      },
+      {
+        "label": "5. 同じ手順を繰り返す",
+        "calculation": "移動後のAとBでサンプルを再び最近傍に分け、それぞれの平均を計算します。平均が変わらなくなれば、この配置では移動が落ち着いています。"
+      }
+    ],
+    "noteTitle": "サンプル点の平均で重心を近似",
+    "note": "本当の連続したセル全体の重心を積分する代わりに、画面から選んだサンプル点を平均しています。サンプルが多いほど近似は安定しやすくなりますが、少ないと点の並びによるゆらぎが残ります。"
+  },
+  "code": "const samplesA = [\n  { x: 0, y: 0 }, { x: 2, y: 0 },\n  { x: 0, y: 2 }, { x: 2, y: 2 }\n];\n\nlet siteA = { x: 0, y: 1 };\nlet sumX = 0, sumY = 0;\n\nfor (const p of samplesA) {\n  sumX += p.x;\n  sumY += p.y;\n}\nsiteA = { x: sumX / 4, y: sumY / 4 };\n// siteA は (1, 1) へ移動する",
+  "codeHighlight": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+  ],
+  "demo": {
+    "title": "重心移動でセルのかたよりを整える",
+    "caption": "初期値はシード42、拠点12点、重心移動0回、計算用サンプル4,000点、描画解像度8pxです。拠点数・反復回数・サンプル数・解像度・シード・配色を個別に操作できます。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;background:#f5f3ec;color:#263238;font:16px/1.5 system-ui,sans-serif}main{max-width:920px;margin:auto}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:9px;margin-bottom:12px}.control{display:block;padding:9px 10px;border:1px solid #cbd2ce;border-radius:10px;background:#fff}.control span{display:flex;justify-content:space-between;gap:7px;font-weight:650}output{font-variant-numeric:tabular-nums}input,select{width:100%;min-height:36px;margin-top:6px;accent-color:#315d62}select{padding:6px;border:1px solid #aeb8b5;border-radius:6px;background:#fff}input[type=checkbox]{width:20px;height:20px;vertical-align:middle}canvas{display:block;width:100%;height:auto;aspect-ratio:3/2;border:1px solid #aab3af;border-radius:10px;background:#fff}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}button{min-height:44px;padding:8px 14px;border:1px solid #596970;border-radius:8px;background:#fff;color:#24333b;font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2673a3;outline-offset:2px}#readout{min-height:2.8em;padding:10px;border-radius:8px;background:#e7ece7;font-variant-numeric:tabular-nums}.hint{color:#4b585d;font-size:.92rem;margin-bottom:0}@media(max-width:520px){body{padding:8px}.controls{grid-template-columns:1fr 1fr;gap:7px}.control{padding:8px}.buttons button{flex:1}}\n</style></head><body><main>\n<div class=\"controls\">\n<label class=\"control\" for=\"cells\"><span>拠点の数 <output id=\"cellsOut\">12点</output></span><input id=\"cells\" type=\"range\" min=\"4\" max=\"32\" step=\"1\" value=\"12\"></label>\n<label class=\"control\" for=\"rounds\"><span>重心移動の回数 <output id=\"roundsOut\">0回</output></span><input id=\"rounds\" type=\"range\" min=\"0\" max=\"20\" step=\"1\" value=\"0\"></label>\n<label class=\"control\" for=\"sampleCount\"><span>計算用サンプル <output id=\"sampleCountOut\">4,000点</output></span><input id=\"sampleCount\" type=\"range\" min=\"1000\" max=\"10000\" step=\"1000\" value=\"4000\"></label>\n<label class=\"control\" for=\"resolution\"><span>描画解像度 <output id=\"resolutionOut\">8px</output></span><input id=\"resolution\" type=\"range\" min=\"4\" max=\"20\" step=\"2\" value=\"8\"></label>\n<label class=\"control\" for=\"seed\"><span>配置シード <output id=\"seedOut\">42</output></span><input id=\"seed\" type=\"number\" min=\"1\" max=\"999\" step=\"1\" value=\"42\"></label>\n<label class=\"control\" for=\"palette\"><span>配色</span><select id=\"palette\"><option value=\"meadow\">草原</option><option value=\"ocean\">青い海</option><option value=\"dusk\">夕暮れ</option></select></label>\n<label class=\"control\" for=\"showSites\"><span>拠点を表示 <output id=\"sitesOut\">表示</output></span><input id=\"showSites\" type=\"checkbox\" checked></label>\n<label class=\"control\" for=\"showSamples\"><span>計算用の点を表示 <output id=\"samplesOut\">非表示</output></span><input id=\"showSamples\" type=\"checkbox\"></label>\n</div>\n<canvas id=\"map\" width=\"720\" height=\"480\" role=\"img\" aria-label=\"Voronoi領域のサンプル点の重心へ拠点を移動するLloyd緩和のCanvasデモ\"></canvas>\n<div class=\"buttons\" aria-label=\"デモ操作\"><button id=\"shuffle\" type=\"button\">別の配置を生成</button><button id=\"reset\" type=\"button\">初期値に戻す</button><button id=\"save\" type=\"button\">PNG保存</button></div>\n<p id=\"readout\" aria-live=\"polite\"></p><p class=\"hint\">回数0は移動前。シード42・拠点12点・サンプル4,000点から始まります。描画解像度は表示の細かさだけを変え、重心の計算には使いません。</p>\n<script>\nconst e={cells:document.querySelector(\"#cells\"),rounds:document.querySelector(\"#rounds\"),sampleCount:document.querySelector(\"#sampleCount\"),resolution:document.querySelector(\"#resolution\"),seed:document.querySelector(\"#seed\"),palette:document.querySelector(\"#palette\"),showSites:document.querySelector(\"#showSites\"),showSamples:document.querySelector(\"#showSamples\"),map:document.querySelector(\"#map\"),readout:document.querySelector(\"#readout\")};\nconst palettes={meadow:[\"#d8e5c9\",\"#eed8b6\",\"#bcd7d2\",\"#e6bdad\",\"#c9c4df\"],ocean:[\"#4e96a4\",\"#78b5b0\",\"#c6d9d1\",\"#397386\",\"#a4c9d2\"],dusk:[\"#e78c68\",\"#e9c76e\",\"#a688bd\",\"#92b9b0\",\"#cf6a72\"]};\nfunction rng(seed){let s=seed>>>0;return()=>{s=(1664525*s+1013904223)>>>0;return s/4294967296}}\nfunction nearest(x,y,sites){let best=Infinity,winner=0;for(let i=0;i<sites.length;i++){const dx=x-sites[i].x,dy=y-sites[i].y,d2=dx*dx+dy*dy;if(d2<best){best=d2;winner=i}}return winner}\nfunction makeLayout(count,sampleCount,seed,rounds){const randomSites=rng(seed),randomSamples=rng(seed^0x5f3759df),sites=Array.from({length:count},()=>({x:20+randomSites()*680,y:20+randomSites()*440})),samples=Array.from({length:sampleCount},()=>({x:randomSamples()*720,y:randomSamples()*480}));for(let round=0;round<rounds;round++){const sx=new Float64Array(count),sy=new Float64Array(count),amount=new Uint32Array(count);for(const p of samples){const i=nearest(p.x,p.y,sites);sx[i]+=p.x;sy[i]+=p.y;amount[i]++}for(let i=0;i<count;i++)if(amount[i])sites[i]={x:sx[i]/amount[i],y:sy[i]/amount[i]}}return{sites,samples}}\nfunction draw(){const c=e.map,ctx=c.getContext(\"2d\"),w=c.width,h=c.height,count=Number(e.cells.value),rounds=Number(e.rounds.value),sampleCount=Number(e.sampleCount.value),step=Number(e.resolution.value),seed=Math.max(1,Math.min(999,Number(e.seed.value)||1)),{sites,samples}=makeLayout(count,sampleCount,seed,rounds),colors=palettes[e.palette.value],cols=Math.ceil(w/step),rows=Math.ceil(h/step),ids=new Int16Array(cols*rows);for(let row=0;row<rows;row++)for(let col=0;col<cols;col++)ids[row*cols+col]=nearest(Math.min(w-1,col*step+step/2),Math.min(h-1,row*step+step/2),sites);ctx.fillStyle=\"#f5f3ec\";ctx.fillRect(0,0,w,h);for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){const index=row*cols+col,id=ids[index],x=col*step,y=row*step,ww=Math.min(step,w-x),hh=Math.min(step,h-y);ctx.fillStyle=colors[id%colors.length];ctx.fillRect(x,y,ww,hh);ctx.strokeStyle=\"#263238\";ctx.lineWidth=1.8;if(col+1<cols&&id!==ids[index+1]){ctx.beginPath();ctx.moveTo(x+ww,y);ctx.lineTo(x+ww,y+hh);ctx.stroke()}if(row+1<rows&&id!==ids[index+cols]){ctx.beginPath();ctx.moveTo(x,y+hh);ctx.lineTo(x+ww,y+hh);ctx.stroke()}}if(e.showSamples.checked){ctx.fillStyle=\"rgba(35,45,48,.28)\";for(const p of samples){ctx.beginPath();ctx.arc(p.x,p.y,1.15,0,Math.PI*2);ctx.fill()}}if(e.showSites.checked)sites.forEach((p,i)=>{ctx.beginPath();ctx.fillStyle=\"#fff\";ctx.strokeStyle=\"#17272b\";ctx.lineWidth=3;ctx.arc(p.x,p.y,6.5,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle=\"#17272b\";ctx.font=\"bold 11px system-ui\";ctx.fillText(String(i+1),p.x+8,p.y-8)});document.querySelector(\"#cellsOut\").textContent=count+\"点\";document.querySelector(\"#roundsOut\").textContent=rounds+\"回\";document.querySelector(\"#sampleCountOut\").textContent=sampleCount.toLocaleString(\"ja-JP\")+\"点\";document.querySelector(\"#resolutionOut\").textContent=step+\"px\";document.querySelector(\"#seedOut\").textContent=String(seed);document.querySelector(\"#sitesOut\").textContent=e.showSites.checked?\"表示\":\"非表示\";document.querySelector(\"#samplesOut\").textContent=e.showSamples.checked?\"表示\":\"非表示\";e.readout.textContent=count+\"個の拠点を、\"+sampleCount.toLocaleString(\"ja-JP\")+\"点の最近傍サンプルの平均へ\"+rounds+\"回移動しました。\"}\nfor(const control of [e.cells,e.rounds,e.sampleCount,e.resolution,e.seed,e.palette,e.showSites,e.showSamples])control.addEventListener(\"input\",draw);\ndocument.querySelector(\"#shuffle\").addEventListener(\"click\",()=>{const seed=Number(e.seed.value)||42;e.seed.value=seed>=999?1:seed+1;draw()});\ndocument.querySelector(\"#reset\").addEventListener(\"click\",()=>{e.cells.value=\"12\";e.rounds.value=\"0\";e.sampleCount.value=\"4000\";e.resolution.value=\"8\";e.seed.value=\"42\";e.palette.value=\"meadow\";e.showSites.checked=true;e.showSamples.checked=false;draw()});\ndocument.querySelector(\"#save\").addEventListener(\"click\",()=>e.map.toBlob(blob=>{if(!blob)return;const a=document.createElement(\"a\");a.href=URL.createObjectURL(blob);a.download=\"day55-lloyd-relaxation.png\";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}));draw();\n</script></main></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "1. 移動前のセルを見る",
+      "action": "初期値のシード42、拠点12点、移動0回を観察します。",
+      "observe": "ランダムな拠点のため、広いセルと狭いセルが混ざります。"
+    },
+    {
+      "title": "2. 重心移動を1回だけ行う",
+      "action": "重心移動の回数を0回から1回にします。",
+      "observe": "各種点が、自分の領域にあるサンプルの平均位置へ一度移動します。",
+      "demoState": [
+        {
+          "selector": "#cells",
+          "value": "12"
+        },
+        {
+          "selector": "#rounds",
+          "value": "1"
+        },
+        {
+          "selector": "#sampleCount",
+          "value": "4000"
+        },
+        {
+          "selector": "#resolution",
+          "value": "8"
+        },
+        {
+          "selector": "#seed",
+          "value": "42"
+        },
+        {
+          "selector": "#palette",
+          "value": "meadow"
+        }
+      ]
+    },
+    {
+      "title": "3. 反復回数を大きくする",
+      "action": "移動回数を1回から20回に増やします。",
+      "observe": "拠点が均等に広がり、セルの大きさがそろいやすくなります。すべて同じ形や面積になるとは限りません。",
+      "demoState": [
+        {
+          "selector": "#cells",
+          "value": "12"
+        },
+        {
+          "selector": "#rounds",
+          "value": "20"
+        },
+        {
+          "selector": "#sampleCount",
+          "value": "4000"
+        },
+        {
+          "selector": "#resolution",
+          "value": "8"
+        },
+        {
+          "selector": "#seed",
+          "value": "42"
+        },
+        {
+          "selector": "#palette",
+          "value": "meadow"
+        }
+      ]
+    },
+    {
+      "title": "4. サンプル数を少なくする",
+      "action": "移動回数8回のまま、サンプル数を4,000点から1,000点へ減らします。",
+      "observe": "重心の見積もりが点の偶然の並びに左右され、セルの移動が少し不規則になります。",
+      "demoState": [
+        {
+          "selector": "#cells",
+          "value": "12"
+        },
+        {
+          "selector": "#rounds",
+          "value": "8"
+        },
+        {
+          "selector": "#sampleCount",
+          "value": "1000"
+        },
+        {
+          "selector": "#resolution",
+          "value": "8"
+        },
+        {
+          "selector": "#seed",
+          "value": "42"
+        },
+        {
+          "selector": "#palette",
+          "value": "meadow"
+        }
+      ]
+    },
+    {
+      "title": "5. 種点とサンプルを別配置にする",
+      "action": "移動回数8回、サンプル4,000点のまま、シードを42から77へ変えます。",
+      "observe": "同じ計算手順でも、最初の点とサンプルが変わるため別の模様に落ち着きます。",
+      "demoState": [
+        {
+          "selector": "#cells",
+          "value": "12"
+        },
+        {
+          "selector": "#rounds",
+          "value": "8"
+        },
+        {
+          "selector": "#sampleCount",
+          "value": "4000"
+        },
+        {
+          "selector": "#resolution",
+          "value": "8"
+        },
+        {
+          "selector": "#seed",
+          "value": "77"
+        },
+        {
+          "selector": "#palette",
+          "value": "meadow"
+        }
+      ]
+    },
+    {
+      "title": "6. 自分のセル模様を作る",
+      "action": "拠点18点、移動12回、サンプル8,000点、解像度6px、配色「青い海」を組み合わせます。",
+      "observe": "セルの密度と輪郭の細かさを決め、シードを変えて違う配置も比べたらPNGで保存します。",
+      "demoState": [
+        {
+          "selector": "#cells",
+          "value": "18"
+        },
+        {
+          "selector": "#rounds",
+          "value": "12"
+        },
+        {
+          "selector": "#sampleCount",
+          "value": "8000"
+        },
+        {
+          "selector": "#resolution",
+          "value": "6"
+        },
+        {
+          "selector": "#seed",
+          "value": "42"
+        },
+        {
+          "selector": "#palette",
+          "value": "ocean"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Emmanuel Touraine",
+    "work": "GENERATIC Home Collection, 3D-printed furniture (2018)",
+    "context": "Emmanuel Touraine自身がWikimedia Commonsに公開した作品で、説明には3Dプリント、生成的・パラメトリックな設計、Art Nouveauへのオマージュが記されています。作品画像は作者本人のCC BY-SA 4.0です。",
+    "relation": "有機的なセル状の反復が家具の表面にリズムを作っています。この作品がLloyd法で作られたとは資料にないため、セル模様の密度や形の変化を観察する比較例として紹介します。",
+    "highlight": "穴や面の大きさがどのように並ぶかを観察し、デモで重心移動の回数を増やしたときのセルの広さと比べます。",
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "Emmanuel Touraine作品の作者情報とCC BY-SA 4.0",
+        "url": "https://commons.wikimedia.org/wiki/File:GENERATIC-collection-by-Emmanuel_Touraine-for-VENTURY-012.jpg"
+      },
+      {
+        "source": "Wikimedia Commons",
+        "label": "台湾の蜂の巣の写真、撮影者とCC0 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Perfect_honeycomb_-_Taiwan.jpg"
+      }
+    ],
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/3/3a/GENERATIC-collection-by-Emmanuel_Touraine-for-VENTURY-012.jpg",
+      "alt": "Emmanuel TouraineのGENERATICコレクション。生成的・パラメトリックなデザインで作られた、細胞状の模様を持つ3Dプリント家具作品。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:GENERATIC-collection-by-Emmanuel_Touraine-for-VENTURY-012.jpg",
+      "license": "CC BY-SA 4.0",
+      "credit": "Emmanuel Touraine, GENERATIC Home Collection (2018), Wikimedia Commons, CC BY-SA 4.0."
+    },
+    "realWorldExample": {
+      "title": "蜂の巣のセルが並ぶ模様",
+      "description": "蜂の巣には、六角形に近い大きさのセルが繰り返し並びます。たくさんの領域が似た広さになると、細胞状の模様が均一に見えることを確かめる例です。",
+      "relation": "蜂がLloyd法を行っているという意味ではありません。蜂の巣のセルは蜜ろうの形成など別の過程でできます。重心移動後のVoronoi模様と「セルの大きさがそろう見た目」を比べます。",
+      "visual": {
+        "src": "./assets/day-55-honeycomb.svg",
+        "alt": "台湾で撮影された蜂の巣の接写。六角形に近いセルがほぼ同じ大きさで並んでいる。",
+        "caption": "蜂の巣の実物写真。模様の見た目を比べる例で、生成方法はLloyd法とは異なります。Photo: Jidanni, Wikimedia Commons, CC0 1.0."
+      }
+    }
+  },
+  "extensionVisual": {
+    "src": "./assets/day-55-lloyd-iterations.svg",
+    "alt": "反復前はばらつきのあるセルが、重心移動の回数とともに似た広さへ整う概念図。",
+    "caption": "反復を増やすとセルの広さがそろいやすくなる。配置や境界条件によって結果は変わる。"
+  },
+  "extension": {
+    "title": "より均一な点配置へ",
+    "keywords": [
+      "Lloydの緩和法",
+      "Centroidal Voronoi Tessellation",
+      "重心",
+      "均一サンプリング"
+    ],
+    "next": "次は、重心移動でできたセル模様を色や形へつなげたり、領域の重みを変えて均一さを意図的に崩したりすると、配置の制御を表現へ発展できます。"
+  }
+}
