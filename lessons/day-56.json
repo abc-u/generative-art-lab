@@ -23,7 +23,8 @@
   "intuition": {
     "title": "席の間隔を空けて椅子を置く",
     "story": "空いた広場に椅子をランダムな向きで置きます。ただし、すでに置いた椅子から一定距離より近い場所には置けません。候補を何度か試し、それでも置けない椅子の周りは埋まったと考えます。その点の周りでK回続けて置き場所が見つからなければ、その探索元を外して別の点を選んでも、規則格子のような整然さにはなりません。",
-    "visual": "最小間隔のルールは保ち、置く方向や距離の小さな差は残す。"
+    "visual": "最小間隔のルールは保ち、置く方向や距離の小さな差は残す。",
+    "diagram": "活動点を選ぶ → r〜2rに候補を置く → 近すぎない候補だけ採用 → K回失敗した活動点を外す。"
   },
   "intuitionVisual": {
     "src": "./assets/day-56-poisson-compare.svg",
@@ -180,7 +181,7 @@
   "artist": {
     "name": "Georges Seurat",
     "work": "Parade de cirque (The Circus Parade), detail (1887–1888)",
-    "context": "作品はMetropolitan Museum of Artの所蔵品で、Commonsの作品ページは撮影・所蔵元情報とPublic Domain Mark 1.0を明示しています。",
+    "context": "Georges Seuratの《サーカスの客寄せ》はMetropolitan Museum of Art所蔵です。Wikimedia Commonsの作品詳細ページで作者・作品情報とPublic Domain Mark 1.0を確認できます。",
     "relation": "細かな点が画面全体を組み立てる点描の見方を、デモの点の大きさや密度と比較します。作品の点は画家が構成したもので、Poisson-disk samplingで作られたという意味ではありません。",
     "highlight": "点の間隔がどこでも同じではないこと、色の点が集まって陰影を作ることを見ます。Poisson配置では間隔に下限を設けつつ不規則さを残す違いを比べます。",
     "references": [
@@ -188,29 +189,24 @@
         "source": "Wikimedia Commons",
         "label": "作品の詳細・作者・所蔵元・Public Domain Mark 1.0",
         "url": "https://commons.wikimedia.org/wiki/File:Seurat-La_Parade_detail.jpg"
-      },
-      {
-        "source": "The Metropolitan Museum of Art",
-        "label": "作品所蔵情報（作品番号437654）",
-        "url": "https://www.metmuseum.org/art/collection/search/437654"
       }
     ],
     "image": {
       "url": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Seurat-La_Parade_detail.jpg",
       "alt": "ジョルジュ・スーラ《サーカスの客寄せ》の一部。舞台の人物を色の小さな点や短い筆触で描いた点描技法が見える。",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Seurat-La_Parade_detail.jpg",
-      "license": "Public Domain Mark 1.0",
+      "license": "Public Domain",
       "credit": "Georges Seurat, Parade de cirque (The Circus Parade), detail, 1887–1888; image source: The Metropolitan Museum of Art via Wikimedia Commons, Public Domain Mark 1.0."
-    }
-  },
-  "realWorldExample": {
-    "title": "ひまわりの種がつくる並び",
-    "description": "ひまわりの花盤では種が中心から広がりながら螺旋状に並び、近くの種が重ならないように見えます。",
-    "relation": "種の並びは成長中の植物の発生過程でできる螺旋配置で、Poisson-disk samplingそのものではありません。「近づきすぎないが、規則格子とも違う」という見た目を比べるための例です。",
-    "visual": {
-      "src": "./assets/day-56-sunflower.svg",
-      "alt": "ひまわりの中心部を近くから撮影した写真。小さな種が放射状・螺旋状に密集して並んでいる。",
-      "caption": "身近な自然の例として、ひまわりの花盤の種の並びを観察します。植物の螺旋形成はPoisson-disk samplingとは異なる仕組みです。Photo: Morgan Sessions, Wikimedia Commons, CC0 1.0."
+    },
+    "realWorldExample": {
+      "title": "ひまわりの種がつくる並び",
+      "description": "ひまわりの花盤では種が中心から広がりながら螺旋状に並び、近くの種が重ならないように見えます。",
+      "relation": "種の並びは成長中の植物の発生過程でできる螺旋配置で、Poisson-disk samplingそのものではありません。「近づきすぎないが、規則格子とも違う」という見た目を比べるための例です。",
+      "visual": {
+        "src": "./assets/day-56-sunflower.svg",
+        "alt": "ひまわりの中心部を近くから撮影した写真。小さな種が放射状・螺旋状に密集して並んでいる。",
+        "caption": "身近な自然の例として、ひまわりの花盤の種の並びを観察します。植物の螺旋形成はPoisson-disk samplingとは異なる仕組みです。Photo: Morgan Sessions, Wikimedia Commons, CC0 1.0."
+      }
     }
   },
   "extensionVisual": {
