@@ -59,7 +59,7 @@
     "noteTitle": "最小間隔の肝",
     "note": "距離の2乗が r² より小さい候補は必ず近すぎます。候補は選んだ活動点からr〜2rの輪の中に作り、そのあと他の点とも近すぎないか調べます。画面上の格子は近傍だけを探すための計算の工夫で、点を格子に固定するものではありません。"
   },
-  "code": "const existing = [{ x: 2, y: 3 }, { x: 5, y: 7 }]; // A, B\\nconst candidate = { x: 10, y: 13 }; // C₂\\nconst minGap = 6;\\n\\nfunction farEnough(candidate, points, minGap) {\\n  return points.every(point => {\\n    const dx = candidate.x - point.x;\\n    const dy = candidate.y - point.y;\\n    return dx * dx + dy * dy >= minGap * minGap;\\n  });\\n}\\n\\nfarEnough(candidate, existing, minGap); // true、C₂を採用",
+  "code": "const existing = [{ x: 2, y: 3 }, { x: 5, y: 7 }]; // A, B\nconst candidate = { x: 10, y: 13 }; // C₂\nconst minGap = 6;\n\nfunction farEnough(candidate, points, minGap) {\n  return points.every(point => {\n    const dx = candidate.x - point.x;\n    const dy = candidate.y - point.y;\n    return dx * dx + dy * dy >= minGap * minGap;\n  });\n}\n\nfarEnough(candidate, existing, minGap); // true、C₂を採用",
   "codeHighlight": [
     5,
     6,
