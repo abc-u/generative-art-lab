@@ -1,0 +1,232 @@
+{
+  "day": 56,
+  "status": "published",
+  "title": "Poisson-Disk Sampling: Evenly Spaced Random Points",
+  "subtitle": "近づきすぎない乱数で、自然な点の間隔をつくる",
+  "topic": "ポアソンディスク・サンプリング",
+  "phase": 4,
+  "minutes": 18,
+  "level": "初級",
+  "algorithm": "BridsonのPoisson-disk samplingは、点どうしの最小距離 r を決め、すでにある点のまわり r〜2r に候補を何度か置く方法です。候補が既存の全ての点から r 以上離れていれば採用し、近すぎれば捨てます。どの候補も置けなかった点は探索リストから外し、リストが空になるまで続けます。",
+  "applications": "点描の下地、草花や粒子の配置、地形・素材のテクスチャ、サンプリング、重なりを避けるレイアウトに使えます。",
+  "prerequisites": "Day 54のVoronoi分割とDay 55のLloyd緩和法。最近傍や均一なセル配置の考え方を、今回は点間の最小距離で直接作ります。",
+  "connection": "Day 54では最近傍の種点で面を分け、Day 55では各セルの重心へ種点を移して偏りを整えました。今回は重心移動をせず、最小間隔 r に近い候補だけを採用します。結果は完全な格子ではなく、互いに近づきすぎない自然なランダム配置です。",
+  "ruleSummary": "既存点を選ぶ → その近く r〜2r に候補を作る → 既存点から r 以上離れていれば採用 → K回失敗したら探索元を外す。",
+  "ruleCode": "候補点と既存の全ての点の距離が r 以上なら、その候補を採用する。",
+  "codeNote": "数値例は最小間隔 r=6、既存点A=(2,3)・B=(5,7)です。C=(10,13)はBから約7.81離れ、r〜2rの範囲で他の点からも6以上離れているので採用できます。デモ初期値は r=28px、候補試行12回、シード42です。格子のマス幅は r/√2 で、近くの点だけを素早く調べます。",
+  "goalTitle": "点どうしの距離を決めると、ランダム配置はどう変わる？",
+  "algorithmVisual": {
+    "src": "./assets/day-56-poisson-process.svg",
+    "alt": "Bridson法の流れを4段階で示す図。活動中の点の周囲rから2rに候補を置き、全既存点から最小距離r以上なら採用し、試行に失敗した元点を探索リストから外す。",
+    "caption": "点を少しずつ広げ、最小間隔を守る候補を選ぶ。Generative Art Lab制作、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "席の間隔を空けて椅子を置く",
+    "story": "空いた広場に椅子をランダムな向きで置きます。ただし、すでに置いた椅子から一定距離より近い場所には置けません。候補を何度か試し、それでも置けない椅子の周りは埋まったと考えます。その点の周りでK回続けて置き場所が見つからなければ、その探索元を外して別の点を選んでも、規則格子のような整然さにはなりません。",
+    "visual": "最小間隔のルールは保ち、置く方向や距離の小さな差は残す。"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-56-poisson-compare.svg",
+    "alt": "一様乱数の点は一部に固まり空白ができる一方、Poisson-disk samplingの点は最小間隔を保ちながら不規則に広がっている比較図。",
+    "caption": "ランダムなまま近すぎる点を避ける。図の点配置は説明用に制作。CC0 1.0。"
+  },
+  "numbers": {
+    "title": "近すぎる候補を捨て、離れた候補を採る",
+    "setup": "座標平面にすでにA=(2,3)とB=(5,7)があります。最小間隔は r=6。まず候補C₁=(5,12)、次に候補C₂=(10,13)を調べます。候補は探索元Bからr〜2r、つまり6〜12の距離に作ります。",
+    "steps": [
+      {
+        "label": "1. 近すぎる候補C₁を判定",
+        "calculation": "B=(5,7)からC₁=(5,12)までの距離は5。5<r(6)なので、C₁は捨てます。"
+      },
+      {
+        "label": "2. 距離の2乗で比べる",
+        "calculation": "C₁とBの距離の2乗は(5−5)²+(12−7)²=25。r²=6²=36なので、25<36と平方根なしで判定できます。"
+      },
+      {
+        "label": "3. 候補C₂を探索元から確認",
+        "calculation": "BからC₂=(10,13)までは距離の2乗が(10−5)²+(13−7)²=25+36=61。√61≈7.81で、6〜12の間です。"
+      },
+      {
+        "label": "4. すべての既存点から確認",
+        "calculation": "AからC₂までは距離の2乗が(10−2)²+(13−3)²=64+100=164。BからもAからも r²=36以上なので、C₂を採用します。"
+      },
+      {
+        "label": "5. 探索元を更新する",
+        "calculation": "採用したC₂も活動リストに加えます。Bから候補を最大K回試して一度も採用できなければ、Bをリストから外して別の活動点へ移ります。"
+      }
+    ],
+    "noteTitle": "最小間隔の肝",
+    "note": "距離の2乗が r² より小さい候補は必ず近すぎます。候補は選んだ活動点からr〜2rの輪の中に作り、そのあと他の点とも近すぎないか調べます。画面上の格子は近傍だけを探すための計算の工夫で、点を格子に固定するものではありません。"
+  },
+  "code": "const existing = [{ x: 2, y: 3 }, { x: 5, y: 7 }]; // A, B\\nconst candidate = { x: 10, y: 13 }; // C₂\\nconst minGap = 6;\\n\\nfunction farEnough(candidate, points, minGap) {\\n  return points.every(point => {\\n    const dx = candidate.x - point.x;\\n    const dy = candidate.y - point.y;\\n    return dx * dx + dy * dy >= minGap * minGap;\\n  });\\n}\\n\\nfarEnough(candidate, existing, minGap); // true、C₂を採用",
+  "codeHighlight": [
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "demo": {
+    "title": "最小間隔で点を散らす",
+    "caption": "初期値は最小間隔28px・1つの活動点につき候補試行12回・シード42・点半径3px。最小間隔、候補試行回数、点の大きさ、シード、配色、計算格子、距離の輪を別々に操作できます。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;background:#f5f3ec;color:#263238;font:16px/1.5 system-ui,sans-serif}main{max-width:760px;margin:auto}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;margin-bottom:12px}.control{display:block;padding:9px 10px;border:1px solid #cbd2ce;border-radius:10px;background:#fff}.control span{display:flex;justify-content:space-between;gap:7px;font-weight:650}output{font-variant-numeric:tabular-nums}input,select{width:100%;min-height:36px;margin-top:6px;accent-color:#315d62}select{padding:6px;border:1px solid #aeb8b5;border-radius:6px;background:#fff}input[type=checkbox]{width:20px;height:20px;vertical-align:middle}canvas{display:block;width:min(100%,720px);height:auto;aspect-ratio:3/2;border:1px solid #aab3af;border-radius:10px;background:#fff;touch-action:manipulation}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}button{min-height:44px;padding:8px 14px;border:1px solid #596970;border-radius:8px;background:#fff;color:#24333b;font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2673a3;outline-offset:2px}#readout{min-height:2.8em;padding:10px;border-radius:8px;background:#e7ece7;font-variant-numeric:tabular-nums}.hint{color:#4b585d;font-size:.92rem;margin-bottom:0}@media(max-width:520px){body{padding:8px}.controls{grid-template-columns:1fr 1fr;gap:7px}.control{padding:8px}.buttons button{flex:1}}@media(max-width:360px){.controls{grid-template-columns:1fr}}\n</style></head><body><main>\n<div class=\"controls\">\n<label class=\"control\" for=\"minGap\"><span>最小間隔 <output id=\"minGapOut\">28px</output></span><input id=\"minGap\" type=\"range\" min=\"14\" max=\"48\" step=\"2\" value=\"28\"></label>\n<label class=\"control\" for=\"attempts\"><span>候補の試行 <output id=\"attemptsOut\">12回</output></span><input id=\"attempts\" type=\"range\" min=\"1\" max=\"30\" step=\"1\" value=\"12\"></label>\n<label class=\"control\" for=\"dotRadius\"><span>点の半径 <output id=\"dotRadiusOut\">3px</output></span><input id=\"dotRadius\" type=\"range\" min=\"1\" max=\"6\" step=\"1\" value=\"3\"></label>\n<label class=\"control\" for=\"seed\"><span>配置シード <output id=\"seedOut\">42</output></span><input id=\"seed\" type=\"number\" min=\"1\" max=\"999\" step=\"1\" value=\"42\"></label>\n<label class=\"control\" for=\"palette\"><span>配色</span><select id=\"palette\"><option value=\"paper\">紙と土</option><option value=\"ocean\">青い海</option><option value=\"night\">夜の灯り</option></select></label>\n<label class=\"control\" for=\"showGrid\"><span>計算格子 <output id=\"showGridOut\">非表示</output></span><input id=\"showGrid\" type=\"checkbox\"></label>\n<label class=\"control\" for=\"showZones\"><span>距離の輪 <output id=\"showZonesOut\">非表示</output></span><input id=\"showZones\" type=\"checkbox\"></label>\n</div>\n<canvas id=\"map\" width=\"720\" height=\"480\" role=\"img\" aria-label=\"最小間隔を守りながら不規則に点を配置するPoisson-disk samplingのCanvasデモ\"></canvas>\n<div class=\"buttons\" aria-label=\"デモ操作\"><button id=\"shuffle\" type=\"button\">別の配置を生成</button><button id=\"reset\" type=\"button\">初期値に戻す</button><button id=\"save\" type=\"button\">PNG保存</button></div>\n<p id=\"readout\" aria-live=\"polite\"></p><p class=\"hint\">初期値は r=28px、候補試行12回、シード42、点半径3pxです。格子のマス幅は r/√2。格子表示は計算用で、点はマスの中心に固定されません。</p>\n<script>\nconst e={minGap:document.querySelector(\"#minGap\"),attempts:document.querySelector(\"#attempts\"),dotRadius:document.querySelector(\"#dotRadius\"),seed:document.querySelector(\"#seed\"),palette:document.querySelector(\"#palette\"),showGrid:document.querySelector(\"#showGrid\"),showZones:document.querySelector(\"#showZones\"),map:document.querySelector(\"#map\"),readout:document.querySelector(\"#readout\")};\nconst colors={paper:[\"#263238\",\"#49645d\",\"#98664b\",\"#bd893e\",\"#6c7992\"],ocean:[\"#123d50\",\"#236c7e\",\"#45a1a1\",\"#76c2bd\",\"#c1ded0\"],night:[\"#392a56\",\"#6755a7\",\"#bc6585\",\"#e09d58\",\"#f1d17c\"]};\nconst W=720,H=480,MAX_POINTS=5000;\nfunction rng(seed){let s=seed>>>0;return()=>{s=(1664525*s+1013904223)>>>0;return s/4294967296}}\nfunction samplePoints(seed,minGap,attempts){\n const random=rng(seed),cell=minGap/Math.SQRT2,cols=Math.ceil(W/cell),rows=Math.ceil(H/cell),grid=new Int32Array(cols*rows);grid.fill(-1);\n const points=[],active=[];\n function add(p){const idx=points.length;points.push(p);active.push(idx);grid[Math.floor(p.y/cell)*cols+Math.floor(p.x/cell)]=idx}\n function valid(p){const gx=Math.floor(p.x/cell),gy=Math.floor(p.y/cell);for(let y=Math.max(0,gy-2);y<=Math.min(rows-1,gy+2);y++)for(let x=Math.max(0,gx-2);x<=Math.min(cols-1,gx+2);x++){const idx=grid[y*cols+x];if(idx>=0){const dx=p.x-points[idx].x,dy=p.y-points[idx].y;if(dx*dx+dy*dy<minGap*minGap)return false}}return true}\n add({x:random()*W,y:random()*H});\n while(active.length&&points.length<MAX_POINTS){const slot=Math.floor(random()*active.length),origin=points[active[slot]];let accepted=false;for(let n=0;n<attempts;n++){const angle=random()*Math.PI*2,distance=minGap*(1+random()),candidate={x:origin.x+Math.cos(angle)*distance,y:origin.y+Math.sin(angle)*distance};if(candidate.x<0||candidate.x>=W||candidate.y<0||candidate.y>=H)continue;if(valid(candidate)){add(candidate);accepted=true;break}}if(!accepted)active.splice(slot,1)}\n return {points,cell};\n}\nfunction draw(){\n const ctx=e.map.getContext(\"2d\"),r=Number(e.minGap.value),k=Number(e.attempts.value),radius=Number(e.dotRadius.value),seed=Math.max(1,Math.min(999,Number(e.seed.value)||1)),result=samplePoints(seed,r,k),points=result.points;\n ctx.fillStyle=\"#f5f3ec\";ctx.fillRect(0,0,W,H);\n if(e.showGrid.checked){ctx.strokeStyle=\"rgba(55,70,72,.18)\";ctx.lineWidth=1;for(let x=0;x<W;x+=result.cell){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=result.cell){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}}\n if(e.showZones.checked){ctx.strokeStyle=\"rgba(40,85,93,.23)\";ctx.lineWidth=1;for(const p of points){ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.stroke()}}\n const palette=colors[e.palette.value];points.forEach((p,i)=>{ctx.beginPath();ctx.fillStyle=palette[i%palette.length];ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill()});\n document.querySelector(\"#minGapOut\").textContent=r+\"px\";document.querySelector(\"#attemptsOut\").textContent=k+\"回\";document.querySelector(\"#dotRadiusOut\").textContent=radius+\"px\";document.querySelector(\"#seedOut\").textContent=String(seed);document.querySelector(\"#showGridOut\").textContent=e.showGrid.checked?\"表示\":\"非表示\";document.querySelector(\"#showZonesOut\").textContent=e.showZones.checked?\"表示\":\"非表示\";\n e.readout.textContent=points.length+\"点を配置しました。どの2点も約\"+r+\"px未満には近づかず、探索には格子幅 \"+result.cell.toFixed(1)+\"px（r/√2）を使いました。候補は活動点ごとに最大\"+k+\"回試します。\";\n}\nfor(const control of [e.minGap,e.attempts,e.dotRadius,e.seed,e.palette,e.showGrid,e.showZones])control.addEventListener(\"input\",draw);\ndocument.querySelector(\"#shuffle\").addEventListener(\"click\",()=>{const n=Number(e.seed.value)||42;e.seed.value=n>=999?1:n+1;draw()});\ndocument.querySelector(\"#reset\").addEventListener(\"click\",()=>{e.minGap.value=\"28\";e.attempts.value=\"12\";e.dotRadius.value=\"3\";e.seed.value=\"42\";e.palette.value=\"paper\";e.showGrid.checked=false;e.showZones.checked=false;draw()});\ndocument.querySelector(\"#save\").addEventListener(\"click\",()=>e.map.toBlob(blob=>{if(!blob)return;const a=document.createElement(\"a\");a.href=URL.createObjectURL(blob);a.download=\"day56-poisson-disk.png\";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}));draw();\n</script></main></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "1. 初期配置の間隔を観察",
+      "action": "初期値の最小間隔28px、候補試行12回、シード42で配置を見ます。",
+      "observe": "点は不規則なのに、互いに近づきすぎる組がほぼないことを見ます。格子表示なしでは点が格子に固定されていないことも確かめます。",
+      "demoState": [
+        {
+          "selector": "#minGap",
+          "value": "28"
+        },
+        {
+          "selector": "#attempts",
+          "value": "12"
+        },
+        {
+          "selector": "#seed",
+          "value": "42"
+        },
+        {
+          "selector": "#palette",
+          "value": "paper"
+        }
+      ]
+    },
+    {
+      "title": "2. 最小間隔を広げる",
+      "action": "最小間隔を28pxから40pxに上げます。",
+      "observe": "点の数が減り、点どうしの空間が広がることを見ます。最小間隔が、密度を直接変えるつまみです。",
+      "demoState": [
+        {
+          "selector": "#minGap",
+          "value": "40"
+        }
+      ]
+    },
+    {
+      "title": "3. 密度を上げる極端な値",
+      "action": "最小間隔を40pxから14pxに下げます。",
+      "observe": "より多くの点が詰まります。それでも、最小間隔の判定は守られます。"
+    },
+    {
+      "title": "4. 候補の試行回数を比べる",
+      "action": "最小間隔28pxに戻し、試行回数を12回から3回、次に30回へ変えます。",
+      "observe": "試行回数が少ないと、置ける空白が残ったまま探索が終わりやすくなります。多く試すと空白を埋める機会は増えますが、計算も増え、点数は必ず一定割合で増えるわけではありません。",
+      "demoState": [
+        {
+          "selector": "#minGap",
+          "value": "28"
+        },
+        {
+          "selector": "#attempts",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "title": "5. 同じ規則で配置だけを変える",
+      "action": "試行回数を12回に戻し、シードを42から77へ変えます。",
+      "observe": "違う乱数列から違う配置ができますが、同じ最小距離ルールは保たれます。",
+      "demoState": [
+        {
+          "selector": "#attempts",
+          "value": "12"
+        },
+        {
+          "selector": "#seed",
+          "value": "77"
+        }
+      ]
+    },
+    {
+      "title": "6. 点描の下地をつくる",
+      "action": "最小間隔24px、試行24回、点半径2px、シード77、配色「青い海」にします。必要なら計算格子を表示してからPNGを保存します。",
+      "observe": "点の密度・点の見え方・配色を組み合わせて比べます。格子表示は計算用の補助線で、点の位置そのものではありません。",
+      "demoState": [
+        {
+          "selector": "#minGap",
+          "value": "24"
+        },
+        {
+          "selector": "#attempts",
+          "value": "24"
+        },
+        {
+          "selector": "#dotRadius",
+          "value": "2"
+        },
+        {
+          "selector": "#seed",
+          "value": "77"
+        },
+        {
+          "selector": "#palette",
+          "value": "ocean"
+        },
+        {
+          "selector": "#showGrid",
+          "value": "false"
+        },
+        {
+          "selector": "#showZones",
+          "value": "false"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Georges Seurat",
+    "work": "Parade de cirque (The Circus Parade), detail (1887–1888)",
+    "context": "作品はMetropolitan Museum of Artの所蔵品で、Commonsの作品ページは撮影・所蔵元情報とPublic Domain Mark 1.0を明示しています。",
+    "relation": "細かな点が画面全体を組み立てる点描の見方を、デモの点の大きさや密度と比較します。作品の点は画家が構成したもので、Poisson-disk samplingで作られたという意味ではありません。",
+    "highlight": "点の間隔がどこでも同じではないこと、色の点が集まって陰影を作ることを見ます。Poisson配置では間隔に下限を設けつつ不規則さを残す違いを比べます。",
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品の詳細・作者・所蔵元・Public Domain Mark 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Seurat-La_Parade_detail.jpg"
+      },
+      {
+        "source": "The Metropolitan Museum of Art",
+        "label": "作品所蔵情報（作品番号437654）",
+        "url": "https://www.metmuseum.org/art/collection/search/437654"
+      }
+    ],
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Seurat-La_Parade_detail.jpg",
+      "alt": "ジョルジュ・スーラ《サーカスの客寄せ》の一部。舞台の人物を色の小さな点や短い筆触で描いた点描技法が見える。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Seurat-La_Parade_detail.jpg",
+      "license": "Public Domain Mark 1.0",
+      "credit": "Georges Seurat, Parade de cirque (The Circus Parade), detail, 1887–1888; image source: The Metropolitan Museum of Art via Wikimedia Commons, Public Domain Mark 1.0."
+    }
+  },
+  "realWorldExample": {
+    "title": "ひまわりの種がつくる並び",
+    "description": "ひまわりの花盤では種が中心から広がりながら螺旋状に並び、近くの種が重ならないように見えます。",
+    "relation": "種の並びは成長中の植物の発生過程でできる螺旋配置で、Poisson-disk samplingそのものではありません。「近づきすぎないが、規則格子とも違う」という見た目を比べるための例です。",
+    "visual": {
+      "src": "./assets/day-56-sunflower.svg",
+      "alt": "ひまわりの中心部を近くから撮影した写真。小さな種が放射状・螺旋状に密集して並んでいる。",
+      "caption": "身近な自然の例として、ひまわりの花盤の種の並びを観察します。植物の螺旋形成はPoisson-disk samplingとは異なる仕組みです。Photo: Morgan Sessions, Wikimedia Commons, CC0 1.0."
+    }
+  },
+  "extensionVisual": {
+    "src": "./assets/day-56-poisson-compare.svg",
+    "alt": "最小間隔を変えると点の数と余白が変わるPoisson-disk配置の概念図。",
+    "caption": "rを大きくすると点が疎になり、小さくすると密になる。図の点配置は説明用に制作。CC0 1.0。"
+  },
+  "extension": {
+    "title": "点配置から面の模様へ",
+    "keywords": [
+      "Poisson-disk sampling",
+      "Bridson's algorithm",
+      "blue noise",
+      "最小距離サンプリング",
+      "点描"
+    ],
+    "next": "次は、点の配置に色やサイズのマップを結びつけると、均一な間隔と画像の明暗・色彩を組み合わせた点描へ発展できます。"
+  }
+}
