@@ -461,6 +461,14 @@
       "description": "Voronoi領域内の点の重心へ種点を繰り返し移し、セルのかたよりを整える。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 56,
+      "title": "Poisson-Disk Sampling: Evenly Spaced Random Points",
+      "topic": "ポアソンディスク・サンプリング",
+      "description": "最小間隔を守る候補だけを採用し、近づきすぎないランダムな点配置をつくる。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
