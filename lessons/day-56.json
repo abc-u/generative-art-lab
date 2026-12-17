@@ -22,7 +22,7 @@
   },
   "intuition": {
     "title": "席の間隔を空けて椅子を置く",
-    "story": "空いた広場に椅子をランダムな向きで置きます。ただし、すでに置いた椅子から一定距離より近い場所には置けません。候補を何度か試し、それでも置けない椅子の周りは埋まったと考えます。その点の周りでK回続けて置き場所が見つからなければ、その探索元を外して別の点を選んでも、規則格子のような整然さにはなりません。",
+    "story": "広場に椅子をランダムな向きで置きます。ただし、すでに置いた椅子から一定距離より近い場所には置けません。候補を何度か試し、K回続けて見つからなかった椅子は探索リストから外します。遠くの空白が残ることもありますが、椅子は等間隔の格子には並びません。",
     "visual": "最小間隔のルールは保ち、置く方向や距離の小さな差は残す。",
     "diagram": "活動点を選ぶ → r〜2rに候補を置く → 近すぎない候補だけ採用 → K回失敗した活動点を外す。"
   },
@@ -189,6 +189,11 @@
         "source": "Wikimedia Commons",
         "label": "作品の詳細・作者・所蔵元・Public Domain Mark 1.0",
         "url": "https://commons.wikimedia.org/wiki/File:Seurat-La_Parade_detail.jpg"
+      },
+      {
+        "source": "Wikimedia Commons",
+        "label": "ひまわり写真の撮影者とCC0 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Seeding_sunflower_(Unsplash).jpg"
       }
     ],
     "image": {
