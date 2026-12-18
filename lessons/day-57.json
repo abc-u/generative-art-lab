@@ -1,0 +1,253 @@
+{
+  "day": 57,
+  "status": "published",
+  "title": "Variable-Radius Poisson-Disk Sampling: Local Density Fields",
+  "subtitle": "密度マップで、場所ごとの点の間隔を変える",
+  "topic": "可変間隔ポアソンディスク・サンプリング",
+  "phase": 4,
+  "minutes": 18,
+  "level": "初級",
+  "algorithm": "可変半径Poisson-disk samplingは、位置ごとの密度マップを目標最小間隔 r(x,y) に変換し、近くに置ける点の距離を場所に応じて変える方法です。活動点のまわりに候補を作り、候補と既存点の距離が両者の目安間隔の大きい方以上なら採用します。失敗した活動点を探索リストから外し、リストが空になるまで続けます。",
+  "applications": "画像の明暗に合わせた点描、草や粒子の配置、地形の粒状表現など、場所により点の密度を変えたい場面で使えます。密度マップを変えれば、同じ距離ルールから別の表情を作れます。",
+  "prerequisites": "Day 56のPoisson-disk samplingで、候補点を既存点から最小距離以上離して採用する方法を学びました。今回はその距離を一つの定数ではなく、場所ごとの値に置き換えます。",
+  "connection": "Day 56は画面のどこでも同じ最小間隔 r を守りました。今回は「どこに置くか」から目安間隔 r(x,y) を読み、疎にしたい場所では間隔を広く、密にしたい場所では狭くします。候補の棄却・採用という核は保ち、間隔の決め方だけを拡張します。",
+  "ruleSummary": "位置から密度 d を読む → d を目安間隔 r に変換 → 候補を作る → 2点の間隔の大きい方以上なら採用。",
+  "ruleCode": "2点 p,q は、距離が max(r(p), r(q)) 以上離れているときだけ共存できる。",
+  "codeNote": "デモ初期値は疎な場所42px・密な場所18px。数値例の候補は、最小間隔36pxの活動点から36px先に置きます。",
+  "goalTitle": "場所によって点の間隔を変えると、模様はどう変わる？",
+  "algorithmVisual": {
+    "src": "./assets/day-57-variable-gap.svg",
+    "alt": "左から右へ密度が高くなるマップと、その値を42pxから18pxへ線形に変換して点間隔を広げる図。点の候補は両者の大きい目安間隔を守る。",
+    "caption": "位置の密度 d を r=42−24d に変換。数値・図はGenerative Art Lab制作、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "椅子を置く間隔を場所で変える",
+    "story": "広場の左側は広々と椅子を置き、右側は人が多い場所なので間隔を詰めて置く場面を想像します。置こうとする場所の混み具合から、その場所に必要な目安間隔を決めます。候補の近くにある椅子も調べ、2つの目安間隔のうち大きい方より近ければ候補を戻します。混み具合に境目があっても、広い側の余白をすぐ詰めないルールです。",
+    "visual": "密度 d が上がるほど r は小さくなります。点は不規則なまま、疎な領域は広く、密な領域は細かくなります。",
+    "diagram": "場所の密度を読む → その場所の r を決める → 候補を置く → max(r候補,r既存) を距離で守る。"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-57-variable-compare.svg",
+    "alt": "一定間隔のPoisson点配置と、左側が疎で右側が密な可変間隔の点配置を並べた比較図。",
+    "caption": "最小間隔の候補判定を保ち、rだけを密度マップに応じて変える。配置図は説明用に制作、CC0 1.0。"
+  },
+  "numbers": {
+    "title": "密度から距離へ、候補を判定する",
+    "setup": "横幅720pxのデモで疎な場所の間隔を42px、密な場所を18pxにします。左から右の密度を d=x/720 とし、r=42−(42−18)d で間隔に変換します。xは点の横座標です。",
+    "steps": [
+      {
+        "label": "1. 左側の目安間隔",
+        "calculation": "Aを x=180 に置くと d=180/720=0.25。r=42−24×0.25=36px です。"
+      },
+      {
+        "label": "2. 候補C₁の間隔",
+        "calculation": "候補C₁を x=210 に置くと d=210/720≈0.292、r≈35px。Aからの距離30pxは max(36,35)=36px 未満なので、C₁を捨てます。"
+      },
+      {
+        "label": "3. 候補C₂の間隔",
+        "calculation": "候補C₂を x=216 に動かすと d=0.3、r=42−24×0.3=34.8px。Aから36px離れています。"
+      },
+      {
+        "label": "4. 距離の2乗で比べる",
+        "calculation": "必要な距離は max(36,34.8)=36px。距離の2乗は36²=1296、必要値も36²=1296なので、境界ちょうどのC₂は採用できます。"
+      },
+      {
+        "label": "5. 右側へ進む",
+        "calculation": "x=540なら d=0.75、r=42−24×0.75=24px。場所の目安間隔が小さくなるので、右側は左より多くの点を置けます。"
+      }
+    ],
+    "noteTitle": "境界では大きい間隔を使う",
+    "note": "候補だけの r ではなく、候補と既存点それぞれの r を比べ、大きい方を必要距離にします。これなら「広く空ける領域」の点の近くへ、小さい r の候補を押し込めません。位置ごとの目安間隔は目標密度であり、点の数を厳密に指定する値ではありません。"
+  },
+  "code": "const points = [{ x: 180, y: 240, gap: 36 }]; // A\nconst candidate = { x: 216, y: 240, gap: 34.8 }; // C₂\n\nfunction canPlace(candidate, points) {\n  return points.every(point => {\n    const dx = candidate.x - point.x;\n    const dy = candidate.y - point.y;\n    const required = Math.max(candidate.gap, point.gap);\n    return dx * dx + dy * dy >= required * required;\n  });\n}\n\ncanPlace(candidate, points); // true: 36px 離れている",
+  "codeHighlight": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "demo": {
+    "title": "場所に合わせて点の間隔を変える",
+    "caption": "初期値は疎な場所42px・密な場所18px・水平密度マップ・候補試行12回・シード42。ラベル付きスライダー、マップ向き、色、点の半径、表示補助を独立して動かせます。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;background:#f5f3ec;color:#263238;font:16px/1.5 system-ui,sans-serif}main{max-width:760px;margin:auto}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px;margin-bottom:12px}.control{display:block;padding:9px 10px;border:1px solid #cbd2ce;border-radius:10px;background:#fff}.control span{display:flex;justify-content:space-between;gap:7px;font-weight:650}output{font-variant-numeric:tabular-nums}input,select{width:100%;min-height:36px;margin-top:6px;accent-color:#315d62}select{padding:6px;border:1px solid #aeb8b5;border-radius:6px;background:#fff}input[type=checkbox]{width:20px;height:20px;vertical-align:middle}canvas{display:block;width:min(100%,720px);height:auto;aspect-ratio:3/2;border:1px solid #aab3af;border-radius:10px;background:#fff;touch-action:manipulation}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}button{min-height:44px;padding:8px 14px;border:1px solid #596970;border-radius:8px;background:#fff;color:#24333b;font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2673a3;outline-offset:2px}#readout{min-height:2.8em;padding:10px;border-radius:8px;background:#e7ece7;font-variant-numeric:tabular-nums}.hint{color:#4b585d;font-size:.92rem;margin-bottom:0}@media(max-width:520px){body{padding:8px}.controls{grid-template-columns:1fr 1fr;gap:7px}.control{padding:8px}.buttons button{flex:1}}@media(max-width:360px){.controls{grid-template-columns:1fr}}\n</style></head><body><main>\n<div class=\"controls\">\n<label class=\"control\" for=\"denseGap\"><span>密な場所の間隔 <output id=\"denseGapOut\">18px</output></span><input id=\"denseGap\" type=\"range\" min=\"12\" max=\"28\" step=\"2\" value=\"18\"></label>\n<label class=\"control\" for=\"sparseGap\"><span>疎な場所の間隔 <output id=\"sparseGapOut\">42px</output></span><input id=\"sparseGap\" type=\"range\" min=\"30\" max=\"54\" step=\"2\" value=\"42\"></label>\n<label class=\"control\" for=\"fieldMode\"><span>密度マップの向き</span><select id=\"fieldMode\"><option value=\"horizontal\">左から右へ</option><option value=\"vertical\">上から下へ</option><option value=\"radial\">中心から外へ</option></select></label>\n<label class=\"control\" for=\"attempts\"><span>候補の試行 <output id=\"attemptsOut\">12回</output></span><input id=\"attempts\" type=\"range\" min=\"2\" max=\"30\" step=\"1\" value=\"12\"></label>\n<label class=\"control\" for=\"dotRadius\"><span>点の半径 <output id=\"dotRadiusOut\">3px</output></span><input id=\"dotRadius\" type=\"range\" min=\"1\" max=\"6\" step=\"1\" value=\"3\"></label>\n<label class=\"control\" for=\"seed\"><span>配置シード <output id=\"seedOut\">42</output></span><input id=\"seed\" type=\"number\" min=\"1\" max=\"999\" step=\"1\" value=\"42\"></label>\n<label class=\"control\" for=\"palette\"><span>配色</span><select id=\"palette\"><option value=\"paper\">紙と土</option><option value=\"ocean\">青い海</option><option value=\"night\">夜の灯り</option></select></label>\n<label class=\"control\" for=\"showField\"><span>密度マップ <output id=\"showFieldOut\">表示</output></span><input id=\"showField\" type=\"checkbox\" checked></label>\n<label class=\"control\" for=\"showZones\"><span>間隔の輪 <output id=\"showZonesOut\">非表示</output></span><input id=\"showZones\" type=\"checkbox\"></label>\n</div>\n<canvas id=\"map\" width=\"720\" height=\"480\" role=\"img\" aria-label=\"場所によって最小間隔が変わるPoisson-disk samplingのCanvasデモ\"></canvas>\n<div class=\"buttons\" aria-label=\"デモ操作\"><button id=\"shuffle\" type=\"button\">別の配置を生成</button><button id=\"reset\" type=\"button\">初期値に戻す</button><button id=\"save\" type=\"button\">PNG保存</button></div>\n<p id=\"readout\" aria-live=\"polite\"></p><p class=\"hint\">初期値は密な場所18px・疎な場所42px・候補試行12回・水平マップ・シード42。薄いマップ表示は密度の向き、輪は各点の目安間隔を示します。</p>\n<script>\nconst e={denseGap:document.querySelector(\"#denseGap\"),sparseGap:document.querySelector(\"#sparseGap\"),fieldMode:document.querySelector(\"#fieldMode\"),attempts:document.querySelector(\"#attempts\"),dotRadius:document.querySelector(\"#dotRadius\"),seed:document.querySelector(\"#seed\"),palette:document.querySelector(\"#palette\"),showField:document.querySelector(\"#showField\"),showZones:document.querySelector(\"#showZones\"),map:document.querySelector(\"#map\"),readout:document.querySelector(\"#readout\")};\nconst colors={paper:[\"#263238\",\"#49645d\",\"#98664b\",\"#bd893e\",\"#6c7992\"],ocean:[\"#123d50\",\"#236c7e\",\"#45a1a1\",\"#76c2bd\",\"#c1ded0\"],night:[\"#392a56\",\"#6755a7\",\"#bc6585\",\"#e09d58\",\"#f1d17c\"]};\nconst W=720,H=480,MAX_POINTS=4000;\nfunction rng(seed){let s=seed>>>0;return()=>{s=(1664525*s+1013904223)>>>0;return s/4294967296}}\nfunction densityAt(x,y,mode){if(mode===\"vertical\")return y/H;if(mode===\"radial\")return Math.min(1,Math.hypot(x-W/2,y-H/2)/Math.hypot(W/2,H/2));return x/W}\nfunction gapAt(x,y,mode,denseGap,sparseGap){const density=densityAt(x,y,mode);return sparseGap-(sparseGap-denseGap)*density}\nfunction samplePoints(seed,denseGap,sparseGap,attempts,mode){\n const random=rng(seed),cell=denseGap/2,cols=Math.ceil(W/cell),rows=Math.ceil(H/cell),grid=new Int32Array(cols*rows);grid.fill(-1);\n const points=[],active=[];\n function add(p){const idx=points.length;points.push(p);active.push(idx);grid[Math.floor(p.y/cell)*cols+Math.floor(p.x/cell)]=idx}\n function valid(q){const gx=Math.floor(q.x/cell),gy=Math.floor(q.y/cell),range=Math.ceil(sparseGap/cell)+1;for(let y=Math.max(0,gy-range);y<=Math.min(rows-1,gy+range);y++)for(let x=Math.max(0,gx-range);x<=Math.min(cols-1,gx+range);x++){const idx=grid[y*cols+x];if(idx>=0){const p=points[idx],dx=q.x-p.x,dy=q.y-p.y,required=Math.max(q.gap,p.gap);if(dx*dx+dy*dy<required*required)return false}}return true}\n const first={x:random()*W,y:random()*H};first.gap=gapAt(first.x,first.y,mode,denseGap,sparseGap);add(first);\n while(active.length&&points.length<MAX_POINTS){const slot=Math.floor(random()*active.length),origin=points[active[slot]];let accepted=false;for(let n=0;n<attempts;n++){const angle=random()*Math.PI*2,distance=origin.gap*(1+random()),q={x:origin.x+Math.cos(angle)*distance,y:origin.y+Math.sin(angle)*distance};if(q.x<0||q.x>=W||q.y<0||q.y>=H)continue;q.gap=gapAt(q.x,q.y,mode,denseGap,sparseGap);if(valid(q)){add(q);accepted=true;break}}if(!accepted)active.splice(slot,1)}\n return points;\n}\nfunction draw(){\n const ctx=e.map.getContext(\"2d\"),dense=Number(e.denseGap.value),sparse=Number(e.sparseGap.value),k=Number(e.attempts.value),radius=Number(e.dotRadius.value),seed=Math.max(1,Math.min(999,Number(e.seed.value)||1)),mode=e.fieldMode.value,points=samplePoints(seed,dense,sparse,k,mode);\n ctx.fillStyle=\"#f5f3ec\";ctx.fillRect(0,0,W,H);\n if(e.showField.checked){for(let y=0;y<H;y+=12)for(let x=0;x<W;x+=12){const d=densityAt(x+6,y+6,mode);ctx.fillStyle=\"rgba(48,115,126,\"+(0.025+d*0.14)+\")\";ctx.fillRect(x,y,12,12)}}\n if(e.showZones.checked){ctx.strokeStyle=\"rgba(40,85,93,.22)\";ctx.lineWidth=1;for(const p of points){ctx.beginPath();ctx.arc(p.x,p.y,p.gap,0,Math.PI*2);ctx.stroke()}}\n const palette=colors[e.palette.value];points.forEach((p,i)=>{ctx.beginPath();ctx.fillStyle=palette[i%palette.length];ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill()});\n document.querySelector(\"#denseGapOut\").textContent=dense+\"px\";document.querySelector(\"#sparseGapOut\").textContent=sparse+\"px\";document.querySelector(\"#attemptsOut\").textContent=k+\"回\";document.querySelector(\"#dotRadiusOut\").textContent=radius+\"px\";document.querySelector(\"#seedOut\").textContent=String(seed);document.querySelector(\"#showFieldOut\").textContent=e.showField.checked?\"表示\":\"非表示\";\n const left=gapAt(0,H/2,mode,dense,sparse).toFixed(1),right=gapAt(W,H/2,mode,dense,sparse).toFixed(1);\n e.readout.textContent=points.length+\"点を配置。点ごとの間隔は場所の値で変わります。候補は選んだ点の r〜2r で作り、他点から max(r候補,r既存) 以上離れている場合だけ採用。探索は1点につき最大\"+k+\"回です。\";\n}\nfor(const control of [e.denseGap,e.sparseGap,e.fieldMode,e.attempts,e.dotRadius,e.seed,e.palette,e.showField,e.showZones])control.addEventListener(\"input\",draw);\nfor(const control of [e.fieldMode,e.palette])control.addEventListener(\"change\",draw);\ndocument.querySelector(\"#shuffle\").addEventListener(\"click\",()=>{const n=Number(e.seed.value)||42;e.seed.value=n>=999?1:n+1;draw()});\ndocument.querySelector(\"#reset\").addEventListener(\"click\",()=>{e.denseGap.value=\"18\";e.sparseGap.value=\"42\";e.fieldMode.value=\"horizontal\";e.attempts.value=\"12\";e.dotRadius.value=\"3\";e.seed.value=\"42\";e.palette.value=\"paper\";e.showField.checked=true;e.showZones.checked=false;draw()});\ndocument.querySelector(\"#save\").addEventListener(\"click\",()=>e.map.toBlob(blob=>{if(!blob)return;const a=document.createElement(\"a\");a.href=URL.createObjectURL(blob);a.download=\"day57-variable-density.png\";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}));\naddEventListener(\"message\",event=>{const message=event.data;if(!message||message.type!==\"gal-experiment\"||!Array.isArray(message.controls))return;for(const item of message.controls){const control=document.querySelector(item.selector);if(control){control.value=item.value;control.dispatchEvent(new Event(\"input\",{bubbles:true}));control.dispatchEvent(new Event(\"change\",{bubbles:true}))}}});\ndraw();\n</script></main></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "1. 左右で変わる間隔を見る",
+      "action": "初期値42px／18px、水平マップ、試行12回、シード42で図を眺めます。",
+      "observe": "左側の点は疎で右側は密になります。どこでも同じ距離を使うDay 56との違いを見つけましょう。",
+      "demoState": [
+        {
+          "selector": "#sparseGap",
+          "value": "42"
+        },
+        {
+          "selector": "#denseGap",
+          "value": "18"
+        },
+        {
+          "selector": "#fieldMode",
+          "value": "horizontal"
+        },
+        {
+          "selector": "#seed",
+          "value": "42"
+        }
+      ]
+    },
+    {
+      "title": "2. マップの向きを変える",
+      "action": "間隔は42px／18pxのまま、密度マップを「上から下へ」にします。",
+      "observe": "点が密になる領域の位置が上辺から下辺へ移動します。点の個数だけでなく、場所との対応を見ましょう。",
+      "demoState": [
+        {
+          "selector": "#fieldMode",
+          "value": "vertical"
+        }
+      ]
+    },
+    {
+      "title": "3. 差を小さくする",
+      "action": "密な場所を26px、疎な場所を30pxに近づけ、水平マップで比較します。",
+      "observe": "間隔の差が小さくなり、左右の密度差も弱くなります。距離マップの幅が模様の変化量を決めます。",
+      "demoState": [
+        {
+          "selector": "#denseGap",
+          "value": "26"
+        },
+        {
+          "selector": "#sparseGap",
+          "value": "30"
+        },
+        {
+          "selector": "#fieldMode",
+          "value": "horizontal"
+        }
+      ]
+    },
+    {
+      "title": "4. 差を大きくする",
+      "action": "密な場所を12px、疎な場所を54pxにし、中心から外へ密度が上がるマップを選びます。",
+      "observe": "中心は広く、外側は細かくなります。画面端に候補を置けないこともあり、境界に少し空白が残るのを確認します。",
+      "demoState": [
+        {
+          "selector": "#denseGap",
+          "value": "12"
+        },
+        {
+          "selector": "#sparseGap",
+          "value": "54"
+        },
+        {
+          "selector": "#fieldMode",
+          "value": "radial"
+        },
+        {
+          "selector": "#showField",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "title": "5. 候補試行回数を比較",
+      "action": "初期値42px／18pxに戻し、候補試行を3回から24回へ変えます。",
+      "observe": "3回では空白を残して探索を終えやすく、24回では埋まる機会が増えます。最小間隔ルールは試行回数を変えても保たれます。",
+      "demoState": [
+        {
+          "selector": "#denseGap",
+          "value": "18"
+        },
+        {
+          "selector": "#sparseGap",
+          "value": "42"
+        },
+        {
+          "selector": "#attempts",
+          "value": "3"
+        },
+        {
+          "selector": "#fieldMode",
+          "value": "horizontal"
+        }
+      ]
+    },
+    {
+      "title": "6. 自分の点描を保存",
+      "action": "間隔を26px／38px、試行20回、シード77、点半径2px、青い海の配色にして、密度マップを消しPNG保存します。",
+      "observe": "補助表示を消して作品として見直します。密度の向きや点のサイズを変え、狙った場所へ視線が集まる配置を試しましょう。",
+      "demoState": [
+        {
+          "selector": "#denseGap",
+          "value": "26"
+        },
+        {
+          "selector": "#sparseGap",
+          "value": "38"
+        },
+        {
+          "selector": "#attempts",
+          "value": "20"
+        },
+        {
+          "selector": "#seed",
+          "value": "77"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Katsushika Hokusai",
+    "work": "神奈川沖浪裏 (The Great Wave off Kanagawa), ca. 1830–32",
+    "context": "Wikimedia Commonsの作品ページは葛飾北斎の木版画《神奈川沖浪裏》と、Art Institute of Chicagoの所蔵番号1952.343を記録しています。ページでは平面作品の写真複製をPublic Domain Mark 1.0として示しています。",
+    "relation": "波の大きさや白い泡の形が画面内で変化する構成を見て、同じルールが場所に応じて異なる表情を作ることを考えます。版画が可変間隔Poisson-disk samplingで制作されたという意味ではありません。",
+    "highlight": "大きな波の輪郭と、小さな泡の形が集まる場所・余白の広い場所を見比べます。点の間隔を変えるデモは密度差を数値で制御しますが、版画は彫師・摺師の手仕事による表現です。",
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品情報・所蔵情報・Public Domain Mark 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:GreatWave.jpg"
+      },
+      {
+        "source": "Wikimedia Commons",
+        "label": "森林写真の撮影者・説明・CC0 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Rain_Forest_Trees.jpg"
+      }
+    ],
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/71/GreatWave.jpg",
+      "alt": "葛飾北斎の木版画《神奈川沖浪裏》。大きくうねる波の輪郭、白い泡、遠景の富士山を描く。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:GreatWave.jpg",
+      "license": "Public Domain",
+      "credit": "Katsushika Hokusai, The Great Wave off Kanagawa, ca. 1830–32; Art Institute of Chicago, image via Wikimedia Commons; Public Domain Mark 1.0."
+    },
+    "realWorldExample": {
+      "title": "森の木々の間隔と密度",
+      "description": "植物園の森林写真では、木の幹がまとまって立つ場所と、幹の間に空間が広がる場所を観察できます。",
+      "relation": "樹木の成長は環境や生態により決まり、このサンプリング手法とは別の仕組みです。木々の間隔の違いを見て、一定半径のルールを場所ごとの半径へ変える発想を比べます。",
+      "visual": {
+        "src": "./assets/day-57-rainforest.svg",
+        "alt": "植物園の森林に、複数の木の幹と幹の間の広い空間が写っている。",
+        "caption": "Photo: BabyBen98, Rain Forest Trees, Wikimedia Commons, CC0 1.0. 自然の配置は本アルゴリズムで作られたものではなく、間隔の違いを見る例です。"
+      }
+    }
+  },
+  "extensionVisual": {
+    "src": "./assets/day-57-variable-gap.svg",
+    "alt": "密度マップの値が低い場所では間隔が広く、高い場所では間隔が狭いPoisson点配置の図。",
+    "caption": "密度マップを距離へ変換すると、点数を直接指定せずに局所密度を設計できます。図は説明用に制作、CC0 1.0。"
+  },
+  "extension": {
+    "title": "密度マップから画像点描へ",
+    "keywords": [
+      "variable-radius Poisson-disk sampling",
+      "density field",
+      "blue noise",
+      "局所密度",
+      "点描"
+    ],
+    "next": "次は密度マップを明暗や色の情報から作り、画像の見せたい場所へ点を集める方法につなげます。"
+  }
+}
