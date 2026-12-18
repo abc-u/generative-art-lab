@@ -469,6 +469,14 @@
       "description": "最小間隔を守る候補だけを採用し、近づきすぎないランダムな点配置をつくる。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 57,
+      "title": "Variable-Radius Poisson-Disk Sampling: Local Density Fields",
+      "topic": "可変間隔ポアソンディスク・サンプリング",
+      "description": "密度マップで、場所ごとの点の間隔を変える",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
