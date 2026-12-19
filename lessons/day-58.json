@@ -1,0 +1,299 @@
+{
+  "day": 58,
+  "status": "published",
+  "title": "Anisotropic Poisson-Disk Sampling: Directional Spacing",
+  "subtitle": "楕円形の間隔で、方向に沿う点模様をつくる",
+  "topic": "異方性ポアソン・サンプリング",
+  "phase": 4,
+  "minutes": 19,
+  "level": "初級",
+  "algorithm": "異方性Poisson-disk samplingは、点のまわりの「近づけない範囲」を円から楕円へ変え、向きごとに最小間隔を変える方法です。候補点と既存点の差を指定した軸へ回転し、A軸方向をa、直交するB軸方向をbで割った楕円距離 z=(u/a)²+(v/b)² を計算します。zが1以上なら候補を採用し、1未満なら捨てます。活動点から楕円環の候補を最大k回試し、試せる点がなくなったら終了します。ここでは方向が画面全体で一定の学習用簡略版を動かします。",
+  "applications": "風に沿う点模様、木目のようなテクスチャ、筆跡や粒子の方向づけ、方向データの可視化に使えます。間隔の向きを変えるだけで、同じ点配置が違う流れを持ちます。",
+  "prerequisites": "Day 56のPoisson-disk samplingと、Day 57の可変半径Poisson-disk samplingで、点の近づきすぎを距離条件で防ぐ方法を学びました。",
+  "connection": "Day 57では場所に応じて円形の最小間隔を変えました。今回は間隔の大きさだけでなく、向きによって円を楕円に変えます。位置ごとに間隔を決める考え方を保ち、距離の測り方を方向つきに広げます。",
+  "ruleSummary": "差分を回転→A軸とB軸の間隔で割る→楕円距離が1以上の候補だけ採用。",
+  "ruleCode": "z=(u/a)²+(v/b)²。z≥1なら採用、z<1なら棄却。",
+  "codeNote": "初期値は a=28px、b=12px、角度0°。dx=20,dy=8 は棄却、dx=24,dy=8 は採用です。",
+  "goalTitle": "点の「近すぎる」は、方向で変えられる？",
+  "algorithmVisual": {
+    "src": "./assets/day-58-ellipse-metric.svg",
+    "alt": "円形の禁止範囲と、30度回転した長さ28pxと12pxの軸を持つ楕円の禁止範囲を比べる図。",
+    "caption": "差分を回転し、楕円距離 z=(u/a)²+(v/b)² が1以上なら候補を採用。図は説明用に制作、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "細長い敷地に、椅子を置く",
+    "story": "細長い通路に椅子を置く場面を想像します。通路の長手方向には広く間隔をとり、横幅方向には別の間隔を使います。点の周りに「ここには別の点を置かない」という楕円を描けば、円のときと違い、方向によって近さの基準を変えられます。",
+    "visual": "円の禁止範囲を回転した楕円に変えると、点は一方の向きに広く、直交する向きには近く並べられます。",
+    "diagram": "A軸とB軸を決める → 差分をその向きへ回転 → 楕円距離 z を計算 → z≥1の候補を残す。"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-58-direction-compare.svg",
+    "alt": "円形の間隔と、横長の楕円間隔を使った点配置を左右に並べた比較図。",
+    "caption": "a=bなら円形、aとbが異なれば方向ごとの間隔が生まれる。模式図は説明用に制作、CC0 1.0。"
+  },
+  "numbers": {
+    "title": "二つの候補で楕円距離を比べる",
+    "setup": "デモ初期値 a=28px、b=12px、A軸角度0°。角度0°ではu=dx、v=dyなので、候補の差をそのまま割り算に使えます。",
+    "steps": [
+      {
+        "label": "1. 近づけない楕円を読む",
+        "calculation": "A点を中心に、横半径a=28px、縦半径b=12pxの楕円を考えます。楕円の外へ出る候補だけを通します。"
+      },
+      {
+        "label": "2. 候補Bを計算",
+        "calculation": "dx=20px、dy=8pxなら z=(20/28)²+(8/12)²≈0.510+0.444=0.955。1未満なのでBは棄却です。"
+      },
+      {
+        "label": "3. 候補Cを計算",
+        "calculation": "dx=24px、dy=8pxなら z=(24/28)²+(8/12)²≈0.735+0.444=1.179。1以上なのでCを採用できます。"
+      },
+      {
+        "label": "4. 境界上の候補",
+        "calculation": "dx=28px、dy=0pxなら z=(28/28)²+0²=1。境界ちょうどは採用します。"
+      },
+      {
+        "label": "5. 軸を回転する",
+        "calculation": "A軸を90°にすると、横方向と縦方向の役割が入れ替わります。a=28px、b=12pxなら、上下方向に広い間隔を求めます。"
+      }
+    ],
+    "noteTitle": "円の距離ではなく、楕円の距離",
+    "note": "uとvは候補と既存点の差をA・B軸へ回転した値です。aとbは軸方向ごとの最小間隔の目安です。zが小さい候補を捨てると、点が同じ場所へ重ならず方向の差が残ります。"
+  },
+  "code": "function normalizedGap(dx, dy, angle, a, b) {\n  const theta = angle * Math.PI / 180;\n  const u = dx * Math.cos(theta) + dy * Math.sin(theta);\n  const v = -dx * Math.sin(theta) + dy * Math.cos(theta);\n  return (u / a) ** 2 + (v / b) ** 2;\n}\nnormalizedGap(20, 8, 0, 28, 12); // 約0.955 → 1未満なので棄却\nnormalizedGap(24, 8, 0, 28, 12); // 約1.179 → 1以上なので採用",
+  "codeHighlight": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "demo": {
+    "title": "向きで点どうしの間隔を変える",
+    "caption": "Canvasは720×480px。初期値は a=28px、b=12px、A軸0°、試行16回、点半径2px、シード42。スライダー・色・表示補助を別々に動かせます。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;background:#f5f3ec;color:#263238;font:16px/1.5 system-ui,sans-serif}main{max-width:760px;margin:auto}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px;margin-bottom:12px}.control{display:block;padding:9px 10px;border:1px solid #cbd2ce;border-radius:10px;background:#fff}.control span{display:flex;justify-content:space-between;gap:7px;font-weight:650}output{font-variant-numeric:tabular-nums}input,select{width:100%;min-height:36px;margin-top:6px;accent-color:#315d62}select{padding:6px;border:1px solid #aeb8b5;border-radius:6px;background:#fff}input[type=checkbox]{width:20px;height:20px;vertical-align:middle}canvas{display:block;width:min(100%,720px);height:auto;aspect-ratio:3/2;border:1px solid #aab3af;border-radius:10px;background:#fff;touch-action:manipulation}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}button{min-height:44px;padding:8px 14px;border:1px solid #596970;border-radius:8px;background:#fff;color:#24333b;font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2673a3;outline-offset:2px}#readout{min-height:2.8em;padding:10px;border-radius:8px;background:#e7ece7;font-variant-numeric:tabular-nums}.hint{color:#4b585d;font-size:.92rem;margin-bottom:0}@media(max-width:520px){body{padding:8px}.controls{grid-template-columns:1fr 1fr;gap:7px}.control{padding:8px}.buttons button{flex:1}}@media(max-width:360px){.controls{grid-template-columns:1fr}}\n</style></head><body><main>\n<div class=\"controls\">\n<label class=\"control\" for=\"aGap\"><span>A軸方向の間隔 a <output id=\"aGapOut\">28px</output></span><input id=\"aGap\" type=\"range\" min=\"12\" max=\"40\" step=\"4\" value=\"28\"></label>\n<label class=\"control\" for=\"bGap\"><span>B軸方向の間隔 b <output id=\"bGapOut\">12px</output></span><input id=\"bGap\" type=\"range\" min=\"8\" max=\"28\" step=\"4\" value=\"12\"></label>\n<label class=\"control\" for=\"orientation\"><span>A軸の向き <output id=\"orientationOut\">0°</output></span><input id=\"orientation\" type=\"range\" min=\"-90\" max=\"90\" step=\"15\" value=\"0\"></label>\n<label class=\"control\" for=\"attempts\"><span>候補の試行 <output id=\"attemptsOut\">16回</output></span><input id=\"attempts\" type=\"range\" min=\"3\" max=\"28\" step=\"1\" value=\"16\"></label>\n<label class=\"control\" for=\"pointRadius\"><span>点の半径 <output id=\"pointRadiusOut\">2px</output></span><input id=\"pointRadius\" type=\"range\" min=\"1\" max=\"5\" step=\"1\" value=\"2\"></label>\n<label class=\"control\" for=\"seed\"><span>配置シード <output id=\"seedOut\">42</output></span><input id=\"seed\" type=\"number\" min=\"1\" max=\"999\" step=\"1\" value=\"42\"></label>\n<label class=\"control\" for=\"palette\"><span>配色</span><select id=\"palette\"><option value=\"paper\">紙と土</option><option value=\"ocean\">青い海</option><option value=\"night\">夜の灯り</option></select></label>\n<label class=\"control\" for=\"showEllipses\"><span>近づけない楕円 <output id=\"showEllipsesOut\">非表示</output></span><input id=\"showEllipses\" type=\"checkbox\"></label>\n<label class=\"control\" for=\"showAxes\"><span>方向の目印 <output id=\"showAxesOut\">非表示</output></span><input id=\"showAxes\" type=\"checkbox\"></label>\n</div>\n<canvas id=\"map\" width=\"720\" height=\"480\" role=\"img\" aria-label=\"楕円形の最小間隔を使う異方性Poisson-disk samplingのCanvasデモ\"></canvas>\n<div class=\"buttons\" aria-label=\"デモ操作\"><button id=\"shuffle\" type=\"button\">別の配置を生成</button><button id=\"reset\" type=\"button\">初期値に戻す</button><button id=\"save\" type=\"button\">PNG保存</button></div>\n<p id=\"readout\" aria-live=\"polite\"></p><p class=\"hint\">初期値は a=28px、b=12px、A軸0°、候補試行16回、シード42です。楕円は各点を中心にした「近づけない範囲」、線はA軸の向きを示します。PC・スマートフォンで使えるCanvasデモです。</p>\n<script>\nconst el={a:document.querySelector(\"#aGap\"),b:document.querySelector(\"#bGap\"),angle:document.querySelector(\"#orientation\"),k:document.querySelector(\"#attempts\"),radius:document.querySelector(\"#pointRadius\"),seed:document.querySelector(\"#seed\"),palette:document.querySelector(\"#palette\"),ellipses:document.querySelector(\"#showEllipses\"),axes:document.querySelector(\"#showAxes\"),canvas:document.querySelector(\"#map\"),readout:document.querySelector(\"#readout\")};\nconst W=720,H=480,CELL=.7,MAX_POINTS=1800;\nconst colors={paper:[\"#263238\",\"#49645d\",\"#98664b\",\"#bd893e\",\"#6c7992\"],ocean:[\"#123d50\",\"#236c7e\",\"#45a1a1\",\"#76c2bd\",\"#c1ded0\"],night:[\"#392a56\",\"#6755a7\",\"#bc6585\",\"#e09d58\",\"#f1d17c\"]};\nfunction rng(seed){let s=seed>>>0;return()=>{s=(1664525*s+1013904223)>>>0;return s/4294967296}}\nfunction makeGeometry(a,b,degrees){const theta=degrees*Math.PI/180,c=Math.cos(theta),s=Math.sin(theta),corners=[[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>({u:(x*c+y*s)/a,v:(-x*s+y*c)/b}));return{theta,c,s,minU:Math.min(...corners.map(p=>p.u)),maxU:Math.max(...corners.map(p=>p.u)),minV:Math.min(...corners.map(p=>p.v)),maxV:Math.max(...corners.map(p=>p.v))}}\nfunction toScreen(u,v,a,b,g){return{x:a*u*g.c-b*v*g.s,y:a*u*g.s+b*v*g.c}}\nfunction sample(seed,a,b,degrees,k){\n const random=rng(seed),g=makeGeometry(a,b,degrees),cols=Math.ceil((g.maxU-g.minU)/CELL)+1,rows=Math.ceil((g.maxV-g.minV)/CELL)+1,grid=new Int32Array(cols*rows);grid.fill(-1);\n const points=[],active=[];\n function cell(p){return{x:Math.floor((p.u-g.minU)/CELL),y:Math.floor((p.v-g.minV)/CELL)}}\n function add(p){const pos=toScreen(p.u,p.v,a,b,g),i=points.length;p.x=pos.x;p.y=pos.y;points.push(p);active.push(i);const c=cell(p);grid[c.y*cols+c.x]=i}\n function valid(q){const c=cell(q);for(let gy=Math.max(0,c.y-2);gy<=Math.min(rows-1,c.y+2);gy++)for(let gx=Math.max(0,c.x-2);gx<=Math.min(cols-1,c.x+2);gx++){const i=grid[gy*cols+gx];if(i>=0){const p=points[i],du=q.u-p.u,dv=q.v-p.v;if(du*du+dv*dv<1)return false}}return true}\n const first=makeGeometry(a,b,degrees),p0=toScreen(random()*W/a,random()*H/b,a,b,first);\n // 最初の点は画面内の一様な座標を使う\n const x0=random()*W,y0=random()*H,initial={u:(x0*g.c+y0*g.s)/a,v:(-x0*g.s+y0*g.c)/b};\n add(initial);\n while(active.length&&points.length<MAX_POINTS){const slot=Math.floor(random()*active.length),origin=points[active[slot]];let accepted=false;for(let n=0;n<k;n++){const phi=random()*Math.PI*2,radial=Math.sqrt(1+3*random()),q={u:origin.u+radial*Math.cos(phi),v:origin.v+radial*Math.sin(phi)};const pos=toScreen(q.u,q.v,a,b,g);q.x=pos.x;q.y=pos.y;if(q.x<0||q.x>=W||q.y<0||q.y>=H)continue;if(valid(q)){add(q);accepted=true;break}}if(!accepted)active.splice(slot,1)}\n return{points,g};\n}\nfunction draw(){\n const a=Number(el.a.value),b=Number(el.b.value),degrees=Number(el.angle.value),k=Number(el.k.value),radius=Number(el.radius.value),seed=Math.max(1,Math.min(999,Number(el.seed.value)||1)),result=sample(seed,a,b,degrees,k),ctx=el.canvas.getContext(\"2d\"),g=result.g;\n ctx.fillStyle=\"#f5f3ec\";ctx.fillRect(0,0,W,H);\n if(el.ellipses.checked){ctx.strokeStyle=\"rgba(45,118,111,.22)\";ctx.lineWidth=1;for(const p of result.points){ctx.beginPath();ctx.ellipse(p.x,p.y,a,b,g.theta,0,Math.PI*2);ctx.stroke()}}\n if(el.axes.checked){ctx.strokeStyle=\"rgba(213,107,79,.65)\";ctx.lineWidth=1;for(const p of result.points){ctx.beginPath();ctx.moveTo(p.x-8*g.c,p.y-8*g.s);ctx.lineTo(p.x+8*g.c,p.y+8*g.s);ctx.stroke()}}\n const palette=colors[el.palette.value];result.points.forEach((p,i)=>{ctx.beginPath();ctx.fillStyle=palette[i%palette.length];ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill()});\n document.querySelector(\"#aGapOut\").textContent=a+\"px\";document.querySelector(\"#bGapOut\").textContent=b+\"px\";document.querySelector(\"#orientationOut\").textContent=degrees+\"°\";document.querySelector(\"#attemptsOut\").textContent=k+\"回\";document.querySelector(\"#pointRadiusOut\").textContent=radius+\"px\";document.querySelector(\"#seedOut\").textContent=String(seed);document.querySelector(\"#showEllipsesOut\").textContent=el.ellipses.checked?\"表示\":\"非表示\";document.querySelector(\"#showAxesOut\").textContent=el.axes.checked?\"表示\":\"非表示\";\n el.readout.textContent=result.points.length+\"点を配置。回転後の差分を a=\"+a+\"px、b=\"+b+\"px で割り、楕円距離 z=(u/a)²+(v/b)² が1未満なら候補を棄却します。1点につき最大\"+k+\"回試します。\";\n}\nfor(const input of [el.a,el.b,el.angle,el.k,el.radius,el.seed,el.palette,el.ellipses,el.axes]){input.addEventListener(\"input\",draw);input.addEventListener(\"change\",draw)}\ndocument.querySelector(\"#shuffle\").addEventListener(\"click\",()=>{const value=Number(el.seed.value)||42;el.seed.value=value>=999?1:value+1;draw()});\ndocument.querySelector(\"#reset\").addEventListener(\"click\",()=>{el.a.value=\"28\";el.b.value=\"12\";el.angle.value=\"0\";el.k.value=\"16\";el.radius.value=\"2\";el.seed.value=\"42\";el.palette.value=\"paper\";el.ellipses.checked=false;el.axes.checked=false;draw()});\ndocument.querySelector(\"#save\").addEventListener(\"click\",()=>el.canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement(\"a\");a.href=URL.createObjectURL(blob);a.download=\"day58-anisotropic-poisson.png\";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}));\naddEventListener(\"message\",event=>{const message=event.data;if(!message||message.type!==\"gal-experiment\"||!Array.isArray(message.controls))return;for(const item of message.controls){const control=document.querySelector(item.selector);if(control){if(control.type===\"checkbox\")control.checked=item.value===\"true\";else control.value=item.value;control.dispatchEvent(new Event(\"input\",{bubbles:true}));control.dispatchEvent(new Event(\"change\",{bubbles:true}))}}});\ndraw();\n</script></main></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "1. 円と楕円を見比べる",
+      "action": "a=28px、b=12px、A軸0°、試行16回、シード42の点配置を見ます。近づけない楕円と方向の目印を表示してください。",
+      "observe": "点は横方向に広く、縦方向に近く並びます。円形のDay 56と違い、どちら向きに余白が広いですか？",
+      "demoState": [
+        {
+          "selector": "#aGap",
+          "value": "28"
+        },
+        {
+          "selector": "#bGap",
+          "value": "12"
+        },
+        {
+          "selector": "#orientation",
+          "value": "0"
+        },
+        {
+          "selector": "#attempts",
+          "value": "16"
+        },
+        {
+          "selector": "#seed",
+          "value": "42"
+        },
+        {
+          "selector": "#showEllipses",
+          "value": "true"
+        },
+        {
+          "selector": "#showAxes",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "title": "2. 方向だけを回す",
+      "action": "間隔 a=28px、b=12pxはそのままに、A軸を45°へ回します。",
+      "observe": "禁止範囲も点の並びも斜めになります。目印の線と、点の列の向きを見比べます。",
+      "demoState": [
+        {
+          "selector": "#orientation",
+          "value": "45"
+        }
+      ]
+    },
+    {
+      "title": "3. 円に戻す",
+      "action": "aとbをどちらも20px、角度を0°にします。",
+      "observe": "楕円は円になり、方向ごとの差が弱まります。方向の目印を消して点だけを見るとどうでしょう。",
+      "demoState": [
+        {
+          "selector": "#aGap",
+          "value": "20"
+        },
+        {
+          "selector": "#bGap",
+          "value": "20"
+        },
+        {
+          "selector": "#orientation",
+          "value": "0"
+        },
+        {
+          "selector": "#showAxes",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "title": "4. 差を大きくする",
+      "action": "a=40px、b=8px、A軸−45°にします。",
+      "observe": "候補を通しにくい長い軸と、短い軸がはっきり分かれ、斜めの流れが強くなります。点数ではなく「許される方向」を観察します。",
+      "demoState": [
+        {
+          "selector": "#aGap",
+          "value": "40"
+        },
+        {
+          "selector": "#bGap",
+          "value": "8"
+        },
+        {
+          "selector": "#orientation",
+          "value": "-45"
+        },
+        {
+          "selector": "#showEllipses",
+          "value": "true"
+        },
+        {
+          "selector": "#showAxes",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "title": "5. 候補を試す回数を比べる",
+      "action": "a=28px、b=12px、角度0°へ戻し、候補試行を3回にします。その後、24回に変えます。",
+      "observe": "試行を増やすと空きが埋まる機会は増えますが、点の間隔条件 z≥1 は変わりません。",
+      "demoState": [
+        {
+          "selector": "#aGap",
+          "value": "28"
+        },
+        {
+          "selector": "#bGap",
+          "value": "12"
+        },
+        {
+          "selector": "#orientation",
+          "value": "0"
+        },
+        {
+          "selector": "#attempts",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "title": "6. 自分の方向模様を保存",
+      "action": "a=32px、b=12px、角度30°、試行20回、シード83、点半径3px、青い海の配色にし、楕円と目印を消してPNG保存します。",
+      "observe": "同じ楕円距離ルールで作った模様を、配色と点の大きさで作品に整えます。角度やシードを変えた版も比べてみましょう。",
+      "demoState": [
+        {
+          "selector": "#aGap",
+          "value": "32"
+        },
+        {
+          "selector": "#bGap",
+          "value": "12"
+        },
+        {
+          "selector": "#orientation",
+          "value": "30"
+        },
+        {
+          "selector": "#attempts",
+          "value": "20"
+        },
+        {
+          "selector": "#seed",
+          "value": "83"
+        },
+        {
+          "selector": "#pointRadius",
+          "value": "3"
+        },
+        {
+          "selector": "#palette",
+          "value": "ocean"
+        },
+        {
+          "selector": "#showEllipses",
+          "value": "false"
+        },
+        {
+          "selector": "#showAxes",
+          "value": "false"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Piet Mondrian",
+    "work": "Composition with red, black, blue, and yellow, 1928",
+    "context": "Wikimedia CommonsはPiet Mondrianの1928年の絵画《Composition with red, black, blue, and yellow》を掲載し、作品画像にPublic Domainを示しています。作者は1944年没です。",
+    "relation": "画面内の水平線・垂直線の向きを見つけ、向きが視覚のリズムを変える点に注目します。この絵画は異方性Poisson-disk samplingで作られたものではなく、方向を観察するための視覚例です。",
+    "highlight": "黒い水平線・垂直線と、長方形の幅を見比べます。点の近さを向きで変えるデモと、線の方向が画面の構成を作る絵を比べましょう。",
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品名・作者・制作年・Public Domain表記",
+        "url": "https://commons.wikimedia.org/wiki/File:Mondrian,_Compositie_met_rood,_geel_en_blauw.jpg"
+      },
+      {
+        "source": "Wikimedia Commons",
+        "label": "冬の森の木の幹・撮影者・CC0 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Winter_tree_trunks.JPG"
+      },
+      {
+        "source": "Feng, Hotz, Hamann & Joy",
+        "label": "Anisotropic Noise Samples, IEEE TVCG 2008",
+        "url": "https://web.cs.ucdavis.edu/~hamann/FengHotzHamannJoyIEEE_TVCGRevisionAsAccepted06222007.pdf"
+      }
+    ],
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/85/Mondrian%2C_Compositie_met_rood%2C_geel_en_blauw.jpg",
+      "alt": "Piet Mondrianの抽象画《Composition with red, black, blue, and yellow》。黒い水平・垂直線が白い区画を分け、赤・青・黄の面が置かれている。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mondrian,_Compositie_met_rood,_geel_en_blauw.jpg",
+      "license": "Public Domain",
+      "credit": "Piet Mondrian, Composition with red, black, blue, and yellow, 1928; image via Wikimedia Commons; Public Domain Mark 1.0."
+    },
+    "realWorldExample": {
+      "title": "森の木の幹に見る縦方向",
+      "description": "冬の森の写真では、複数の木の幹が縦に伸び、左右方向には幹ごとの間隔が見えます。",
+      "relation": "木の成長は生態や環境によるもので、サンプリング算法とは別の現象です。幹の向きと左右の間隔を観察し、点の最小間隔を方向で変える考え方と見比べます。",
+      "visual": {
+        "src": "./assets/day-58-winter-trees.svg",
+        "alt": "アイルランドの冬の森で複数の木の幹が縦に伸び、幹の左右に異なる間隔がある写真。",
+        "caption": "Photo: Robertupeksa, Winter tree trunks, Wikimedia Commons, CC0 1.0. 森林は算法で作られたものではなく、方向の観察例です。"
+      }
+    }
+  },
+  "extensionVisual": {
+    "src": "./assets/day-58-ellipse-metric.svg",
+    "alt": "点ごとに向きと長さを持つ楕円を重ね、距離条件を方向へ広げた図。",
+    "caption": "次は方向そのものを場所ごとに変える方向場へ。図は説明用に制作、CC0 1.0。"
+  },
+  "extension": {
+    "title": "場所ごとに方向を変える",
+    "keywords": [
+      "anisotropic Poisson-disk sampling",
+      "ellipse metric",
+      "directional spacing",
+      "blue noise",
+      "楕円距離"
+    ],
+    "next": "今回はA軸の向きを画面全体で固定しました。次は場所ごとに向きが曲がる方向場を使い、点の列が流れに沿って変わる方法へ進めます。"
+  }
+}
