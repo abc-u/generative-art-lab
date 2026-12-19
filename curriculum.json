@@ -477,6 +477,14 @@
       "description": "密度マップで、場所ごとの点の間隔を変える",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 58,
+      "title": "Anisotropic Poisson-Disk Sampling: Directional Spacing",
+      "topic": "異方性ポアソン・サンプリング",
+      "description": "方向ごとに楕円形の最小間隔を設定し、向きのあるランダムな点模様をつくる。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
