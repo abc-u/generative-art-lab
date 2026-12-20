@@ -1,0 +1,319 @@
+{
+  "day": 59,
+  "status": "published",
+  "title": "Spatially Varying Anisotropic Poisson-Disk Sampling: Direction Fields",
+  "subtitle": "場所ごとに楕円の向きを変えて、流れのある点配置をつくる",
+  "topic": "局所方向場",
+  "phase": 4,
+  "minutes": 19,
+  "level": "初級",
+  "algorithm": "方向場に沿う異方性Poisson-disk samplingは、画面の場所ごとに楕円の向きを変えながら、近づきすぎる点を棄却する方法です。候補と既存点の中点で角度θを読み、差分を楕円の軸へ回転して z=(u/a)²+(v/b)² を計算します。zが1以上の候補だけを採用し、1未満は捨てます。点から楕円環の候補を最大k回試す、方向場を使った学習用の簡略版です。",
+  "applications": "風や草の流れに沿う点模様、うねる木目、流線を感じる背景、方向データの可視化に使えます。点の禁止楕円の向きが場所ごとに変わると、点群の視覚的な流れも曲がります。",
+  "prerequisites": "Day 56のポアソンディスク、Day 57の可変間隔、Day 58の固定方向の異方性サンプリングを知っていると追いやすくなります。",
+  "connection": "Day 58は楕円の長軸を画面全体で同じ角度に固定しました。今日は同じ楕円距離を使い、位置から角度を返す方向場を加えます。空間によって向きが少しずつ変わる点配置へ進みます。",
+  "ruleSummary": "候補と既存点の中点でθを読み、差分を回転。楕円距離zが1以上の候補だけ採用。",
+  "ruleCode": "θ=θ(中点)、z=(u/a)²+(v/b)²。z≥1は採用、z<1は棄却。",
+  "codeNote": "初期値は a=30px、b=10px、波の振れ60°。x=180pxでは θ=60°、差分(0,20)の楕円距離は約1.333です。",
+  "goalTitle": "同じ楕円でも、場所が変わると向きはどうなる？",
+  "algorithmVisual": {
+    "src": "./assets/day-59-field-algorithm.svg",
+    "alt": "左から右へ角度が変化する方向場に沿い、長軸の向きが少しずつ回転する禁止楕円と点が並ぶ図。",
+    "caption": "候補と既存点の中点で局所角度を読み、同じ楕円距離で採否を決めます。説明用に制作、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "草の葉の向きに合わせて、小石を置く",
+    "story": "風に押された草むらでは、葉の向きが場所ごとに少しずつ変わります。そこへ小石を置くと想像し、葉の向きに沿って小石の周りの「置けない余白」を回します。余白が場所ごとに向きを変えるので、小石の列にもゆるい流れが生まれます。",
+    "visual": "画面の左では横向き、中央では斜め、右では反対向きに傾く楕円を見ます。候補点の場所に応じて、その場の楕円を使って近さを判断します。",
+    "diagram": "位置(x,y)から角度θを得る → 候補との差分を中点の軸へ回転 → zを計算 → z≥1なら採用。"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-59-field-modes.svg",
+    "alt": "水平・波状・渦状の3つの方向場を並べ、各場所で異なる向きの矢印と楕円を描いた比較図。",
+    "caption": "方向場は場所ごとに向きを返します。矢印は軸の向きを示す模式図、CC0 1.0。"
+  },
+  "numbers": {
+    "title": "中点の角度で、候補を判定する",
+    "setup": "Canvas幅W=720px、波の振れ60°、基準角0°、a=30px、b=10px。波の角度は θ(x)=0°+60°×sin(2πx/720) です。比較する二点の中点はx=180pxに置きます。",
+    "steps": [
+      {
+        "label": "1. 中点の向きを読む",
+        "calculation": "x=180pxなら 2π×180/720=π/2、sin(π/2)=1。したがって中点の角度θ=60°です。"
+      },
+      {
+        "label": "2. 差分を軸に回転",
+        "calculation": "A=(180,240)、候補B=(180,260)なら dx=0、dy=20。u=dx cos60°+dy sin60°=17.32、v=−dx sin60°+dy cos60°=10です。"
+      },
+      {
+        "label": "3. 楕円距離を比べる",
+        "calculation": "z=(17.32/30)²+(10/10)²≈0.333+1=1.333。1以上なので、Bを採用できます。"
+      },
+      {
+        "label": "4. 近い候補も試す",
+        "calculation": "B=(180,248)なら dx=0、dy=8。u≈6.93、v=4、z≈(6.93/30)²+(4/10)²≈0.213。1未満なので棄却です。"
+      },
+      {
+        "label": "5. 別の場所へ移る",
+        "calculation": "x=540pxでは sin(3π/2)=−1となりθ=−60°です。軸の向きは180°で同じ線になるため、左右の端へ向けて楕円がなめらかに回ります。"
+      }
+    ],
+    "noteTitle": "中点で角度を読む理由",
+    "note": "二点の間で方向が変わるため、候補点だけの角度ではなくペアの中点の角度を使います。これは局所方向場を扱うための近似です。方向が急に変わる場所では、厳密な測地距離との違いが出ることがあります。"
+  },
+  "code": "function thetaAt(x, baseDeg, swingDeg) {\n  return (baseDeg + swingDeg * Math.sin(2 * Math.PI * x / 720)) * Math.PI / 180;\n}\nfunction score(dx, dy, theta, a, b) {\n  const u = dx * Math.cos(theta) + dy * Math.sin(theta);\n  const v = -dx * Math.sin(theta) + dy * Math.cos(theta);\n  return (u / a) ** 2 + (v / b) ** 2;\n}\nconst theta = thetaAt(180, 0, 60); // 60°\nconst z = score(0, 20, theta, 30, 10); // 約1.333 → 採用",
+  "codeHighlight": [
+    1,
+    2,
+    4,
+    5,
+    6,
+    7,
+    9,
+    10
+  ],
+  "demo": {
+    "title": "場所に合わせて点の流れを曲げる",
+    "caption": "初期値は a=30px、b=10px、波状の方向場、振れ60°、基準角0°、候補試行16回、シード42です。方向場、楕円、マーク、配色を独立して変更できます。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;background:#f6f3eb;color:#27373a;font:16px/1.5 system-ui,sans-serif}main{max-width:780px;margin:auto}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:12px}.control{display:block;padding:8px 10px;border:1px solid #cbd2ce;border-radius:10px;background:#fff}.control span{display:flex;justify-content:space-between;gap:6px;font-weight:650}output{font-variant-numeric:tabular-nums}input,select{width:100%;min-height:38px;margin-top:5px;accent-color:#376d73}select{padding:5px;border:1px solid #aeb8b5;border-radius:6px;background:#fff}canvas{display:block;width:100%;height:auto;aspect-ratio:3/2;border:1px solid #aab3af;border-radius:10px;background:#fff;touch-action:manipulation}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}button{min-height:44px;padding:8px 13px;border:1px solid #52676b;border-radius:8px;background:#fff;color:#27373a;font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2673a3;outline-offset:2px}#readout{min-height:3em;padding:10px;border-radius:8px;background:#e7ece7;font-variant-numeric:tabular-nums}.hint{margin-bottom:0;color:#536166;font-size:.92rem}@media(max-width:520px){body{padding:8px}.controls{grid-template-columns:1fr 1fr;gap:7px}.control{padding:7px}.buttons button{flex:1}}@media(max-width:360px){.controls{grid-template-columns:1fr}}\n</style></head><body><main>\n<div class=\"controls\">\n<label class=\"control\" for=\"aGap\"><span>楕円の長軸 a <output id=\"aOut\">30px</output></span><input id=\"aGap\" type=\"range\" min=\"18\" max=\"42\" step=\"2\" value=\"30\"></label>\n<label class=\"control\" for=\"bGap\"><span>楕円の短軸 b <output id=\"bOut\">10px</output></span><input id=\"bGap\" type=\"range\" min=\"8\" max=\"18\" step=\"2\" value=\"10\"></label>\n<label class=\"control\" for=\"field\"><span>方向場</span><select id=\"field\"><option value=\"wave\">波状</option><option value=\"vortex\">渦状</option><option value=\"horizontal\">水平</option><option value=\"vertical\">垂直</option></select></label>\n<label class=\"control\" for=\"swing\"><span>波の振れ <output id=\"swingOut\">60°</output></span><input id=\"swing\" type=\"range\" min=\"0\" max=\"80\" step=\"5\" value=\"60\"></label>\n<label class=\"control\" for=\"curl\"><span>渦の強さ <output id=\"curlOut\">100%</output></span><input id=\"curl\" type=\"range\" min=\"0\" max=\"100\" step=\"10\" value=\"100\"></label>\n<label class=\"control\" for=\"base\"><span>基準角 <output id=\"baseOut\">0°</output></span><input id=\"base\" type=\"range\" min=\"0\" max=\"165\" step=\"15\" value=\"0\"></label>\n<label class=\"control\" for=\"attempts\"><span>候補試行 <output id=\"attemptsOut\">16回</output></span><input id=\"attempts\" type=\"range\" min=\"4\" max=\"28\" step=\"4\" value=\"16\"></label>\n<label class=\"control\" for=\"seed\"><span>シード <output id=\"seedOut\">42</output></span><input id=\"seed\" type=\"number\" min=\"1\" max=\"999\" step=\"1\" value=\"42\"></label>\n<label class=\"control\" for=\"size\"><span>点・線の太さ <output id=\"sizeOut\">3px</output></span><input id=\"size\" type=\"range\" min=\"2\" max=\"6\" step=\"1\" value=\"3\"></label>\n<label class=\"control\" for=\"marks\"><span>描画マーク</span><select id=\"marks\"><option value=\"dots\">点</option><option value=\"strokes\">短い線</option></select></label>\n<label class=\"control\" for=\"palette\"><span>配色</span><select id=\"palette\"><option value=\"paper\">紙と土</option><option value=\"teal\">青緑</option><option value=\"violet\">紫</option></select></label>\n<label class=\"control\" for=\"showField\"><span>方向の矢印 <output id=\"fieldOut\">表示</output></span><input id=\"showField\" type=\"checkbox\" checked></label>\n<label class=\"control\" for=\"showEllipses\"><span>禁止楕円 <output id=\"ellipseOut\">非表示</output></span><input id=\"showEllipses\" type=\"checkbox\"></label>\n</div>\n<canvas id=\"map\" width=\"720\" height=\"480\" role=\"img\" aria-label=\"場所で方向が変わる異方性Poisson-disk samplingのCanvasデモ\"></canvas>\n<div class=\"buttons\" aria-label=\"デモ操作\"><button id=\"shuffle\" type=\"button\">別の点配置</button><button id=\"reset\" type=\"button\">初期値に戻す</button><button id=\"save\" type=\"button\">PNG保存</button></div>\n<p id=\"readout\" aria-live=\"polite\"></p><p class=\"hint\">楕円は近づけない範囲です。候補は選んだ点の楕円環から作り、各点との中点で読んだ方向の楕円距離が1以上なら採用します。波状場はθ=基準角+振れ×sin(2πx/720)。</p>\n<script>\nconst el={a:document.querySelector(\"#aGap\"),b:document.querySelector(\"#bGap\"),field:document.querySelector(\"#field\"),swing:document.querySelector(\"#swing\"),curl:document.querySelector(\"#curl\"),base:document.querySelector(\"#base\"),attempts:document.querySelector(\"#attempts\"),seed:document.querySelector(\"#seed\"),size:document.querySelector(\"#size\"),marks:document.querySelector(\"#marks\"),palette:document.querySelector(\"#palette\"),showField:document.querySelector(\"#showField\"),showEllipses:document.querySelector(\"#showEllipses\"),canvas:document.querySelector(\"#map\"),readout:document.querySelector(\"#readout\")};\nconst W=720,H=480,MAX_POINTS=1200;\nconst palettes={paper:[\"#29423f\",\"#51786f\",\"#ad694e\",\"#ce9b45\",\"#738293\"],teal:[\"#123f46\",\"#177c79\",\"#53aaa0\",\"#9dcfc3\",\"#dfede2\"],violet:[\"#392c55\",\"#66559b\",\"#a3659d\",\"#d17d83\",\"#e7b574\"]};\nfunction rng(seed){let s=seed>>>0;return()=>{s=(1664525*s+1013904223)>>>0;return s/4294967296}}\nfunction wrapHalfTurn(a){return ((a+Math.PI/2)%Math.PI+Math.PI)%Math.PI-Math.PI/2}\nfunction angleAt(x,y,field,baseDeg,swingDeg,curlPct){\n const base=baseDeg*Math.PI/180;\n if(field===\"vertical\")return base+Math.PI/2;\n if(field===\"wave\")return base+swingDeg*Math.PI/180*Math.sin(2*Math.PI*x/W);\n if(field===\"vortex\"){\n  const dx=x-W/2,dy=y-H/2;\n  if(Math.hypot(dx,dy)<1)return base;\n  const tangent=Math.atan2(dy,dx)+Math.PI/2;\n  return base+wrapHalfTurn(tangent-base)*curlPct/100;\n }\n return base;\n}\nfunction metricScore(dx,dy,theta,a,b){\n const u=dx*Math.cos(theta)+dy*Math.sin(theta);\n const v=-dx*Math.sin(theta)+dy*Math.cos(theta);\n return (u/a)**2+(v/b)**2;\n}\nfunction sample(seed,a,b,k,field,baseDeg,swingDeg,curlPct){\n const random=rng(seed),cell=Math.max(6,a/2),cols=Math.ceil(W/cell),grid=new Map(),points=[],active=[];\n function add(p){p.theta=angleAt(p.x,p.y,field,baseDeg,swingDeg,curlPct);const i=points.length;points.push(p);active.push(i);const gx=Math.floor(p.x/cell),gy=Math.floor(p.y/cell),key=gy*cols+gx;if(!grid.has(key))grid.set(key,[]);grid.get(key).push(i)}\n function okay(q){const gx=Math.floor(q.x/cell),gy=Math.floor(q.y/cell),range=Math.ceil(a/cell)+1;\n  for(let y=Math.max(0,gy-range);y<=Math.min(Math.ceil(H/cell),gy+range);y++)for(let x=Math.max(0,gx-range);x<=Math.min(cols-1,gx+range);x++){\n   const list=grid.get(y*cols+x);if(!list)continue;\n   for(const i of list){const p=points[i],dx=q.x-p.x,dy=q.y-p.y,theta=angleAt((q.x+p.x)/2,(q.y+p.y)/2,field,baseDeg,swingDeg,curlPct);if(metricScore(dx,dy,theta,a,b)<1)return false}\n  }return true\n }\n const first={x:random()*W,y:random()*H};add(first);\n while(active.length&&points.length<MAX_POINTS){\n  const slot=Math.floor(random()*active.length),origin=points[active[slot]],theta=angleAt(origin.x,origin.y,field,baseDeg,swingDeg,curlPct);let accepted=false;\n  for(let n=0;n<k;n++){\n   const alpha=random()*Math.PI*2,r=Math.sqrt(1+random()*3),lx=a*r*Math.cos(alpha),ly=b*r*Math.sin(alpha);\n   const q={x:origin.x+lx*Math.cos(theta)-ly*Math.sin(theta),y:origin.y+lx*Math.sin(theta)+ly*Math.cos(theta)};\n   if(q.x<0||q.x>=W||q.y<0||q.y>=H)continue;\n   if(okay(q)){add(q);accepted=true;break}\n  }\n  if(!accepted)active.splice(slot,1);\n }\n return points;\n}\nfunction draw(){\n const a=Number(el.a.value),b=Number(el.b.value),field=el.field.value,swing=Number(el.swing.value),curl=Number(el.curl.value),base=Number(el.base.value),k=Number(el.attempts.value),seed=Math.max(1,Math.min(999,Number(el.seed.value)||1)),size=Number(el.size.value);\n const points=sample(seed,a,b,k,field,base,swing,curl),ctx=el.canvas.getContext(\"2d\");\n ctx.fillStyle=\"#f6f3eb\";ctx.fillRect(0,0,W,H);\n if(el.showField.checked){\n  for(let y=34;y<H;y+=70)for(let x=34;x<W;x+=70){const t=angleAt(x,y,field,base,swing,curl);ctx.save();ctx.translate(x,y);ctx.rotate(t);ctx.strokeStyle=\"rgba(31,111,119,.58)\";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(12,0);ctx.moveTo(8,-4);ctx.lineTo(12,0);ctx.lineTo(8,4);ctx.stroke();ctx.restore()}\n }\n if(el.showEllipses.checked){\n  const step=Math.max(1,Math.ceil(points.length/110));ctx.strokeStyle=\"rgba(178,91,65,.38)\";ctx.lineWidth=1;\n  for(let i=0;i<points.length;i+=step){const p=points[i];ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.theta);ctx.beginPath();ctx.ellipse(0,0,a,b,0,0,Math.PI*2);ctx.stroke();ctx.restore()}\n }\n const colors=palettes[el.palette.value];\n points.forEach((p,i)=>{ctx.strokeStyle=colors[i%colors.length];ctx.fillStyle=colors[i%colors.length];ctx.lineWidth=size;if(el.marks.value===\"strokes\"){ctx.beginPath();ctx.moveTo(p.x-5*Math.cos(p.theta),p.y-5*Math.sin(p.theta));ctx.lineTo(p.x+5*Math.cos(p.theta),p.y+5*Math.sin(p.theta));ctx.stroke()}else{ctx.beginPath();ctx.arc(p.x,p.y,size,0,Math.PI*2);ctx.fill()}});\n const waveLeft=angleAt(180,H/2,\"wave\",base,swing,curl)*180/Math.PI,waveRight=angleAt(540,H/2,\"wave\",base,swing,curl)*180/Math.PI;\n el.readout.textContent=points.length+\"点を配置。点ペアの中点で局所角度を読む簡略判定です。波状場ならx=180pxは\"+waveLeft.toFixed(0)+\"°、x=540pxは\"+waveRight.toFixed(0)+\"°です。\";\n document.querySelector(\"#aOut\").textContent=a+\"px\";document.querySelector(\"#bOut\").textContent=b+\"px\";document.querySelector(\"#swingOut\").textContent=swing+\"°\";document.querySelector(\"#curlOut\").textContent=curl+\"%\";document.querySelector(\"#baseOut\").textContent=base+\"°\";document.querySelector(\"#attemptsOut\").textContent=k+\"回\";document.querySelector(\"#seedOut\").textContent=String(seed);document.querySelector(\"#sizeOut\").textContent=size+\"px\";document.querySelector(\"#fieldOut\").textContent=el.showField.checked?\"表示\":\"非表示\";document.querySelector(\"#ellipseOut\").textContent=el.showEllipses.checked?\"表示\":\"非表示\";\n}\nfor(const input of [el.a,el.b,el.field,el.swing,el.curl,el.base,el.attempts,el.seed,el.size,el.marks,el.palette,el.showField,el.showEllipses]){input.addEventListener(\"input\",draw);input.addEventListener(\"change\",draw)}\ndocument.querySelector(\"#shuffle\").addEventListener(\"click\",()=>{const n=Number(el.seed.value)||42;el.seed.value=n>=999?1:n+1;draw()});\ndocument.querySelector(\"#reset\").addEventListener(\"click\",()=>{el.a.value=\"30\";el.b.value=\"10\";el.field.value=\"wave\";el.swing.value=\"60\";el.curl.value=\"100\";el.base.value=\"0\";el.attempts.value=\"16\";el.seed.value=\"42\";el.size.value=\"3\";el.marks.value=\"dots\";el.palette.value=\"paper\";el.showField.checked=true;el.showEllipses.checked=false;draw()});\ndocument.querySelector(\"#save\").addEventListener(\"click\",()=>el.canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement(\"a\");a.href=URL.createObjectURL(blob);a.download=\"day-59-direction-field.png\";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}));\naddEventListener(\"message\",event=>{const m=event.data;if(!m||m.type!==\"gal-experiment\"||!Array.isArray(m.controls))return;for(const item of m.controls){const c=document.querySelector(item.selector);if(c){if(c.type===\"checkbox\")c.checked=item.value===\"true\";else c.value=item.value;c.dispatchEvent(new Event(\"input\",{bubbles:true}));c.dispatchEvent(new Event(\"change\",{bubbles:true}))}}});\ndraw();\n</script></main></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "1. 固定方向と波状の方向場",
+      "action": "初期値 a=30px、b=10px、波状60°、基準角0°、試行16回、シード42で表示します。方向の矢印をオンにします。",
+      "observe": "左・中央・右で楕円の向きが変わり、点の列も少しずつ曲がります。Day 58の固定角度と違う部分を探してください。",
+      "demoState": [
+        {
+          "selector": "#aGap",
+          "value": "30"
+        },
+        {
+          "selector": "#bGap",
+          "value": "10"
+        },
+        {
+          "selector": "#field",
+          "value": "wave"
+        },
+        {
+          "selector": "#swing",
+          "value": "60"
+        },
+        {
+          "selector": "#base",
+          "value": "0"
+        },
+        {
+          "selector": "#attempts",
+          "value": "16"
+        },
+        {
+          "selector": "#seed",
+          "value": "42"
+        },
+        {
+          "selector": "#showField",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "title": "2. 波の振れを弱める",
+      "action": "波状のまま振れを15°に下げ、同じシードで比べます。",
+      "observe": "楕円の向きの差が小さくなり、流れがより水平に見えます。点間隔の式ではなく、θの変化量を変えた結果です。",
+      "demoState": [
+        {
+          "selector": "#field",
+          "value": "wave"
+        },
+        {
+          "selector": "#swing",
+          "value": "15"
+        },
+        {
+          "selector": "#seed",
+          "value": "42"
+        }
+      ]
+    },
+    {
+      "title": "3. 強い曲がりと極端な値",
+      "action": "振れを80°に上げ、続けて0°にもします。",
+      "observe": "80°では場所ごとの向きが大きく変わり、0°では基準角だけの固定方向になります。急な方向変化の場所で模様が乱れやすい点にも注目します。",
+      "demoState": [
+        {
+          "selector": "#field",
+          "value": "wave"
+        },
+        {
+          "selector": "#swing",
+          "value": "80"
+        },
+        {
+          "selector": "#seed",
+          "value": "42"
+        }
+      ]
+    },
+    {
+      "title": "4. 渦の方向場に切り替える",
+      "action": "方向場を「渦状」にし、渦の強さを100%、基準角を0°にします。",
+      "observe": "中央の周りを回る流れが現れます。中央では方向が定まりにくく、矢印の向きが急に変わるため、外側と同じ品質ではないことを見つけます。",
+      "demoState": [
+        {
+          "selector": "#field",
+          "value": "vortex"
+        },
+        {
+          "selector": "#curl",
+          "value": "100"
+        },
+        {
+          "selector": "#base",
+          "value": "0"
+        },
+        {
+          "selector": "#showField",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "title": "5. 形と見え方を組み合わせる",
+      "action": "方向場を渦状、a=36px、b=10px、渦の強さ70%、マークを短い線、紫の配色にします。",
+      "observe": "点の代わりに局所方向に沿う線が並び、場の流れが見えやすくなります。短い線は点配置を変えず、描画表現だけを変えます。",
+      "demoState": [
+        {
+          "selector": "#field",
+          "value": "vortex"
+        },
+        {
+          "selector": "#aGap",
+          "value": "36"
+        },
+        {
+          "selector": "#bGap",
+          "value": "10"
+        },
+        {
+          "selector": "#curl",
+          "value": "70"
+        },
+        {
+          "selector": "#marks",
+          "value": "strokes"
+        },
+        {
+          "selector": "#palette",
+          "value": "violet"
+        },
+        {
+          "selector": "#showEllipses",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "title": "6. 自分の流れを保存",
+      "action": "波状、a=34px、b=12px、振れ65°、基準角25°、試行20回、シード113、短い線、青緑の配色にします。補助表示を消してPNG保存します。",
+      "observe": "表示を消した後も点の配置は同じです。シードだけを変えた作品と見比べ、同じ方向場が違う点模様をどう作るか比べてください。",
+      "demoState": [
+        {
+          "selector": "#field",
+          "value": "wave"
+        },
+        {
+          "selector": "#aGap",
+          "value": "34"
+        },
+        {
+          "selector": "#bGap",
+          "value": "12"
+        },
+        {
+          "selector": "#swing",
+          "value": "65"
+        },
+        {
+          "selector": "#base",
+          "value": "25"
+        },
+        {
+          "selector": "#attempts",
+          "value": "20"
+        },
+        {
+          "selector": "#seed",
+          "value": "113"
+        },
+        {
+          "selector": "#marks",
+          "value": "strokes"
+        },
+        {
+          "selector": "#palette",
+          "value": "teal"
+        },
+        {
+          "selector": "#showField",
+          "value": "false"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Hilma af Klint",
+    "work": "The Ten Largest, No. 7, Adulthood, 1907",
+    "context": "Wikimedia Commonsの作品ページは《The Ten Largest, No. 7, Adulthood》をHilma af Klintの1907年の絵画として記録し、Public Domain Mark 1.0を示しています。",
+    "relation": "画面にある曲線や重なりを追い、見る人の目がどの向きへ流れるか観察します。この作品は方向場サンプリングで作られたものではなく、場所ごとに向きが変わる構成を考えるための参考です。",
+    "highlight": "大きな色面の中で、線や輪郭の向きが変わる場所を探します。点の近さを決める向きが変わるデモと、画面の視線の流れを比べましょう。",
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品名・作者・制作年・Public Domain Mark 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Hilma_af_Klint_-_The_Ten_Largest_No._7_-_Adulthood_-_1907.jpg"
+      },
+      {
+        "source": "Wikimedia Commons",
+        "label": "草のマクロ写真・撮影者・CC0 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Green_grass_macro.jpg"
+      },
+      {
+        "source": "Li, Wei, Sander & Fu",
+        "label": "Anisotropic Blue Noise Sampling, SIGGRAPH Asia 2010 — 局所距離の近似",
+        "url": "https://www.liyiwei.org/papers/noise-siga10/"
+      }
+    ],
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/6/62/Hilma_af_Klint_-_The_Ten_Largest_No._7_-_Adulthood_-_1907.jpg",
+      "alt": "Hilma af Klintの《The Ten Largest, No. 7, Adulthood》。淡いピンクや黄色、青の大きな色面に、曲線や円形の線が重なっている。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hilma_af_Klint_-_The_Ten_Largest_No._7_-_Adulthood_-_1907.jpg",
+      "license": "Public Domain",
+      "credit": "Hilma af Klint, The Ten Largest, No. 7, Adulthood, 1907; image via Wikimedia Commons; Public Domain Mark 1.0."
+    },
+    "realWorldExample": {
+      "title": "草の葉に見る、場所ごとの向き",
+      "description": "草のマクロ写真では、細い葉が重なりながら伸び、画面の場所によって葉の向きや密度が変わります。",
+      "relation": "草の育ち方は環境や生態で決まり、このアルゴリズムとは別の現象です。葉の向きが場所ごとに変わる様子を見て、同じ楕円の余白を方向場に合わせて回す考え方と比べます。",
+      "visual": {
+        "src": "./assets/day-59-grass.svg",
+        "alt": "緑の草を接写した写真。細い葉が重なり、場所ごとに異なる向きへ伸びている。",
+        "caption": "Photo: Starglide.bcn, Green grass macro, Wikimedia Commons, CC0 1.0. 草は算法で作られたものではなく、方向の変化を見る例です。"
+      }
+    }
+  },
+  "extensionVisual": {
+    "src": "./assets/day-59-next-metric.svg",
+    "alt": "場所ごとに楕円の長さと向きの両方が変わる方向・密度場の模式図。",
+    "caption": "次はa(x,y)、b(x,y)、θ(x,y)を同時に変える局所計量へ進みます。説明用に制作、CC0 1.0。"
+  },
+  "extension": {
+    "title": "間隔の長さも位置ごとに変える",
+    "keywords": [
+      "anisotropic Poisson-disk sampling",
+      "orientation field",
+      "local metric",
+      "方向場",
+      "variable metric"
+    ],
+    "next": "次は方向だけでなく楕円の長軸a(x,y)と短軸b(x,y)も場所ごとに変え、密度と流れを同時に設計する局所計量へ進みます。"
+  }
+}

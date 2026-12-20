@@ -485,6 +485,14 @@
       "description": "方向ごとに楕円形の最小間隔を設定し、向きのあるランダムな点模様をつくる。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 59,
+      "title": "Spatially Varying Anisotropic Poisson-Disk Sampling: Direction Fields",
+      "topic": "局所方向場",
+      "description": "場所ごとに楕円の向きを変え、曲がる流れに沿う点配置をつくる。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
