@@ -1,0 +1,324 @@
+{
+  "day": 60,
+  "status": "published",
+  "title": "Spatially Varying Anisotropic Poisson-Disk Sampling: Local Metrics",
+  "subtitle": "場所ごとに点の間隔と向きを変え、密度と流れを同時に設計する",
+  "topic": "局所計量",
+  "phase": 4,
+  "minutes": 19,
+  "level": "初級",
+  "algorithm": "局所計量を使う異方性Poisson-disk sampling（ポアソンディスク・サンプリング）は、点を置く場所によって「近すぎる」の基準を変える方法です。肝は候補と既存点の中点から楕円の長軸a・短軸b・角度θを読み、同じ差分でも場所によって採否を変えること。各既存点との楕円距離の二乗zが1以上なら候補を採用します。候補は既存点の楕円環で最大k回試します。これは中点で近さを近似する学習用の方法です。",
+  "applications": "密度がゆっくり変わる点模様、風景の筆致、方向と密度のデータを重ねる背景などに使えます。密な場所と疎な場所、線の向きの両方を設計できます。",
+  "prerequisites": "Day 57の可変間隔、Day 58の異方性、Day 59の局所方向場を知っていると理解しやすくなります。",
+  "connection": "Day 59は長軸a・短軸bを一定にして、角度だけを位置から求めました。今回はその長さも位置に応じて変え、間隔と方向を一つのルールで組み合わせます。",
+  "ruleSummary": "二点の中点でa・b・θを読み、楕円距離の二乗zが1未満なら候補を棄却。すべての既存点で1以上なら採用。",
+  "ruleCode": "m=(p+q)/2; z=(u/a(m))²+(v/b(m))²; z≥1 なら通過",
+  "codeNote": "初期値は左a=18、右a=42、左b=8、右b=16、振れ60°。pointsはすでに置いた点の配列です。最後の行で全点を確認します。",
+  "goalTitle": "同じ20pxの差でも、置ける場所と置けない場所がある？",
+  "algorithmVisual": {
+    "src": "./assets/day-60-field.svg",
+    "alt": "横方向に軸の長さと角度が変わる4つの楕円。",
+    "caption": "左から右へ大きく、向きは波状に変化する局所計量。説明図：Generative Art Lab、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "置く場所に合わせて、定規を取り替える",
+    "story": "庭に石を置くと想像しましょう。左側の細かな模様では小さな楕円の余白、右側のゆったりした模様では大きな楕円の余白を使います。さらに石の並びの向きを変えるため、定規を回します。二つの石の間の場所で同じ定規を使えば、どちらから測っても判定が同じです。",
+    "visual": "左と右に同じ20px離れた点を置き、回した楕円で比べると、一方は外側、もう一方は内側になります。",
+    "diagram": "候補を出す → 二点の中点を求める → その位置のa・b・θを読む → 楕円の軸に回転 → zを計算 → 採用または棄却。"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-60-compare.svg",
+    "alt": "同じ垂直20pxの差分を、左の小さな楕円と右の大きな楕円で比較した図。",
+    "caption": "中点で読んだ計量を既存点に平行移動して図示。左は外側、右は内側。説明図：CC0 1.0。"
+  },
+  "numbers": {
+    "title": "20px離れた候補は採用できる？",
+    "setup": "横幅720px。t=x/720、a=18+24t、b=8+8t、θ=60°×sin(2πt)。双方で差分を(dx,dy)=(0,20)とします。",
+    "steps": [
+      {
+        "label": "1. 左寄りの中点で定規を読む",
+        "calculation": "x=180 → t=0.25。a=18+24×0.25=24、b=8+8×0.25=10、θ=60°。"
+      },
+      {
+        "label": "2. 差分を楕円の軸へ回す",
+        "calculation": "u=0×cos60°+20×sin60°≈17.32、v=−0×sin60°+20×cos60°=10。"
+      },
+      {
+        "label": "3. 左の判定",
+        "calculation": "z=(17.32/24)²+(10/10)²≈0.521+1=1.521。1以上なのでこのペアは通過。"
+      },
+      {
+        "label": "4. 右寄りの中点でも同じ差分",
+        "calculation": "x=540 → t=0.75、a=36、b=14、θ=−60°。u≈−17.32、v=10。z≈0.231+0.510=0.742。1未満なので棄却。"
+      },
+      {
+        "label": "5. 全点の判定をまとめる",
+        "calculation": "一つでもz<1の既存点があれば棄却。すべてz≥1なら候補を追加します。"
+      }
+    ],
+    "noteTitle": "計量とは「距離の測り方」",
+    "note": "a・bは楕円の中心から端までの距離（px）、θは角度です。u・vは回転後の差分、zは単位のない比較値です。中点を使うのでpとqを交換してもzは等しくなります。位置によって測り方が変わるため、厳密な最短経路距離を計算しているわけではありません。"
+  },
+  "code": "function metricAt(x, c) {\n  const t = x / 720;\n  return { a: c.aL + (c.aR - c.aL) * t,\n           b: c.bL + (c.bR - c.bL) * t,\n           theta: c.swing * Math.PI / 180 * Math.sin(2 * Math.PI * t) };\n}\nfunction pairScore(p, q, c) {\n  const {a,b,theta} = metricAt((p.x + q.x) / 2, c);\n  const dx = q.x - p.x, dy = q.y - p.y;\n  const u = dx * Math.cos(theta) + dy * Math.sin(theta);\n  const v = -dx * Math.sin(theta) + dy * Math.cos(theta);\n  return (u / a) ** 2 + (v / b) ** 2;\n}\nconst c = {aL:18,aR:42,bL:8,bR:16,swing:60};\nconst q = {x:180,y:260};\nconst accepted = points.every(p => pairScore(p,q,c) >= 1);",
+  "codeHighlight": [
+    2,
+    3,
+    4,
+    5,
+    8,
+    10,
+    11,
+    12,
+    16
+  ],
+  "demo": {
+    "title": "密度と向きを同時にデザインする",
+    "caption": "初期値：左a=18、右a=42、左b=8、右b=16px、振れ60°、候補試行16回、シード42。軸・角度・シード・描画を個別に変更できます。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;background:#f6f3eb;color:#27373a;font:16px/1.5 system-ui,sans-serif}main{max-width:780px;margin:auto}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:12px}.control{display:block;padding:8px 10px;border:1px solid #cbd2ce;border-radius:10px;background:#fff}.control span{display:flex;justify-content:space-between;gap:6px;font-weight:650}output{font-variant-numeric:tabular-nums}input,select{width:100%;min-height:38px;margin-top:5px;accent-color:#376d73}select{padding:5px;border:1px solid #aeb8b5;border-radius:6px;background:#fff}canvas{display:block;width:100%;height:auto;aspect-ratio:3/2;border:1px solid #aab3af;border-radius:10px;background:#fff;touch-action:manipulation}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}button{min-height:44px;padding:8px 13px;border:1px solid #52676b;border-radius:8px;background:#fff;color:#27373a;font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2673a3;outline-offset:2px}#readout{min-height:3em;padding:10px;border-radius:8px;background:#e7ece7;font-variant-numeric:tabular-nums}.hint{margin-bottom:0;color:#536166;font-size:.92rem}@media(max-width:520px){body{padding:8px}.controls{grid-template-columns:1fr 1fr;gap:7px}.control{padding:7px}.buttons button{flex:1}}@media(max-width:360px){.controls{grid-template-columns:1fr}}\n</style></head><body><main><div class=\"controls\"><label class=\"control\" for=\"aL\"><span>左の長軸 a<output id=\"aLOut\">18px</output></span><input id=\"aL\" type=\"range\" min=\"18\" max=\"48\" step=\"2\" value=\"18\"></label><label class=\"control\" for=\"aR\"><span>右の長軸 a<output id=\"aROut\">42px</output></span><input id=\"aR\" type=\"range\" min=\"18\" max=\"48\" step=\"2\" value=\"42\"></label><label class=\"control\" for=\"bL\"><span>左の短軸 b<output id=\"bLOut\">8px</output></span><input id=\"bL\" type=\"range\" min=\"8\" max=\"18\" step=\"2\" value=\"8\"></label><label class=\"control\" for=\"bR\"><span>右の短軸 b<output id=\"bROut\">16px</output></span><input id=\"bR\" type=\"range\" min=\"8\" max=\"18\" step=\"2\" value=\"16\"></label><label class=\"control\" for=\"swing\"><span>向きの振れ<output id=\"swingOut\">60°</output></span><input id=\"swing\" type=\"range\" min=\"0\" max=\"80\" step=\"5\" value=\"60\"></label><label class=\"control\" for=\"attempts\"><span>候補試行<output id=\"attemptsOut\">16回</output></span><input id=\"attempts\" type=\"range\" min=\"4\" max=\"28\" step=\"4\" value=\"16\"></label><label class=\"control\" for=\"seed\"><span>シード<output id=\"seedOut\">42</output></span><input id=\"seed\" type=\"range\" min=\"1\" max=\"200\" step=\"1\" value=\"42\"></label><label class=\"control\" for=\"size\"><span>マークの太さ<output id=\"sizeOut\">2px</output></span><input id=\"size\" type=\"range\" min=\"1\" max=\"5\" step=\"1\" value=\"2\"></label><label class=\"control\" for=\"marks\"><span>マーク</span><select id=\"marks\"><option value=\"dots\">点</option><option value=\"strokes\">短い線</option></select></label><label class=\"control\" for=\"palette\"><span>配色</span><select id=\"palette\"><option value=\"olive\">オリーブ</option><option value=\"ocean\">青緑</option><option value=\"clay\">土色</option></select></label><label class=\"control\" for=\"overlay\"><span>局所楕円を表示</span><input type=\"checkbox\" id=\"overlay\" checked></label></div><canvas id=\"map\" width=\"720\" height=\"480\" role=\"img\" aria-label=\"左から右へ点の間隔と向きが変わる局所計量デモ\"></canvas><div class=\"buttons\"><button id=\"shuffle\" type=\"button\">別の点配置</button><button id=\"reset\" type=\"button\">初期値に戻す</button><button id=\"save\" type=\"button\">PNG保存</button></div><p id=\"readout\" aria-live=\"polite\"></p><p class=\"hint\">薄い楕円は各位置の計量を表示。実際の採否は二点の中点での判定です。点数は最大3500個。</p></main><script>\nconst W=720,H=480,MAX_POINTS=3500;\nconst $=id=>document.getElementById(id);\nconst defaults={aL:18,aR:42,bL:8,bR:16,swing:60,attempts:16,seed:42,size:2};\nconst unit={aL:'px',aR:'px',bL:'px',bR:'px',swing:'°',attempts:'回',seed:'',size:'px'};\nfunction metricAt(x,c){\n const t=x/W;\n return {a:c.aL+(c.aR-c.aL)*t,b:c.bL+(c.bR-c.bL)*t,theta:c.swing*Math.PI/180*Math.sin(2*Math.PI*t)};\n}\nfunction pairScore(p,q,c){\n const {a,b,theta}=metricAt((p.x+q.x)/2,c);\n const dx=q.x-p.x,dy=q.y-p.y;\n const u=dx*Math.cos(theta)+dy*Math.sin(theta);\n const v=-dx*Math.sin(theta)+dy*Math.cos(theta);\n return (u/a)**2+(v/b)**2;\n}\nfunction rng(seed){let s=seed>>>0;return()=>{s=(1664525*s+1013904223)>>>0;return s/4294967296}}\nfunction sample(c){\n const rand=rng(c.seed),maxAxis=Math.max(c.aL,c.aR,c.bL,c.bR);\n const cell=maxAxis/2,cols=Math.ceil(W/cell),rows=Math.ceil(H/cell);\n const grid=new Map(),points=[],active=[];\n function add(p){const i=points.length;points.push(p);active.push(i);const key=Math.floor(p.y/cell)*cols+Math.floor(p.x/cell);if(!grid.has(key))grid.set(key,[]);grid.get(key).push(i)}\n function okay(q){\n  const gx=Math.floor(q.x/cell),gy=Math.floor(q.y/cell),range=Math.ceil(maxAxis/cell)+1;\n  for(let y=Math.max(0,gy-range);y<=Math.min(rows-1,gy+range);y++)for(let x=Math.max(0,gx-range);x<=Math.min(cols-1,gx+range);x++){\n   for(const i of grid.get(y*cols+x)||[]){const p=points[i];if(pairScore(p,q,c)<1)return false}\n  }return true;\n }\n add({x:rand()*W,y:rand()*H});\n while(active.length&&points.length<MAX_POINTS){\n  const slot=Math.floor(rand()*active.length),p=points[active[slot]],{a,b,theta}=metricAt(p.x,c);\n  let accepted=false;\n  for(let n=0;n<c.attempts;n++){\n   const alpha=rand()*2*Math.PI,r=Math.sqrt(1+3*rand()),u=a*r*Math.cos(alpha),v=b*r*Math.sin(alpha);\n   const q={x:p.x+u*Math.cos(theta)-v*Math.sin(theta),y:p.y+u*Math.sin(theta)+v*Math.cos(theta)};\n   if(q.x<0||q.x>=W||q.y<0||q.y>=H)continue;\n   if(okay(q)){add(q);accepted=true;break}\n  }\n  if(!accepted)active.splice(slot,1);\n }\n return points;\n}\nconst palettes={olive:['#344e40','#708453','#bd8644','#a24838'],ocean:['#164c54','#288d8a','#70a7a6','#396b98'],clay:['#794735','#bb7755','#a78a61','#4d6558']};\nlet lastKey='',points=[];\nfunction draw(){\n const c=Object.fromEntries(Object.keys(defaults).map(id=>[id,Number($(id).value)]));\n for(const id of Object.keys(defaults))$(id+'Out').textContent=c[id]+unit[id];\n const key=JSON.stringify([c.aL,c.aR,c.bL,c.bR,c.swing,c.attempts,c.seed]);\n if(key!==lastKey){points=sample(c);lastKey=key}\n const ctx=$('map').getContext('2d');ctx.fillStyle='#f6f3eb';ctx.fillRect(0,0,W,H);\n if($('overlay').checked){ctx.strokeStyle='#829d8c';ctx.lineWidth=1.4;\n  for(let y=45;y<H;y+=90)for(let x=45;x<W;x+=90){const {a,b,theta}=metricAt(x,c);ctx.beginPath();ctx.ellipse(x,y,a,b,theta,0,Math.PI*2);ctx.stroke()}\n }\n const colors=palettes[$('palette').value];let left=0,right=0;\n for(const p of points){if(p.x<W/2)left++;else right++;const {theta}=metricAt(p.x,c);\n  const color=colors[Math.floor(p.x/W*colors.length)];ctx.fillStyle=color;ctx.strokeStyle=color;ctx.lineCap='round';ctx.lineWidth=c.size;\n  ctx.beginPath();if($('marks').value==='strokes'){ctx.moveTo(p.x-5*Math.cos(theta),p.y-5*Math.sin(theta));ctx.lineTo(p.x+5*Math.cos(theta),p.y+5*Math.sin(theta));ctx.stroke()}else{ctx.arc(p.x,p.y,c.size,0,Math.PI*2);ctx.fill()}\n }\n const l=pairScore({x:180,y:240},{x:180,y:260},c),r=pairScore({x:540,y:240},{x:540,y:260},c);\n $('readout').textContent='点数 '+points.length+'（左 '+left+' / 右 '+right+'）｜同じ差分 (0,20) の判定：x=180: z='+l.toFixed(3)+' / x=540: z='+r.toFixed(3)+(points.length===MAX_POINTS?' ｜上限到達':'');\n}\nlet frame=0;function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(draw)}\nfor(const id of [...Object.keys(defaults),'marks','palette','overlay']){$(id).addEventListener('input',schedule);$(id).addEventListener('change',schedule)}\n$('shuffle').addEventListener('click',()=>{$('seed').value=Number($('seed').value)%200+1;draw()});\n$('reset').addEventListener('click',()=>{for(const [id,val] of Object.entries(defaults))$(id).value=val;$('marks').value='dots';$('palette').value='olive';$('overlay').checked=true;draw()});\n$('save').addEventListener('click',()=>{const a=document.createElement('a');a.download='day-60-local-metric.png';a.href=$('map').toDataURL('image/png');a.click()});\ndraw();\n</script></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "1. 初期状態を観察",
+      "action": "初期値に戻し、局所楕円を表示します。点数と同じ20px差分の判定を確認します。",
+      "observe": "左右の密度、中央付近と端での楕円の向き、zの違いを観察します。",
+      "demoState": [
+        {
+          "selector": "#aL",
+          "value": "18"
+        },
+        {
+          "selector": "#aR",
+          "value": "42"
+        },
+        {
+          "selector": "#bL",
+          "value": "8"
+        },
+        {
+          "selector": "#bR",
+          "value": "16"
+        },
+        {
+          "selector": "#swing",
+          "value": "60"
+        },
+        {
+          "selector": "#attempts",
+          "value": "16"
+        },
+        {
+          "selector": "#seed",
+          "value": "42"
+        },
+        {
+          "selector": "#overlay",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "title": "2. 右側の長軸だけを縮める",
+      "action": "初期値から右aだけを18pxにします。",
+      "observe": "右半分の点の間隔と数が変わるか、左側との違いを確認します。",
+      "demoState": [
+        {
+          "selector": "#aL",
+          "value": "18"
+        },
+        {
+          "selector": "#aR",
+          "value": "18"
+        },
+        {
+          "selector": "#bL",
+          "value": "8"
+        },
+        {
+          "selector": "#bR",
+          "value": "16"
+        },
+        {
+          "selector": "#swing",
+          "value": "60"
+        },
+        {
+          "selector": "#attempts",
+          "value": "16"
+        },
+        {
+          "selector": "#seed",
+          "value": "42"
+        }
+      ]
+    },
+    {
+      "title": "3. 極端な密度を試す",
+      "action": "左a=18、右a=48、左b=8、右b=18にします。他は初期値。",
+      "observe": "点が小さくまとまる場所と疎な場所を探し、点数の左右差を確認します。",
+      "demoState": [
+        {
+          "selector": "#aL",
+          "value": "18"
+        },
+        {
+          "selector": "#aR",
+          "value": "48"
+        },
+        {
+          "selector": "#bL",
+          "value": "8"
+        },
+        {
+          "selector": "#bR",
+          "value": "18"
+        },
+        {
+          "selector": "#swing",
+          "value": "60"
+        },
+        {
+          "selector": "#attempts",
+          "value": "16"
+        },
+        {
+          "selector": "#seed",
+          "value": "42"
+        }
+      ]
+    },
+    {
+      "title": "4. 向きだけを固定する",
+      "action": "初期値から振れだけを0°にします。",
+      "observe": "密度の変化は残りますが、流れはどれくらいまっすぐに見えるでしょうか。",
+      "demoState": [
+        {
+          "selector": "#aL",
+          "value": "18"
+        },
+        {
+          "selector": "#aR",
+          "value": "42"
+        },
+        {
+          "selector": "#bL",
+          "value": "8"
+        },
+        {
+          "selector": "#bR",
+          "value": "16"
+        },
+        {
+          "selector": "#swing",
+          "value": "0"
+        },
+        {
+          "selector": "#attempts",
+          "value": "16"
+        },
+        {
+          "selector": "#seed",
+          "value": "42"
+        }
+      ]
+    },
+    {
+      "title": "5. 自分の模様を組み合わせる",
+      "action": "左a=42、右a=18、左b=16、右b=8、振れ80°、シード113、短い線、青緑に設定し、補助楕円を消して保存します。",
+      "observe": "密度の勾配を反転した作品をつくり、向きと密度のどちらが強く見えるか考えましょう。",
+      "demoState": [
+        {
+          "selector": "#aL",
+          "value": "42"
+        },
+        {
+          "selector": "#aR",
+          "value": "18"
+        },
+        {
+          "selector": "#bL",
+          "value": "16"
+        },
+        {
+          "selector": "#bR",
+          "value": "8"
+        },
+        {
+          "selector": "#swing",
+          "value": "80"
+        },
+        {
+          "selector": "#attempts",
+          "value": "16"
+        },
+        {
+          "selector": "#seed",
+          "value": "113"
+        },
+        {
+          "selector": "#marks",
+          "value": "strokes"
+        },
+        {
+          "selector": "#palette",
+          "value": "ocean"
+        },
+        {
+          "selector": "#overlay",
+          "value": "false"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Vincent van Gogh（フィンセント・ファン・ゴッホ）",
+    "work": "Olive Trees（オリーブの木々）, 1889年9月",
+    "context": "サン＝レミで制作された油彩画です。Wikimedia Commonsの作品情報には1889年9月、作者ゴッホ、油彩画であることとPublic Domain Mark 1.0が示されています。",
+    "relation": "地面の長く横へ流れる筆致や、木の葉の短く密な筆致を比べてみましょう。場所によってマークの長さ、間隔、流れが変わる点が今回のテーマとつながります。作品自体はこのアルゴリズムで制作されたものではありません。",
+    "highlight": "樹冠と地面の境界を見て、筆致の間隔と向きが切り替わる場所を探します。デモでも長軸・短軸・振れを変え、模様の流れと密度を比べます。",
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作者・制作年・Public Domain Mark 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Olivenb%C3%A4ume.jpeg"
+      },
+      {
+        "source": "Wikimedia Commons",
+        "label": "風紋の写真・作者Visviva・CC0 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Aeolian_bedform_snow_sand.jpg"
+      }
+    ],
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/e/e5/Van_Gogh_-_Olivenb%C3%A4ume.jpeg",
+      "alt": "ゴッホのオリーブの木々。緑の樹冠に短く密な筆致、黄土色の地面に長く流れる筆致が見える。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Olivenb%C3%A4ume.jpeg",
+      "license": "Public Domain",
+      "credit": "Vincent van Gogh, Olive Trees, September 1889; Wikimedia Commons（画集からの複製）, Public Domain Mark 1.0."
+    },
+    "realWorldExample": {
+      "title": "砂浜で見つかる風紋",
+      "description": "ミシガン湖畔のLake Street Beachで撮影された砂と雪の写真です。風でできた波状の筋が、場所により曲がったり、間隔が異なったりして見えます。",
+      "relation": "風紋は風と砂の移動によって生まれる自然現象で、点サンプリングとは仕組みが異なります。ただし間隔と向きが場所ごとに異なる模様を観察する例として、局所計量を使った点群と比較できます。",
+      "visual": {
+        "src": "./assets/day-60-ripples.svg",
+        "alt": "砂浜に白い雪が残り、その間の砂に細かい波状の筋が何本も曲がって並んでいる写真。",
+        "caption": "Visviva, Aeolian bedform snow sand, 2020, Wikimedia Commons, CC0 1.0（縮小）。出典は上の参考資料。"
+      }
+    }
+  },
+  "extensionVisual": {
+    "src": "./assets/day-60-next.svg",
+    "alt": "大きさと向きが異なる種点の楕円と、どの種点に近いか判定する候補点。",
+    "caption": "同じ距離の測り方を領域分割にも使う発展の図。説明図：CC0 1.0。"
+  },
+  "extension": {
+    "title": "距離の測り方を変えて領域を分ける",
+    "keywords": [
+      "local metric",
+      "anisotropic sampling",
+      "spatially varying metric",
+      "anisotropic Voronoi",
+      "局所計量"
+    ],
+    "next": "次はDay 54のボロノイ分割に局所計量を組み合わせ、各画素と種点の近さを楕円距離の二乗で比較して、方向のある領域を作る方法へ進みます。"
+  }
+}
