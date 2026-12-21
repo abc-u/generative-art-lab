@@ -493,6 +493,14 @@
       "description": "場所ごとに楕円の向きを変え、曲がる流れに沿う点配置をつくる。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 60,
+      "title": "Spatially Varying Anisotropic Poisson-Disk Sampling: Local Metrics",
+      "topic": "局所計量",
+      "description": "場所に応じた楕円の長さ・幅・向きで、密度と流れを同時に設計する。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
