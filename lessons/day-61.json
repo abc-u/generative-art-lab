@@ -1,0 +1,258 @@
+{
+  "day": 61,
+  "status": "published",
+  "title": "Anisotropic Voronoi Regions: Metric-Based Assignment",
+  "subtitle": "距離の測り方を変え、種点が同じでも違う形の領域をつくる",
+  "topic": "異方性ボロノイ分割",
+  "phase": 4,
+  "minutes": 19,
+  "level": "初級",
+  "algorithm": "異方性ボロノイ分割（Anisotropic Voronoi）は、画面の各位置を、方向によって異なる距離の基準で最も近い種点に割り当てる方法です。肝は、同じ種点配置でも測る方向によって距離を縮めたり伸ばしたりすると、どの種点が勝つかが変わることです。各画素Pで長軸の倍率aと角度θを決め、各種点との楕円距離の二乗zを比べます。最小の種点の色を塗ります。角度が場所ごとに変わる場合は局所的な比較による近似で、厳密な最短経路距離ではありません。",
+  "applications": "方向性のあるモザイク、細長い細胞模様、抽象画の色面構成、領域の境界に流れを与える背景などに使えます。",
+  "prerequisites": "Day 54のボロノイ分割、Day 58の異方性距離、Day 60の局所計量を知っていると理解しやすくなります。",
+  "connection": "Day 60は種点を増やせるか判定するために楕円距離を使いました。今回は同じ距離の考え方を色面の割り当てに使います。中点ではなく比較する画素Pの位置で角度を決め、全種点に同じ物差しを使います。",
+  "ruleSummary": "各画素で局所的な楕円距離の二乗を全種点について計算し、一番小さい値の種点の色を塗る。",
+  "ruleCode": "z=(u/a)²+v²; owner=argmin(z)",
+  "codeNote": "aは長軸方向の倍率、短軸b=1固定。最後の例はP=(180,120)、A=(220,120)、B=(180,145)、a=2、θ=0°でAを選びます。角度はコードではラジアンです。",
+  "goalTitle": "種点を動かさず、セルの形は変えられる？",
+  "algorithmVisual": {
+    "src": "./assets/day-61-regions.svg",
+    "alt": "同じ10個の種点を通常の距離と横方向を3分の1にした距離で分割した比較図。",
+    "caption": "通常の距離（左）と横方向の距離を3分の1（右）。種点は同じです。説明図：Generative Art Lab、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "地図上で、歩きやすい方向を想像する",
+    "story": "地図で二つの店のどちらに近いか考えます。横方向に歩くと移動しやすく、縦方向には歩きにくいと想像しましょう。実際の直線の長さでは遠い店でも、横の距離を半分に数えると近くなることがあります。全ての位置でその場に合った物差しを使い、一番近い店の色を塗ると、色面の形が変わります。",
+    "visual": "比較点Pから横40pxのAと縦25pxのBを見ます。通常はBが近く、横の距離を半分に測るとAが近くなります。",
+    "diagram": "画素Pを選ぶ → 角度で軸を回す → 長軸方向をaで割る → 各種点のzを計算 → 最小zの色を塗る。"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-61-compare.svg",
+    "alt": "Pを中心とする円と横長の楕円で、AとBへの距離の順位が変化する図。",
+    "caption": "青緑の破線はBを通る等距離線。通常はAが外側、倍率2ではAが内側。説明図：CC0 1.0。"
+  },
+  "numbers": {
+    "title": "どちらの種点が近くなる？",
+    "setup": "横幅360pxのCanvas。比較点P=(180,120)、種点A=(220,120)、B=(180,145)。基準角θ=0°、振れ0°、短軸b=1、種点2個で比較します。",
+    "steps": [
+      {
+        "label": "通常の距離を比べる",
+        "calculation": "a=1。Aの差分は(40,0)なのでz=40²=1600。Bは(0,25)でz=25²=625。Bの色を塗ります。"
+      },
+      {
+        "label": "横方向を半分に測る",
+        "calculation": "a=2、θ=0°なのでu=dx、v=dy。Aはu/a=40/2=20、v=0。z=20²=400。"
+      },
+      {
+        "label": "Bはそのまま",
+        "calculation": "Bはu=0、v=25。z=(0/2)²+25²=625。"
+      },
+      {
+        "label": "小さい値を選ぶ",
+        "calculation": "400<625なのでAの色へ変わります。同じ種点でも所属が入れ替わります。"
+      },
+      {
+        "label": "方向を回す",
+        "calculation": "θ=90°ではu=dy、v=−dx。Aはz=1600、Bはz=(25/2)²=156.25。Bが選ばれます。"
+      }
+    ],
+    "noteTitle": "平方根を取らなくても順位は変わらない",
+    "note": "uとvは回転後の差分、aは長軸方向で距離を割る倍率です。zが等しい場所が境界です。実装では同点なら先に並んだ種点を選びます。角度場ではθ(x)=基準角+振れ×sin(2πx/360)。各画素で同じ角度を全種点に適用します。"
+  },
+  "code": "function nearestSeed(p, seeds, a, theta) {\n  let best = Infinity, owner = 0;\n  for (let i = 0; i < seeds.length; i++) {\n    const dx = seeds[i].x - p.x, dy = seeds[i].y - p.y;\n    const u = dx * Math.cos(theta) + dy * Math.sin(theta);\n    const v = -dx * Math.sin(theta) + dy * Math.cos(theta);\n    const z = (u / a) ** 2 + v ** 2;\n    if (z < best) { best = z; owner = i; }\n  }\n  return owner;\n}\nconst p = {x:180, y:120};\nconst seeds = [{x:220,y:120}, {x:180,y:145}];\nconst owner = nearestSeed(p, seeds, 2, 0); // 0 (A)\n",
+  "codeHighlight": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    10,
+    14
+  ],
+  "demo": {
+    "title": "同じ種点でセルの流れを変える",
+    "caption": "初期値：a=2、基準角0°、振れ0°、種点24個、シード42。数値例は種点2個にすると確認できます。A・Bは固定です。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;background:#f6f3eb;color:#27373a;font:16px/1.5 system-ui,sans-serif}main{max-width:780px;margin:auto}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:12px}.control{display:block;padding:8px 10px;border:1px solid #cbd2ce;border-radius:10px;background:#fff}.control span{display:flex;justify-content:space-between;gap:6px;font-weight:650}output{font-variant-numeric:tabular-nums}input,select{width:100%;min-height:38px;margin-top:5px;accent-color:#376d73}select{padding:5px;border:1px solid #aeb8b5;border-radius:6px;background:#fff}canvas{display:block;width:100%;height:auto;aspect-ratio:3/2;border:1px solid #aab3af;border-radius:10px;background:#fff;touch-action:manipulation}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}button{min-height:44px;padding:8px 13px;border:1px solid #52676b;border-radius:8px;background:#fff;color:#27373a;font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2673a3;outline-offset:2px}#readout{min-height:3em;padding:10px;border-radius:8px;background:#e7ece7;font-variant-numeric:tabular-nums}.hint{margin-bottom:0;color:#536166;font-size:.92rem}@media(max-width:520px){body{padding:8px}.controls{grid-template-columns:1fr 1fr;gap:7px}.control{padding:7px}.buttons button{flex:1}}@media(max-width:360px){.controls{grid-template-columns:1fr}}\n.controls{margin-top:10px}.control{min-width:0}.control span{flex-wrap:wrap}#readout{margin:8px 0;font-size:14px}.control input[type=checkbox]{width:24px;height:24px;display:block;margin:8px auto}.hint{font-size:.86rem}</style></head><body><main><canvas id=\"map\" width=\"360\" height=\"240\" role=\"img\" aria-label=\"異方性ボロノイ分割の領域と種点、比較点\"></canvas><p id=\"readout\" aria-live=\"polite\"></p><div class=\"controls\"><label class=\"control\" for=\"ratio\"><span>横軸の倍率 a<output id=\"ratioOut\">2倍</output></span><input id=\"ratio\" type=\"range\" min=\"1\" max=\"5\" step=\"0.25\" value=\"2\"></label><label class=\"control\" for=\"angle\"><span>基準角 θ<output id=\"angleOut\">0°</output></span><input id=\"angle\" type=\"range\" min=\"-90\" max=\"90\" step=\"15\" value=\"0\"></label><label class=\"control\" for=\"swing\"><span>角度の振れ<output id=\"swingOut\">0°</output></span><input id=\"swing\" type=\"range\" min=\"0\" max=\"80\" step=\"5\" value=\"0\"></label><label class=\"control\" for=\"count\"><span>種点の数<output id=\"countOut\">24個</output></span><input id=\"count\" type=\"range\" min=\"2\" max=\"60\" step=\"1\" value=\"24\"></label><label class=\"control\" for=\"seed\"><span>シード<output id=\"seedOut\">42</output></span><input id=\"seed\" type=\"range\" min=\"1\" max=\"200\" step=\"1\" value=\"42\"></label><label class=\"control\" for=\"palette\"><span>配色</span><select id=\"palette\"><option value=\"klee\">黄土と青</option><option value=\"ocean\">青緑</option><option value=\"mono\">モノクロ</option></select></label><label class=\"control\" for=\"edges\"><span>境界線</span><input id=\"edges\" type=\"checkbox\" checked></label><label class=\"control\" for=\"markers\"><span>種点と比較点</span><input id=\"markers\" type=\"checkbox\" checked></label></div><div class=\"buttons\"><button id=\"shuffle\" type=\"button\">別の種点配置</button><button id=\"reset\" type=\"button\">初期値に戻す</button><button id=\"save\" type=\"button\">PNG保存</button></div><p class=\"hint\">角度0°では横方向の距離をaで割ります。角度を回すと軸の向きが変わります。短軸b=1固定。横幅360px。A・Bは固定し、シードで残りの種点を変えます。</p></main><script>\nconst W=360,H=240,P={x:180,y:120},A={x:220,y:120},B={x:180,y:145};\nconst $=id=>document.getElementById(id);\nconst defaults={ratio:2,angle:0,swing:0,count:24,seed:42};\nconst unit={ratio:'倍',angle:'°',swing:'°',count:'個',seed:''};\nconst palettes={klee:['#dcb55b','#9db5a6','#b77d6b','#e4c89b','#739a99','#d7d4b3','#a8a4c7','#f1db9a','#8eafbe','#d49f7f'],ocean:['#79b4ad','#bad7ce','#326f78','#76aaca','#527e9a','#bcd9e2'],mono:['#c7caca','#e6e5dd','#7a858b','#a0a9a8','#f2eee4','#4e6066']};\nfunction thetaAt(x,c){return (c.angle+c.swing*Math.sin(2*Math.PI*x/W))*Math.PI/180}\nfunction score(p,s,a,theta){\n const dx=s.x-p.x,dy=s.y-p.y;\n const u=dx*Math.cos(theta)+dy*Math.sin(theta);\n const v=-dx*Math.sin(theta)+dy*Math.cos(theta);\n return (u/a)**2+v**2;\n}\nfunction rng(seed){let n=seed>>>0;return()=>{n=(1664525*n+1013904223)>>>0;return n/4294967296}}\nfunction makeSeeds(c){const r=rng(c.seed),pts=[A,B];while(pts.length<c.count)pts.push({x:Math.floor(12+r()*(W-24)),y:Math.floor(12+r()*(H-24))});return pts}\nfunction assign(c,seeds){\n const ids=new Uint16Array(W*H),angle=Array.from({length:W},(_,x)=>thetaAt(x,c)),co=angle.map(Math.cos),si=angle.map(Math.sin),inv=1/(c.ratio*c.ratio);\n for(let y=0;y<H;y++)for(let x=0;x<W;x++){\n  let best=Infinity,owner=0;\n  const cos=co[x],sin=si[x];\n  for(let i=0;i<seeds.length;i++){\n   const dx=seeds[i].x-x,dy=seeds[i].y-y,u=dx*cos+dy*sin,v=-dx*sin+dy*cos;\n   const z=u*u*inv+v*v;\n   if(z<best){best=z;owner=i}\n  }\n  ids[y*W+x]=owner;\n }\n return ids;\n}\nfunction hex(s){return [parseInt(s.slice(1,3),16),parseInt(s.slice(3,5),16),parseInt(s.slice(5,7),16)]}\nlet lastKey='',ids,seeds;\nfunction draw(){\n const c=Object.fromEntries(Object.keys(defaults).map(id=>[id,Number($(id).value)]));\n for(const id of Object.keys(defaults))$(id+'Out').textContent=c[id]+unit[id];\n const key=JSON.stringify(c);if(key!==lastKey){seeds=makeSeeds(c);ids=assign(c,seeds);lastKey=key}\n const colors=palettes[$('palette').value].map(hex),ctx=$('map').getContext('2d'),im=ctx.createImageData(W,H),data=im.data;\n for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,k=ids[i],border=$('edges').checked&&((x>0&&ids[i-1]!==k)||(y>0&&ids[i-W]!==k));const color=border?[245,240,230]:colors[k%colors.length];data[i*4]=color[0];data[i*4+1]=color[1];data[i*4+2]=color[2];data[i*4+3]=255}\n ctx.putImageData(im,0,0);\n if($('markers').checked){for(const [i,s] of seeds.entries()){ctx.beginPath();ctx.arc(s.x,s.y,i<2?3.6:1.8,0,2*Math.PI);ctx.fillStyle='#263d38';ctx.fill();if(i<2){ctx.font='bold 13px sans-serif';ctx.fillStyle='#fff';ctx.strokeStyle='#243b34';ctx.lineWidth=3;const label=i===0?'A':'B';ctx.strokeText(label,s.x+5,s.y-5);ctx.fillText(label,s.x+5,s.y-5)}}\n  ctx.strokeStyle='#20352e';ctx.lineWidth=2;ctx.strokeRect(P.x-4,P.y-4,8,8);ctx.font='bold 13px sans-serif';ctx.fillStyle='#fff';ctx.strokeText('P',P.x-14,P.y-7);ctx.fillText('P',P.x-14,P.y-7);\n }\n const theta=thetaAt(P.x,c),za=score(P,A,c.ratio,theta),zb=score(P,B,c.ratio,theta),winner=ids[P.y*W+P.x];\n $('readout').textContent='比較点 P=(180,120)｜A: '+za.toFixed(1)+' / B: '+zb.toFixed(1)+' ｜Pの所属: '+(winner===0?'A':winner===1?'B':'種点 '+(winner+1))+(c.count>2?'（他の種点も比較）':'');\n}\nfunction resetValues(){for(const [id,val] of Object.entries(defaults))$(id).value=val;$('palette').value='klee';$('edges').checked=true;$('markers').checked=true}\nlet frame=0;function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(draw)}\nfor(const id of [...Object.keys(defaults),'palette','edges','markers']){$(id).addEventListener('input',schedule);$(id).addEventListener('change',schedule)}\n$('shuffle').addEventListener('click',()=>{$('seed').value=Number($('seed').value)%200+1;draw()});\n$('reset').addEventListener('click',()=>{resetValues();draw()});\n$('save').addEventListener('click',()=>{$('map').toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.download='day-61-anisotropic-voronoi.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)})});\naddEventListener('message',event=>{\n if(event.source!==parent||event.data?.type!=='gal-experiment'||!Array.isArray(event.data.controls))return;\n resetValues();\n for(const item of event.data.controls){const id=String(item.selector).slice(1);if(!Object.hasOwn(defaults,id)&&!['palette','edges','markers'].includes(id))continue;const node=$(id);if(node.type==='checkbox')node.checked=item.value==='true';else node.value=item.value;}\n draw();\n});\ndraw();\n</script></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "普通の距離を観察する",
+      "action": "種点2個、a=1、基準角0°、振れ0°にします。",
+      "observe": "Aが1600、Bが625となり、比較点PはBの領域です。",
+      "demoState": [
+        {
+          "selector": "#count",
+          "value": "2"
+        },
+        {
+          "selector": "#ratio",
+          "value": "1"
+        },
+        {
+          "selector": "#angle",
+          "value": "0"
+        },
+        {
+          "selector": "#swing",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "title": "横方向の距離だけを変える",
+      "action": "種点2個はそのまま、aを2にします。",
+      "observe": "Aが400、Bが625となり、Pの所属がAへ入れ替わることを確かめます。",
+      "demoState": [
+        {
+          "selector": "#count",
+          "value": "2"
+        },
+        {
+          "selector": "#ratio",
+          "value": "2"
+        },
+        {
+          "selector": "#angle",
+          "value": "0"
+        },
+        {
+          "selector": "#swing",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "title": "極端な倍率を試す",
+      "action": "種点24個、a=5、基準角0°、振れ0°に設定します。",
+      "observe": "横方向に伸びやすい色面と細い境界を観察します。a=1に戻すとどう変わるでしょうか。",
+      "demoState": [
+        {
+          "selector": "#count",
+          "value": "24"
+        },
+        {
+          "selector": "#ratio",
+          "value": "5"
+        },
+        {
+          "selector": "#angle",
+          "value": "0"
+        },
+        {
+          "selector": "#swing",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "title": "方向場を曲げる",
+      "action": "種点24個、a=3、基準角0°、振れ60°にします。",
+      "observe": "画面の左と右で色面の向きが異なるか、境界の曲がり方を確かめます。",
+      "demoState": [
+        {
+          "selector": "#count",
+          "value": "24"
+        },
+        {
+          "selector": "#ratio",
+          "value": "3"
+        },
+        {
+          "selector": "#angle",
+          "value": "0"
+        },
+        {
+          "selector": "#swing",
+          "value": "60"
+        }
+      ]
+    },
+    {
+      "title": "独自のモザイクをつくる",
+      "action": "種点40個、a=3.5、基準角30°、振れ45°、シード113、青緑に設定し、種点表示を消して保存します。",
+      "observe": "色面の流れ・大きさ・配色がどう組み合わさったか確認します。シードだけ変えたときの違いも比べましょう。",
+      "demoState": [
+        {
+          "selector": "#count",
+          "value": "40"
+        },
+        {
+          "selector": "#ratio",
+          "value": "3.5"
+        },
+        {
+          "selector": "#angle",
+          "value": "30"
+        },
+        {
+          "selector": "#swing",
+          "value": "45"
+        },
+        {
+          "selector": "#seed",
+          "value": "113"
+        },
+        {
+          "selector": "#palette",
+          "value": "ocean"
+        },
+        {
+          "selector": "#markers",
+          "value": "false"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Paul Klee（パウル・クレー）",
+    "work": "Highway and Byways（主要な道と脇道）, 1929年",
+    "context": "1929年に制作された油彩画で、ケルンのルートヴィヒ美術館に所蔵されています。Wikimedia Commonsには作品情報とPublic Domain Mark 1.0、複製画像の出典が掲載されています。",
+    "relation": "色面が横長の帯や細い区画を作り、画面中央と左右で形の幅が変化しています。方向を変えて領域を伸ばす今回の実験と構成を比較できます。作品はボロノイ分割で制作されたものではありません。",
+    "highlight": "中央の大きい色面と左右の細かい色面の形・方向・色のリズムを観察します。デモで倍率を上げたときの細長いセルと比べてみましょう。",
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品情報・作者・Public Domain Mark 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Highway-byways.png"
+      },
+      {
+        "source": "Wikimedia Commons",
+        "label": "タマネギ表皮の顕微鏡写真・CC0 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Living_cells_of_onion_epidermis_(33605021164).jpg"
+      }
+    ],
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/0/0d/Highway-byways.png",
+      "alt": "パウル・クレーの主要な道と脇道。黄土色や青緑の細長い色面が積み重なり中央に広い帯がある。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Highway-byways.png",
+      "license": "Public Domain",
+      "credit": "Paul Klee, Highway and Byways (1929), Museum Ludwig. Reproduction: Marendo Müller / Wikimedia Commons, Public Domain Mark 1.0."
+    },
+    "realWorldExample": {
+      "title": "タマネギの表皮を顕微鏡で見る",
+      "description": "食卓でおなじみのタマネギの薄い表皮は、顕微鏡では細長い細胞が並んで見えます。写真は120倍で撮影されたもので、細胞壁は暗い線として見えます。",
+      "relation": "細胞の形は成長や細胞壁の構造で決まり、ボロノイ分割そのものではありません。細長い区画が一定方向に並ぶ見た目を、aと角度を変えたデモと比較して観察します。",
+      "visual": {
+        "src": "./assets/day-61-onion.svg",
+        "alt": "タマネギの表皮の顕微鏡写真。斜めに並んだ細長い細胞の境界が見える。",
+        "caption": "Berkshire Community College Bioscience Image Library, Living cells of onion epidermis, 2017, Wikimedia Commons, CC0 1.0（縮小）。出典は参考資料。"
+      }
+    }
+  },
+  "extensionVisual": {
+    "src": "./assets/day-61-next.svg",
+    "alt": "重みの異なる二つの種点と、その影響の広がりを示す円。",
+    "caption": "次は種点それぞれの重みで領域を調整する考え方へ。説明図：CC0 1.0。"
+  },
+  "extension": {
+    "title": "種点の重みで領域を広げる",
+    "keywords": [
+      "anisotropic Voronoi",
+      "local metric",
+      "nearest seed",
+      "power diagram",
+      "weighted Voronoi"
+    ],
+    "next": "次は重み付きボロノイ分割の一種であるPower Diagramを学びます。種点ごとに距離の二乗から重みを引き、場所だけでなく種点の影響の強さで領域の大きさを調整します。"
+  }
+}
