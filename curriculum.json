@@ -501,6 +501,14 @@
       "description": "場所に応じた楕円の長さ・幅・向きで、密度と流れを同時に設計する。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 61,
+      "title": "Anisotropic Voronoi Regions: Metric-Based Assignment",
+      "topic": "異方性ボロノイ分割",
+      "description": "方向に応じた距離で種点を比較し、同じ配置から細長い色面をつくる。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
