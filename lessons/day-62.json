@@ -1,0 +1,262 @@
+{
+  "day": 62,
+  "status": "published",
+  "title": "Power Diagram: Weighted Voronoi Regions",
+  "subtitle": "種点の重みを変えて、色面の大小をデザインする",
+  "topic": "重み付きボロノイ分割（Power Diagram）",
+  "phase": 4,
+  "minutes": 19,
+  "level": "初級",
+  "algorithm": "Power Diagram（パワー図）は、各画素から種点までの距離の二乗を計算し、それぞれの種点の重みを引いた値が最も小さい種点に画素を割り当てる分割アルゴリズムです。肝は、種点が遠くても重みが大きければ比較で勝てることです。通常のボロノイ分割では最も近い種点が勝ちますが、重みがあると境界が動きます。重みを十分大きくすると、別の種点の領域が完全に消える場合もあります。種点の位置は動かしません。",
+  "applications": "大小の色面を持つモザイク、面積に強弱がある抽象画、地図風の表現や不均一なタイル模様に使えます。",
+  "prerequisites": "Day 54のボロノイ分割とDay 61の距離による所属判定を知っていると、違いが理解しやすくなります。",
+  "connection": "Day 61は方向ごとに距離の測り方を変えました。今回は通常の直線距離へ戻り、種点ごとに別の重みを引いて領域を変えます。",
+  "ruleSummary": "各画素で全種点の距離の二乗からその種点の重みを引き、最小値の色を塗る。",
+  "ruleCode": "z = dx² + dy² − w; owner = argmin(z)",
+  "goalTitle": "種点の位置を固定して、面積だけ変えられる？",
+  "algorithmVisual": {
+    "src": "./assets/day-62-cells.svg",
+    "alt": "同じ9個の種点を用いた通常のボロノイ分割と重み付き分割。右は大きな色面と小さな色面が混在する。",
+    "caption": "左は全種点の重み0、右は種点ごとに異なる重み。位置は同じです。説明図：Generative Art Lab、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "距離から割引を引いて比べる",
+    "story": "二つの店へ行くとき、距離が遠い店でも大きな割引があると選びたくなることがあります。距離の二乗を仮の料金と考え、店ごとの割引額（重み）を引いて、安い方を選びます。店の場所は変えずに割引額を変えるだけで、どちらを選ぶ人が多いかが変わります。",
+    "visual": "Pの位置はBに近いですが、Aの重みが2000になるとAの値の方が小さくなります。",
+    "diagram": "画素Pを選ぶ → 各種点について距離の二乗を計算 → 重みを引く → 最小値の種点の色を塗る。"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-62-compare.svg",
+    "alt": "AとBが同じ位置にあり、Aの重み0と2000で境界が右へ移動し、比較点PがBからAの領域に変わる。",
+    "caption": "A=(120,120)、B=(200,120)、P=(170,120)。重み0では境界x=160、Aの重み2000ではx=172.5。説明図：CC0 1.0。"
+  },
+  "numbers": {
+    "title": "遠い種点Aが勝つのはなぜ？",
+    "setup": "360×240pxのCanvasで、種点2個だけにします。P=(170,120)、A=(120,120)、B=(200,120)。初めはA・Bの重みを0にします。",
+    "steps": [
+      {
+        "label": "距離の二乗を計算",
+        "calculation": "Aまで50pxなので50²=2500。Bまで30pxなので30²=900。"
+      },
+      {
+        "label": "重み0ならBが勝つ",
+        "calculation": "zA=2500−0=2500、zB=900−0=900。900の方が小さいのでPはBの領域です。"
+      },
+      {
+        "label": "Aの重みを2000にする",
+        "calculation": "zA=2500−2000=500。Bは900−0=900のままです。"
+      },
+      {
+        "label": "所属を決め直す",
+        "calculation": "500<900なのでPがAの領域へ移ります。境界もx=160から172.5へ右に移動します。"
+      },
+      {
+        "label": "極端な重みも許される",
+        "calculation": "Aの重みを40000にするとzA=2500−40000=−37500。負の値でも最小値の比較はできます。この2点ではCanvas全体がAの領域になります。"
+      }
+    ],
+    "noteTitle": "重みの単位は距離の二乗",
+    "note": "dx・dyは横・縦の差、wは種点の重み（px²）、zは比較用の値です。距離そのものから引く値ではありません。平方根を取らずに比較し、同点では先に並んだ種点を選びます。Power Diagramの境界は直線です。これは二つのzを等しくするとx²とy²の項が消えるためです。"
+  },
+  "code": "function nearestSeed(p, seeds) {\n  let best = Infinity, owner = 0;\n  for (let i = 0; i < seeds.length; i++) {\n    const s = seeds[i];\n    const dx = p.x - s.x, dy = p.y - s.y;\n    const z = dx ** 2 + dy ** 2 - s.w;\n    if (z < best) { best = z; owner = i; }\n  }\n  return owner;\n}\nconst p = {x:170, y:120};\nconst seeds = [{x:120,y:120,w:2000}, {x:200,y:120,w:0}];\nconst owner = nearestSeed(p, seeds); // 0 (A)\n",
+  "codeHighlight": [
+    5,
+    6,
+    7,
+    9,
+    12,
+    13
+  ],
+  "codeNote": "wを各種点のデータに含めます。Aのz=500、Bのz=900なので返る添字は0（A）です。画素ごとにこの関数を使えば色面が描けます。",
+  "demo": {
+    "title": "種点の重みで色面を伸ばす",
+    "caption": "初期値：Aの重み2000、Bは0、他の重み幅2000、種点18個、シード42。種点を2個にすると数値例を再現できます。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;background:#f6f3eb;color:#27373a;font:16px/1.5 system-ui,sans-serif}main{max-width:780px;margin:auto}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:12px}.control{display:block;padding:8px 10px;border:1px solid #cbd2ce;border-radius:10px;background:#fff}.control span{display:flex;justify-content:space-between;gap:6px;font-weight:650}output{font-variant-numeric:tabular-nums}input,select{width:100%;min-height:44px;margin-top:5px;accent-color:#376d73}select{padding:5px;border:1px solid #aeb8b5;border-radius:6px;background:#fff}canvas{display:block;width:100%;height:auto;aspect-ratio:3/2;border:1px solid #aab3af;border-radius:10px;background:#fff;touch-action:manipulation}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}button{min-height:44px;padding:8px 13px;border:1px solid #52676b;border-radius:8px;background:#fff;color:#27373a;font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2673a3;outline-offset:2px}#readout{min-height:3em;padding:10px;border-radius:8px;background:#e7ece7;font-variant-numeric:tabular-nums}.hint{margin-bottom:0;color:#536166;font-size:.92rem}@media(max-width:520px){body{padding:8px}.controls{grid-template-columns:1fr 1fr;gap:7px}.control{padding:7px}.buttons button{flex:1}}@media(max-width:420px){.controls{grid-template-columns:1fr}}\n.controls{margin-top:10px}.control{min-width:0}.control span{flex-wrap:wrap}#readout{margin:8px 0;font-size:14px}.control input[type=checkbox]{width:24px;height:24px;display:block;margin:8px auto}.hint{font-size:.86rem}</style></head><body><main><canvas id=\"map\" width=\"360\" height=\"240\" role=\"img\" aria-label=\"重み付きボロノイの領域、種点、比較点\"></canvas><p id=\"readout\" aria-live=\"polite\"></p><div class=\"controls\"><label class=\"control\" for=\"wa\"><span>種点Aの重み<output id=\"waOut\">2000px²</output></span><input id=\"wa\" type=\"range\" min=\"0\" max=\"40000\" step=\"100\" value=\"2000\"></label><label class=\"control\" for=\"wb\"><span>種点Bの重み<output id=\"wbOut\">0px²</output></span><input id=\"wb\" type=\"range\" min=\"0\" max=\"40000\" step=\"100\" value=\"0\"></label><label class=\"control\" for=\"spread\"><span>他の種点の重み幅<output id=\"spreadOut\">2000px²</output></span><input id=\"spread\" type=\"range\" min=\"0\" max=\"10000\" step=\"500\" value=\"2000\"></label><label class=\"control\" for=\"count\"><span>種点の数<output id=\"countOut\">18個</output></span><input id=\"count\" type=\"range\" min=\"2\" max=\"60\" step=\"1\" value=\"18\"></label><label class=\"control\" for=\"seed\"><span>シード<output id=\"seedOut\">42</output></span><input id=\"seed\" type=\"range\" min=\"1\" max=\"200\" step=\"1\" value=\"42\"></label><label class=\"control\" for=\"palette\"><span>配色</span><select id=\"palette\"><option value=\"modern\">赤と青</option><option value=\"ocean\">青緑</option><option value=\"mono\">モノクロ</option></select></label><label class=\"control\" for=\"edges\"><span>境界線</span><input id=\"edges\" type=\"checkbox\" checked></label><label class=\"control\" for=\"markers\"><span>種点と比較点</span><input id=\"markers\" type=\"checkbox\" checked></label></div><div class=\"buttons\"><button id=\"shuffle\" type=\"button\">別の種点配置</button><button id=\"reset\" type=\"button\">初期値に戻す</button><button id=\"save\" type=\"button\">PNG保存</button></div><p class=\"hint\">重みは距離の二乗から引く値（px²）。A=(120,120)、B=(200,120)は固定。ほかの重みは0〜重み幅の範囲でシードにより決定。面積は360×240画素内の比率です。</p></main><script>\nconst W=360,H=240,P={x:170,y:120},A={x:120,y:120},B={x:200,y:120};\nconst $=id=>document.getElementById(id);\nconst defaults={wa:2000,wb:0,spread:2000,count:18,seed:42};\nconst unit={wa:'px²',wb:'px²',spread:'px²',count:'個',seed:''};\nconst palettes={modern:['#cb694e','#658eaa','#e8c775','#8aa697','#e3ded1','#a38ca4','#b3bdab','#cead8e','#547b83'],ocean:['#79b4ad','#bad7ce','#326f78','#76aaca','#527e9a','#bcd9e2'],mono:['#c7caca','#e6e5dd','#7a858b','#a0a9a8','#f2eee4','#4e6066']};\nfunction score(p,s){return (p.x-s.x)**2+(p.y-s.y)**2-s.w}\nfunction rng(seed){let n=seed>>>0;return()=>{n=(1664525*n+1013904223)>>>0;return n/4294967296}}\nfunction makeSeeds(c){const r=rng(c.seed),pts=[{...A,w:c.wa},{...B,w:c.wb}];while(pts.length<c.count){const x=Math.floor(12+r()*(W-24)),y=Math.floor(12+r()*(H-24)),w=Math.round(r()*c.spread);if(!pts.some(s=>s.x===x&&s.y===y))pts.push({x,y,w})}return pts}\nfunction assign(seeds){\n const ids=new Uint16Array(W*H),areas=new Uint32Array(seeds.length);\n for(let y=0;y<H;y++)for(let x=0;x<W;x++){\n  let best=Infinity,owner=0;\n  for(let i=0;i<seeds.length;i++){const s=seeds[i],dx=x-s.x,dy=y-s.y,z=dx*dx+dy*dy-s.w;\n   if(z<best){best=z;owner=i}}\n  ids[y*W+x]=owner;areas[owner]++;\n }\n return {ids,areas};\n}\nfunction hex(s){return [parseInt(s.slice(1,3),16),parseInt(s.slice(3,5),16),parseInt(s.slice(5,7),16)]}\nlet lastKey='',ids,areas,seeds;\nfunction draw(){\n const c=Object.fromEntries(Object.keys(defaults).map(id=>[id,Number($(id).value)]));\n for(const id of Object.keys(defaults))$(id+'Out').textContent=c[id]+unit[id];\n const key=JSON.stringify(c);if(key!==lastKey){seeds=makeSeeds(c);({ids,areas}=assign(seeds));lastKey=key}\n const colors=palettes[$('palette').value].map(hex),ctx=$('map').getContext('2d'),im=ctx.createImageData(W,H),data=im.data;\n for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,k=ids[i],border=$('edges').checked&&((x>0&&ids[i-1]!==k)||(y>0&&ids[i-W]!==k));const color=border?[245,240,230]:colors[k%colors.length];data[i*4]=color[0];data[i*4+1]=color[1];data[i*4+2]=color[2];data[i*4+3]=255}\n ctx.putImageData(im,0,0);\n if($('markers').checked){for(const [i,s] of seeds.entries()){ctx.beginPath();ctx.arc(s.x,s.y,i<2?3.6:1.8,0,2*Math.PI);ctx.fillStyle='#263d38';ctx.fill();if(i<2){ctx.font='bold 13px sans-serif';ctx.fillStyle='#fff';ctx.strokeStyle='#243b34';ctx.lineWidth=3;const label=i===0?'A':'B';ctx.strokeText(label,s.x+5,s.y-5);ctx.fillText(label,s.x+5,s.y-5)}}\n  ctx.strokeStyle='#20352e';ctx.lineWidth=2;ctx.strokeRect(P.x-4,P.y-4,8,8);ctx.font='bold 13px sans-serif';ctx.fillStyle='#fff';ctx.strokeText('P',P.x-14,P.y-7);ctx.fillText('P',P.x-14,P.y-7);\n }\n const za=score(P,seeds[0]),zb=score(P,seeds[1]),winner=ids[P.y*W+P.x],pct=i=>(100*areas[i]/(W*H)).toFixed(1)+'%';\n $('readout').textContent='P=(170,120)｜A: '+za+' / B: '+zb+' ｜Pの所属: '+(winner===0?'A':winner===1?'B':'種点 '+(winner+1))+' ｜面積 A '+pct(0)+' / B '+pct(1)+' ｜領域なし '+Array.from(areas).filter(a=>a===0).length+'個';\n}\nfunction resetValues(){for(const [id,val] of Object.entries(defaults))$(id).value=val;$('palette').value='modern';$('edges').checked=true;$('markers').checked=true}\nlet frame=0;function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(draw)}\nfor(const id of [...Object.keys(defaults),'palette','edges','markers']){$(id).addEventListener('input',schedule);$(id).addEventListener('change',schedule)}\n$('shuffle').addEventListener('click',()=>{$('seed').value=Number($('seed').value)%200+1;draw()});\n$('reset').addEventListener('click',()=>{resetValues();draw()});\n$('save').addEventListener('click',()=>{$('map').toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.download='day-62-power-diagram.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)})});\naddEventListener('message',event=>{\n if(event.source!==parent||event.data?.type!=='gal-experiment'||!Array.isArray(event.data.controls))return;\n resetValues();\n for(const item of event.data.controls){const id=String(item.selector).slice(1);if(!Object.hasOwn(defaults,id)&&!['palette','edges','markers'].includes(id))continue;const node=$(id);if(node.type==='checkbox')node.checked=item.value==='true';else node.value=item.value;}\n draw();\n});\ndraw();\n</script></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "普通の分割を観察",
+      "action": "種点2個、A・Bの重み0に設定します。",
+      "observe": "Pの比較値A=2500、B=900となり、Bに属します。境界はx=160です。",
+      "demoState": [
+        {
+          "selector": "#count",
+          "value": "2"
+        },
+        {
+          "selector": "#wa",
+          "value": "0"
+        },
+        {
+          "selector": "#wb",
+          "value": "0"
+        },
+        {
+          "selector": "#spread",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "title": "Aの重みだけを上げる",
+      "action": "種点2個、Aの重み2000、Bは0にします。",
+      "observe": "Aの値が500となり、PがAに変わります。Aの面積比も増えます。",
+      "demoState": [
+        {
+          "selector": "#count",
+          "value": "2"
+        },
+        {
+          "selector": "#wa",
+          "value": "2000"
+        },
+        {
+          "selector": "#wb",
+          "value": "0"
+        },
+        {
+          "selector": "#spread",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "title": "領域がなくなるまで試す",
+      "action": "種点2個、Aの重み40000、Bは0にします。",
+      "observe": "Bの面積が0.0%、領域なし1個になります。種点自体は残っています。",
+      "demoState": [
+        {
+          "selector": "#count",
+          "value": "2"
+        },
+        {
+          "selector": "#wa",
+          "value": "40000"
+        },
+        {
+          "selector": "#wb",
+          "value": "0"
+        },
+        {
+          "selector": "#spread",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "title": "多くの点に重みをばらまく",
+      "action": "種点24個、A・Bの重み0、他の重み幅4000にします。",
+      "observe": "重み幅だけ0に戻して比較します。色面の大きさのばらつきがどう変わるでしょうか。",
+      "demoState": [
+        {
+          "selector": "#count",
+          "value": "24"
+        },
+        {
+          "selector": "#wa",
+          "value": "0"
+        },
+        {
+          "selector": "#wb",
+          "value": "0"
+        },
+        {
+          "selector": "#spread",
+          "value": "4000"
+        }
+      ]
+    },
+    {
+      "title": "自分のモザイクをつくる",
+      "action": "種点36個、A1800、B1200、他の重み幅2500、シード113、青緑で種点表示を消します。",
+      "observe": "シード、重み幅、配色を独立に変え、大小のリズムが好みに合う構成をPNG保存しましょう。",
+      "demoState": [
+        {
+          "selector": "#count",
+          "value": "36"
+        },
+        {
+          "selector": "#wa",
+          "value": "1800"
+        },
+        {
+          "selector": "#wb",
+          "value": "1200"
+        },
+        {
+          "selector": "#spread",
+          "value": "2500"
+        },
+        {
+          "selector": "#seed",
+          "value": "113"
+        },
+        {
+          "selector": "#palette",
+          "value": "ocean"
+        },
+        {
+          "selector": "#markers",
+          "value": "false"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Theo van Doesburg（テオ・ファン・ドゥースブルフ）",
+    "work": "Study for Counter-composition XVIII（反構成 XVIII の習作）, 1927年",
+    "context": "1927年の鉛筆・色鉛筆・インク・グワッシュによる習作で、クレラー・ミュラー美術館所蔵です。直線を使って傾きのある大小の色面を配置しています。",
+    "relation": "大きな黒い多角形と小さな三角形の対比に注目します。Power Diagramで重みを変えると生まれる大小の多角形に通じる構成の考え方です。作品そのものはこのアルゴリズムで制作されたわけではありません。",
+    "highlight": "大きな黒い面と小さな斜めの面に注目し、画面内の面積比が視線をどう誘導するかを自分のモザイクと比べます。",
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品情報・作者・Public Domain Mark 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Theo_van_Doesburg_068.jpg"
+      },
+      {
+        "source": "Wikimedia Commons",
+        "label": "石けんの泡の写真・Ellywa・CC BY-SA 4.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Soap_foam_01.jpg"
+      },
+      {
+        "source": "Creative Commons",
+        "label": "写真のライセンス（CC BY-SA 4.0）",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    ],
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Theo_van_Doesburg_068.jpg",
+      "alt": "テオ・ファン・ドゥースブルフの習作。紙の中央に大小の黒、白、灰色の斜めの多角形が組み合わさる。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Theo_van_Doesburg_068.jpg",
+      "license": "Public Domain",
+      "credit": "Theo van Doesburg, Study for Counter-composition XVIII (1927), Kröller-Müller Museum online catalogue / Wikimedia Commons. Public Domain Mark 1.0."
+    },
+    "realWorldExample": {
+      "title": "洗い物をした後の石けんの泡",
+      "description": "流し台の泡には大小の丸い泡が集まり、その隙間に小さな泡が密集しています。大きな泡と小さな泡が混ざると、同じ面積の繰り返しとは異なるリズムが生まれます。",
+      "relation": "泡の大きさや形は表面張力・圧力などにより決まり、Power Diagramの直線境界とは異なります。大小の領域が集まる見た目を観察し、重み幅を変えたデモと比較しましょう。",
+      "visual": {
+        "src": "./assets/day-62-foam.svg",
+        "alt": "流し台の石けんの泡。大小の泡が集まり、小さな泡が大きな泡の隙間に並ぶ。",
+        "caption": "Ellywa, Soap foam 01 (2024), Wikimedia Commons, CC BY-SA 4.0（縮小・再圧縮、同ライセンス）。出典・ライセンスは参考資料。"
+      }
+    }
+  },
+  "extension": {
+    "title": "隣の種点同士を線でつなぐ",
+    "keywords": [
+      "power diagram",
+      "weighted Voronoi",
+      "power distance",
+      "Delaunay triangulation",
+      "dual graph"
+    ],
+    "next": "次は通常のボロノイ分割に戻り、辺を共有する領域の種点を結ぶドロネー三角形分割を学びます。色面の模様から、三角形が連なるメッシュへ発展します。"
+  },
+  "extensionVisual": {
+    "src": "./assets/day-62-next.svg",
+    "alt": "3つの種点を結ぶ三角形と、3つのボロノイ領域の境界を示す図。",
+    "caption": "通常のボロノイ領域の隣接関係を線へ変換する。説明図：CC0 1.0。"
+  }
+}
