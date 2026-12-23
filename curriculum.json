@@ -509,6 +509,14 @@
       "description": "方向に応じた距離で種点を比較し、同じ配置から細長い色面をつくる。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 62,
+      "title": "Power Diagram: Weighted Voronoi Regions",
+      "topic": "重み付きボロノイ分割（Power Diagram）",
+      "description": "種点ごとに距離の二乗から重みを引き、色面の面積と境界を調整する。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
