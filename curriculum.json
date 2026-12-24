@@ -517,6 +517,14 @@
       "description": "種点ごとに距離の二乗から重みを引き、色面の面積と境界を調整する。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 63,
+      "title": "Delaunay Triangulation: Empty Circumcircles",
+      "topic": "ドロネー三角形分割",
+      "description": "3点を通る外接円の内側に他の点がないかを判定し、点の集まりを三角形の網にする。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
