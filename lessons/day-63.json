@@ -1,0 +1,246 @@
+{
+  "day": 63,
+  "status": "published",
+  "title": "Delaunay Triangulation: Empty Circumcircles",
+  "topic": "ドロネー三角形分割",
+  "subtitle": "点の集まりを、外接円の条件で三角形の網へ変える",
+  "phase": 4,
+  "minutes": 19,
+  "level": "初級",
+  "algorithm": "ドロネー三角形分割（Delaunay Triangulation）は、点の集まりを交差しない三角形の網に変えるアルゴリズムです。肝は、候補となる3点を通る円（外接円）の内部に、ほかの点が一つもない三角形を選ぶことです。円内に点があればその三角形を採用せず、別のつなぎ方を探します。今回は少ない点を対象に全ての3点の組を調べます。4点以上が同じ円周上にある場合は複数の正しい分割があるため、最小番号の点から扇状に分け、交差を防ぎます。",
+  "applications": "三角形の抽象画、ローポリ風の背景、点からメッシュをつくる表現、地形の形を近似する用途などに使えます。",
+  "prerequisites": "Day 54の通常のボロノイ分割と、距離の二乗を使った比較を知っていると理解しやすいです。",
+  "connection": "Day 62は重み付きボロノイ分割でした。今回は重みをすべて0に戻し、通常のボロノイ分割で辺を共有する領域の種点を結んだ関係を学びます。共円でない一般的な場合、この結び方がドロネー分割になります。",
+  "ruleSummary": "3点の外接円の内部に別の点がなければ、その3点を結ぶ三角形を採用する。共円の場合は一つの分割を選ぶ。",
+  "ruleCode": "OD² >= R² → 円内にない（全ての他の点で判定）",
+  "goalTitle": "4つの点のどちらの対角線を選ぶ？",
+  "algorithmVisual": {
+    "src": "./assets/day-63-mesh.svg",
+    "alt": "点Dの位置によって対角線がA-DからB-Cへ変わる4点の三角形分割。",
+    "caption": "A・B・Cは固定。Dを円内から円外へ動かすと、三角形のつながりが変わります。説明図：Generative Art Lab、CC0 1.0。"
+  },
+  "intuition": {
+    "title": "三角形にぴったりはまる輪を置く",
+    "story": "紙の上の点を画びょうだと思ってください。3つの画びょうを通る円を描いたとき、その円の中に別の画びょうが入り込んでいないか確認します。中に別の画びょうがあれば、その3点だけで三角形を作るのをやめます。この繰り返しで近い点の関係を三角形の網にします。",
+    "visual": "同じABCの外接円に対してDを移動すると、円内・円外の判定が切り替わります。",
+    "diagram": "3点を選ぶ → 外接円の中心と半径を求める → 他の点が円内にあるか → 円が空なら採用する。"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-63-circle.svg",
+    "alt": "中心O=(160,120)、半径100のABC外接円にDが入る例と外れる例。",
+    "caption": "左はD=(220,150)が円内、右はD=(280,150)が円外。ABCの円の大きさは変わりません。説明図：CC0 1.0。"
+  },
+  "numbers": {
+    "title": "Dは円の内側？ 外側？",
+    "setup": "360×240pxのCanvas。A=(80,60)、B=(240,60)、C=(80,180)。3点は直角三角形で、外接円の中心Oは斜辺BCの中点です。",
+    "steps": [
+      {
+        "label": "中心を求める",
+        "calculation": "BとCの中点なのでO=((240+80)/2,(60+180)/2)=(160,120)。"
+      },
+      {
+        "label": "半径の二乗を求める",
+        "calculation": "OAの横差80、縦差60。R²=80²+60²=6400+3600=10000。半径Rは100px。"
+      },
+      {
+        "label": "D=(220,150)の場合",
+        "calculation": "OD²=(220−160)²+(150−120)²=3600+900=4500。10000より小さいのでDは円内、ABCは不採用。"
+      },
+      {
+        "label": "Dを右へ60px移動する",
+        "calculation": "D=(280,150)。OD²=120²+30²=14400+900=15300。10000より大きいのでDは円外、4点の例ではABCを採用。"
+      },
+      {
+        "label": "円周上の例",
+        "calculation": "D=(240,180)ならOD²=80²+60²=10000。4点が同じ円周上にあり、対角線の選び方は2通りあります。"
+      }
+    ],
+    "noteTitle": "円の中に入るかだけを比べる",
+    "note": "Oは外接円の中心、Rは半径です。OD²とR²の比較なので平方根は不要です。直角でない三角形の中心は、2辺の垂直二等分線が交わる場所です。デモでは一般の3点で中心を求め、誤差がごく小さければ円周上と扱います。一直線の3点は円を作れないので除外します。"
+  },
+  "code": "function dist2(p, q) {\n  return (p.x-q.x)**2 + (p.y-q.y)**2;\n}\nfunction isEmpty(circle, others) {\n  return others.every(p =>\n    dist2(p, circle.o) >= circle.r2);\n}\n// ABCの外接円（中心Oと半径の二乗）\nconst circle = {o:{x:160,y:120}, r2:10000};\nconst D = {x:220,y:150};\nconst keep = isEmpty(circle, [D]); // false\n",
+  "codeHighlight": [
+    2,
+    5,
+    6,
+    9,
+    10,
+    11
+  ],
+  "codeNote": "まずABCの外接円が分かっている場合を示します。isEmptyの条件は他の全点で確認します。デモは一般の三角形にも適用し、共円時は最小番号から扇状に分けます。",
+  "demo": {
+    "title": "点を動かして三角形のつながりを変える",
+    "caption": "初期値は4点、D=(220,150)、シード42。外接円を表示し、Dの位置を変えて採用される三角形を観察します。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;background:#f6f3eb;color:#27373a;font:16px/1.5 system-ui,sans-serif}main{max-width:780px;margin:auto}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:12px}.control{display:block;padding:8px 10px;border:1px solid #cbd2ce;border-radius:10px;background:#fff}.control span{display:flex;justify-content:space-between;gap:6px;font-weight:650}output{font-variant-numeric:tabular-nums}input,select{width:100%;min-height:44px;margin-top:5px;accent-color:#376d73}select{padding:5px;border:1px solid #aeb8b5;border-radius:6px;background:#fff}canvas{display:block;width:100%;height:auto;aspect-ratio:3/2;border:1px solid #aab3af;border-radius:10px;background:#fff;touch-action:manipulation}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}button{min-height:44px;padding:8px 13px;border:1px solid #52676b;border-radius:8px;background:#fff;color:#27373a;font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2673a3;outline-offset:2px}#readout{min-height:3em;padding:10px;border-radius:8px;background:#e7ece7;font-variant-numeric:tabular-nums}.hint{margin-bottom:0;color:#536166;font-size:.92rem}@media(max-width:520px){body{padding:8px}.controls{grid-template-columns:1fr 1fr;gap:7px}.control{padding:7px}.buttons button{flex:1}}@media(max-width:420px){.controls{grid-template-columns:1fr}}\n.controls{margin-top:10px}.control{min-width:0}.control span{flex-wrap:wrap}#readout{margin:8px 0;font-size:14px}.control input[type=checkbox]{width:24px;height:24px;display:block;margin:8px auto}.hint{font-size:.86rem}</style></head><body><main><canvas id=\"map\" width=\"360\" height=\"240\" role=\"img\" aria-label=\"ドロネー三角形分割とABCの外接円、点D\"></canvas><p id=\"readout\" aria-live=\"polite\"></p><div class=\"controls\"><label class=\"control\" for=\"dx\"><span>Dの横位置<output id=\"dxOut\">220px</output></span><input id=\"dx\" type=\"range\" min=\"180\" max=\"320\" step=\"10\" value=\"220\"></label><label class=\"control\" for=\"dy\"><span>Dの縦位置<output id=\"dyOut\">150px</output></span><input id=\"dy\" type=\"range\" min=\"90\" max=\"210\" step=\"10\" value=\"150\"></label><label class=\"control\" for=\"count\"><span>点の数<output id=\"countOut\">4個</output></span><input id=\"count\" type=\"range\" min=\"4\" max=\"44\" step=\"1\" value=\"4\"></label><label class=\"control\" for=\"seed\"><span>シード<output id=\"seedOut\">42</output></span><input id=\"seed\" type=\"range\" min=\"1\" max=\"200\" step=\"1\" value=\"42\"></label><label class=\"control\" for=\"palette\"><span>配色</span><select id=\"palette\"><option value=\"modern\">赤・青・黄</option><option value=\"ocean\">青緑</option><option value=\"mono\">モノクロ</option></select></label><label class=\"control\" for=\"fill\"><span>面を塗る</span><input id=\"fill\" type=\"checkbox\" checked></label><label class=\"control\" for=\"edges\"><span>辺を表示</span><input id=\"edges\" type=\"checkbox\" checked></label><label class=\"control\" for=\"markers\"><span>点を表示</span><input id=\"markers\" type=\"checkbox\" checked></label><label class=\"control\" for=\"circle\"><span>ABCの外接円</span><input id=\"circle\" type=\"checkbox\" checked></label></div><div class=\"buttons\"><button id=\"shuffle\" type=\"button\">別の点配置</button><button id=\"reset\" type=\"button\">初期値に戻す</button><button id=\"save\" type=\"button\">PNG保存</button></div><p class=\"hint\">A=(80,60)、B=(240,60)、C=(80,180) は固定。Dだけ移動します。点を4個より増やすと他の点も外接円の判定に加わります。円周上に点が並ぶ場合は最小番号の点から三角形を分けます。</p></main><script>\nconst W=360,H=240,A={x:80,y:60},B={x:240,y:60},C={x:80,y:180},EPS=1e-6;\nconst $=id=>document.getElementById(id), defaults={dx:220,dy:150,count:4,seed:42};\nconst unit={dx:'px',dy:'px',count:'個',seed:''};\nconst palettes={modern:['#d9b957','#cf664e','#426c91','#a6bfad','#e6ded0','#78668d'],ocean:['#79b4ad','#bad7ce','#326f78','#76aaca','#527e9a','#bcd9e2'],mono:['#c7caca','#e6e5dd','#7a858b','#a0a9a8','#f2eee4','#4e6066']};\nfunction dist2(p,q){return (p.x-q.x)**2+(p.y-q.y)**2}\nfunction circumcircle(a,b,c){\n const bx=b.x-a.x,by=b.y-a.y,cx=c.x-a.x,cy=c.y-a.y;\n const det=2*(bx*cy-by*cx);if(Math.abs(det)<EPS)return null;\n const b2=bx*bx+by*by,c2=cx*cx+cy*cy;\n const o={x:a.x+(cy*b2-by*c2)/det,y:a.y+(bx*c2-cx*b2)/det};\n return {o,r2:dist2(o,a)};\n}\nfunction triangulate(pts){\n const tris=[],seen=new Set(),n=pts.length;\n for(let i=0;i<n-2;i++)for(let j=i+1;j<n-1;j++)for(let k=j+1;k<n;k++){\n  const cc=circumcircle(pts[i],pts[j],pts[k]);if(!cc)continue;\n  const ring=[i,j,k];let empty=true;\n  for(let m=0;m<n;m++){if(m===i||m===j||m===k)continue;const delta=dist2(pts[m],cc.o)-cc.r2;\n   if(delta < -EPS){empty=false;break}if(Math.abs(delta)<=EPS)ring.push(m)}\n  if(!empty)continue;\n  ring.sort((a,b)=>a-b);const key=ring.join(',');if(seen.has(key))continue;seen.add(key);\n  if(ring.length===3){tris.push(ring);continue}\n  const start=ring[0];ring.sort((a,b)=>Math.atan2(pts[a].y-cc.o.y,pts[a].x-cc.o.x)-Math.atan2(pts[b].y-cc.o.y,pts[b].x-cc.o.x));\n  const pos=ring.indexOf(start),ordered=ring.slice(pos).concat(ring.slice(0,pos));\n  for(let m=1;m<ordered.length-1;m++)tris.push([start,ordered[m],ordered[m+1]]);\n }\n return tris;\n}\nfunction rng(seed){let n=seed>>>0;return()=>{n=(1664525*n+1013904223)>>>0;return n/4294967296}}\nfunction makePoints(c){const r=rng(c.seed),p=[A,B,C,{x:c.dx,y:c.dy}];while(p.length<c.count){const x=Math.floor(12+r()*(W-24)),y=Math.floor(12+r()*(H-24));if(!p.some(q=>q.x===x&&q.y===y))p.push({x,y})}return p}\nlet lastKey='',pts,tris;\nfunction draw(){\n const c=Object.fromEntries(Object.keys(defaults).map(id=>[id,Number($(id).value)]));for(const id of Object.keys(defaults))$(id+'Out').textContent=c[id]+unit[id];\n const key=JSON.stringify(c);if(key!==lastKey){pts=makePoints(c);tris=triangulate(pts);lastKey=key}\n const ctx=$('map').getContext('2d'),cols=palettes[$('palette').value];ctx.fillStyle='#faf7ee';ctx.fillRect(0,0,W,H);\n const wanted=$('fill').checked,lines=$('edges').checked;\n for(const [i,t] of tris.entries()){const [a,b,d]=t.map(k=>pts[k]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(d.x,d.y);ctx.closePath();if(wanted){ctx.fillStyle=cols[i%cols.length];ctx.fill()}if(lines){ctx.strokeStyle='#36454b';ctx.lineWidth=1.2;ctx.stroke()}}\n const cc=circumcircle(A,B,C),d2=dist2(pts[3],cc.o),inside=d2<cc.r2-EPS,on=Math.abs(d2-cc.r2)<=EPS;\n if($('circle').checked){ctx.beginPath();ctx.arc(cc.o.x,cc.o.y,Math.sqrt(cc.r2),0,2*Math.PI);ctx.setLineDash([5,4]);ctx.lineWidth=2;ctx.strokeStyle=inside?'#b64e45':'#276d65';ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(cc.o.x,cc.o.y,3,0,2*Math.PI);ctx.fillStyle='#263d38';ctx.fill();ctx.font='bold 12px sans-serif';ctx.fillText('O',cc.o.x+6,cc.o.y-6)}\n if($('markers').checked){for(const [i,p] of pts.entries()){ctx.beginPath();ctx.arc(p.x,p.y,i<4?4:2,0,2*Math.PI);ctx.fillStyle=i===3?'#b64e45':'#263d38';ctx.fill();if(i<4){ctx.font='bold 13px sans-serif';ctx.fillStyle='#fff';ctx.strokeStyle='#263d38';ctx.lineWidth=3;ctx.strokeText('ABCD'[i],p.x+6,p.y-6);ctx.fillText('ABCD'[i],p.x+6,p.y-6)}}}\n const accepted=tris.some(t=>[0,1,2].every(i=>t.includes(i)));\n $('readout').textContent='D=('+c.dx+','+c.dy+')｜OD²='+d2+' / R²='+cc.r2+'｜'+(inside?'円内':on?'円周上（同点）':'円外')+'｜ABC '+(accepted?'採用':'不採用')+'｜三角形 '+tris.length+'個'+(c.count>4?'（他の点も判定）':'');\n}\nfunction resetValues(){for(const [id,val] of Object.entries(defaults))$(id).value=val;$('palette').value='modern';for(const id of ['fill','edges','markers','circle'])$(id).checked=true}\nlet frame=0;function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(draw)}\nfor(const id of [...Object.keys(defaults),'palette','fill','edges','markers','circle']){$(id).addEventListener('input',schedule);$(id).addEventListener('change',schedule)}\n$('shuffle').addEventListener('click',()=>{$('seed').value=Number($('seed').value)%200+1;draw()});$('reset').addEventListener('click',()=>{resetValues();draw()});\n$('save').addEventListener('click',()=>{$('map').toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.download='day-63-delaunay.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)})});\naddEventListener('message',event=>{if(event.source!==parent||event.data?.type!=='gal-experiment'||!Array.isArray(event.data.controls))return;resetValues();for(const item of event.data.controls){const id=String(item.selector).slice(1);if(!Object.hasOwn(defaults,id)&&!['palette','fill','edges','markers','circle'].includes(id))continue;const node=$(id);if(node.type==='checkbox')node.checked=item.value==='true';else node.value=item.value}draw()});draw();\n</script></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "外接円の内側を観察",
+      "action": "4点、D=(220,150)でABCの外接円を表示します。",
+      "observe": "OD²=4500、円内。ABCが採用されず、A–Dが対角線になることを見ます。",
+      "demoState": [
+        {
+          "selector": "#count",
+          "value": "4"
+        },
+        {
+          "selector": "#dx",
+          "value": "220"
+        },
+        {
+          "selector": "#dy",
+          "value": "150"
+        }
+      ]
+    },
+    {
+      "title": "横位置だけ変える",
+      "action": "Dの横位置を280にし、縦150のままにします。",
+      "observe": "OD²=15300、円外。ABCを採用し、B–Cへ対角線が変わることを確かめます。",
+      "demoState": [
+        {
+          "selector": "#count",
+          "value": "4"
+        },
+        {
+          "selector": "#dx",
+          "value": "280"
+        },
+        {
+          "selector": "#dy",
+          "value": "150"
+        }
+      ]
+    },
+    {
+      "title": "円周上の特別な場合",
+      "action": "D=(240,180)にします。",
+      "observe": "OD²=R²=10000で円周上。デモは最小番号Aから扇状に分け、重複しない2三角形を作ります。",
+      "demoState": [
+        {
+          "selector": "#count",
+          "value": "4"
+        },
+        {
+          "selector": "#dx",
+          "value": "240"
+        },
+        {
+          "selector": "#dy",
+          "value": "180"
+        }
+      ]
+    },
+    {
+      "title": "点を増やして網を作る",
+      "action": "点の数を24にし、円表示をオフにして辺と点を表示します。",
+      "observe": "点の数を44に増やすと多くの三角形が生まれます。シードだけ変えた違いも観察します。",
+      "demoState": [
+        {
+          "selector": "#count",
+          "value": "24"
+        },
+        {
+          "selector": "#circle",
+          "value": "false"
+        },
+        {
+          "selector": "#fill",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "title": "三角形で抽象画をつくる",
+      "action": "点40個、シード113、青緑、面を塗る。円と点と辺を非表示にします。",
+      "observe": "大小の色面のリズムを観察します。点の数とシード、配色を組み合わせ、PNG保存してみましょう。",
+      "demoState": [
+        {
+          "selector": "#count",
+          "value": "40"
+        },
+        {
+          "selector": "#seed",
+          "value": "113"
+        },
+        {
+          "selector": "#palette",
+          "value": "ocean"
+        },
+        {
+          "selector": "#circle",
+          "value": "false"
+        },
+        {
+          "selector": "#markers",
+          "value": "false"
+        },
+        {
+          "selector": "#edges",
+          "value": "false"
+        },
+        {
+          "selector": "#fill",
+          "value": "true"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Wassily Kandinsky（ワシリー・カンディンスキー）",
+    "work": "On White II（白の上に II）, 1923年",
+    "context": "1923年の油彩画で、パリの国立近代美術館（ポンピドゥー・センター）所蔵です。白い背景に鋭い三角形や直線、曲線、色の面を重ね、抽象的な動きを生み出しています。",
+    "relation": "黄色や赤の大きな三角形、細く伸びる青黒い形の方向と重なりに注目しましょう。ドロネーの三角形メッシュで形の向きや大小に差を作るときの視覚的な参考になります。この絵はドロネー分割で制作されたものではありません。",
+    "highlight": "三角形の向きや大小、直線と曲線の対比を観察し、デモの点を変えたときの色面の変化と比べましょう。",
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/1/1b/Kandinsky_-_Auf_Weiss_II.jpg",
+      "alt": "カンディンスキーの白の上にII。白地に赤や黄色の三角形、青黒い斜線、円形や市松模様が重なる。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kandinsky_-_Auf_Weiss_II.jpg",
+      "license": "Public Domain",
+      "credit": "Wassily Kandinsky, On White II (1923), Musée National d’Art Moderne. Photograph: Eusebius / Wikimedia Commons, Public Domain Mark 1.0."
+    },
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品情報・作者・Public Domain Mark 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Kandinsky_-_Auf_Weiss_II.jpg"
+      },
+      {
+        "source": "Wikimedia Commons",
+        "label": "姫路モノレールのトラス橋・Olegushka・CC BY-SA 4.0",
+        "url": "https://commons.wikimedia.org/wiki/File:TrussBridgeOverJNR01_HimejiMonorail_19811123.jpg"
+      },
+      {
+        "source": "Creative Commons",
+        "label": "写真のライセンス（CC BY-SA 4.0）",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      }
+    ],
+    "realWorldExample": {
+      "title": "鉄道のトラス橋",
+      "description": "1981年撮影の姫路市営モノレール、大将軍―手柄山間の国鉄線跨線橋です。斜めの鉄骨が連続する三角形を形づくっています。",
+      "relation": "トラス橋は三角形を組み合わせて構造を支える設計で、ドロネー分割そのものではありません。点同士をつなぐだけで三角形の網ができる見た目を観察し、デモの辺表示と比べてみましょう。",
+      "visual": {
+        "src": "./assets/day-63-bridge.svg",
+        "alt": "姫路モノレールの鉄骨トラス橋。斜めの鉄骨が三角形を連ねている。",
+        "caption": "Olegushka, TrussBridgeOverJNR01 HimejiMonorail 19811123 (1981), Wikimedia Commons, CC BY-SA 4.0（縮小・再圧縮、同ライセンス）。出典・ライセンスは参考資料。"
+      }
+    }
+  },
+  "extension": {
+    "title": "三角形の中で色をなめらかに混ぜる",
+    "keywords": [
+      "Delaunay triangulation",
+      "empty circumcircle",
+      "triangle mesh",
+      "Voronoi dual",
+      "barycentric coordinates"
+    ],
+    "next": "次は三角形の3頂点に別の色を置き、頂点からの重みで内部の色を補間する重心座標（barycentric coordinates）を学びます。三角形の面をなめらかな色へ発展させます。"
+  },
+  "extensionVisual": {
+    "src": "./assets/day-63-next.svg",
+    "alt": "三角形の三頂点に赤・青・黄の色を置き、内側の点Pに混合色を示す図。",
+    "caption": "次回は三角形の内部で3頂点の色を混ぜます。説明図：CC0 1.0。"
+  }
+}
