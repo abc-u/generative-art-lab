@@ -1,0 +1,227 @@
+{
+  "day": 64,
+  "status": "published",
+  "title": "Barycentric Coordinates: Triangle Color Interpolation",
+  "topic": "重心座標による三角形の色補間",
+  "subtitle": "三角形の3頂点に置いた色を、位置に応じて混ぜる",
+  "phase": 4,
+  "minutes": 19,
+  "level": "初級",
+  "algorithm": "重心座標（Barycentric Coordinates）とは、三角形内の位置を3頂点の重みで表す方法です。肝は、点PをA・B・Cの3頂点の位置の重み付き平均として表し、同じ重みを頂点の色にも使うことです。3つの重みは合計1になり、三角形の内側ではすべて0以上です。ある頂点に近づくと、その頂点の重みが大きくなります（正確には反対側の辺からの距離に比例します）。重みをRGBの各成分に掛けて足すと、その位置の色が決まります。全画素で繰り返せば3方向へ連続するグラデーションになります。",
+  "applications": "三角形メッシュの滑らかな着色、ローポリ表現、画面上の色や高さの補間に使えます。",
+  "prerequisites": "Day 63の三角形分割、Day 24の重み付き平均、横と縦の座標を知っていると理解しやすいです。",
+  "connection": "Day 63では点を三角形の網にして、一つの面を一色で塗りました。今回は一つの三角形の中に色の変化を作ります。隣り合う三角形にも同じ方法を適用できます。",
+  "ruleSummary": "点Pを3頂点の重み付き平均で表し、その重みをRGBの各成分にも掛けて足す。",
+  "ruleCode": "色P = u×色A + v×色B + w×色C（u+v+w=1）",
+  "goalTitle": "三角形のどこに、どんな色を置く？",
+  "algorithmVisual": {
+    "src": "./assets/day-64-weights.svg",
+    "alt": "A、B、Cの色を重み0.5、0.25、0.25で混ぜる位置Pとその色。",
+    "caption": "Pの重みはAが50%、BとCが25%。同じ割合でRGBを混ぜます。説明図：CC0 1.0。"
+  },
+  "intuition": {
+    "title": "3種類の色のレシピ",
+    "story": "3つの頂点に異なる色の絵の具があると想像します。全部で1杯になるように、Aの色を半分、BとCの色を4分の1ずつ取り分けると、A寄りの中間色になります。頂点AではAだけ、辺BC上ではAを0にしてBとCだけを使います。今回は絵の具の物理的な混色ではなく、画面のRGBの数値を足し合わせます。",
+    "visual": "頂点Aだけ、辺ABの中点、三角形内部での重みを比較します。",
+    "diagram": "点Pを選ぶ → 3頂点の重みを求める → RGBの各値を重み付き平均 → 色を描く。"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-64-recipes.svg",
+    "alt": "頂点A、ABの中点、内部Pで重みと混色が変わる3つの例。",
+    "caption": "頂点では1色、辺では2色、内部では3色が混ざります。説明図：CC0 1.0。"
+  },
+  "numbers": {
+    "title": "P=(110,80)の色を計算しよう",
+    "setup": "Canvasは360×240px。A=(40,40)、B=(320,40)、C=(40,200)。AのRGB=(240,60,60)、B=(60,180,240)、C=(240,220,60)。P=(110,80)を調べます。",
+    "steps": [
+      {
+        "label": "Cの重みwを求める",
+        "calculation": "縦方向はAからCまで160px。Pは40px下なのでw=(80−40)/160=0.25。"
+      },
+      {
+        "label": "Bの重みvを求める",
+        "calculation": "横方向はAからBまで280px。Cの横位置がAと同じなのでv=(110−40)/280=0.25。"
+      },
+      {
+        "label": "残りがAの重みu",
+        "calculation": "u=1−v−w=1−0.25−0.25=0.50。3つの合計は1。"
+      },
+      {
+        "label": "RGBの各成分を混ぜる",
+        "calculation": "R=0.5×240+0.25×60+0.25×240=195。G=0.5×60+0.25×180+0.25×220=130。B=0.5×60+0.25×240+0.25×60=105。"
+      },
+      {
+        "label": "結果を色にする",
+        "calculation": "RGB(195,130,105)。Pを頂点B=(320,40)へ移すと重み(0,1,0)になり、Bの色そのものになります。"
+      }
+    ],
+    "noteTitle": "Cが横にずれても同じレシピ",
+    "note": "Cの横位置も変えられます。まずw=(Py−Ay)/(Cy−Ay)、次にv=(Px−Ax−w×(Cx−Ax))/(Bx−Ax)、最後にu=1−v−w。AとBが水平な今回の三角形で使える式です。重みが負なら三角形の外です。RGBは0〜255のsRGB数値を直接平均し、四捨五入します。物理的な光量や知覚的均等な色の混合とは異なります。"
+  },
+  "code": "function weights(p, a, b, c) {\n  const w = (p.y-a.y)/(c.y-a.y);\n  const v = (p.x-a.x-w*(c.x-a.x))/(b.x-a.x);\n  return [1-v-w, v, w];\n}\nfunction mix(ws, colors) {\n  return [0,1,2].map(k => Math.round(\n    ws.reduce((sum,w,i) => sum+w*colors[i][k], 0)));\n}\nconst A={x:40,y:40}, B={x:320,y:40}, C={x:40,y:200};\nconst ws=weights({x:110,y:80}, A,B,C);\nconst rgb=mix(ws, [[240,60,60],[60,180,240],[240,220,60]]);\n// [195, 130, 105]",
+  "codeHighlight": [
+    2,
+    3,
+    4,
+    7,
+    8,
+    11,
+    12
+  ],
+  "codeNote": "weightsで位置の割合を求め、mixで同じ割合をR・G・Bに適用します。デモでは内側の画素だけを塗り、分割表示では各小三角形の中心で同じ式を使います。",
+  "demo": {
+    "title": "三角形の3色を混ぜる",
+    "caption": "初期値：P=(110,80)、Cの横位置40、Aは赤・Bは青・Cは黄。重み(0.5,0.25,0.25)とRGB(195,130,105)を確認します。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;background:#f6f3eb;color:#27373a;font:16px/1.5 system-ui,sans-serif}main{max-width:780px;margin:auto}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:12px}.control{display:block;padding:8px 10px;border:1px solid #cbd2ce;border-radius:10px;background:#fff}.control span{display:flex;justify-content:space-between;gap:6px;font-weight:650}output{font-variant-numeric:tabular-nums}input,select{width:100%;min-height:44px;margin-top:5px;accent-color:#376d73}select{padding:5px;border:1px solid #aeb8b5;border-radius:6px;background:#fff}canvas{display:block;width:100%;height:auto;aspect-ratio:3/2;border:1px solid #aab3af;border-radius:10px;background:#fff;touch-action:manipulation}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}button{min-height:44px;padding:8px 13px;border:1px solid #52676b;border-radius:8px;background:#fff;color:#27373a;font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2673a3;outline-offset:2px}#readout{min-height:3em;padding:10px;border-radius:8px;background:#e7ece7;font-variant-numeric:tabular-nums}.hint{margin-bottom:0;color:#536166;font-size:.92rem}@media(max-width:520px){body{padding:8px}.controls{grid-template-columns:1fr 1fr;gap:7px}.control{padding:7px}.buttons button{flex:1}}@media(max-width:420px){.controls{grid-template-columns:1fr}}\n.controls{margin-top:10px}.control{min-width:0}.control span{flex-wrap:wrap}#readout{margin:8px 0;font-size:14px}.control input[type=checkbox]{width:24px;height:24px;display:block;margin:8px auto}.hint{font-size:.86rem}\ninput[type=color]{padding:4px;cursor:pointer}canvas{touch-action:none}#readout{overflow-wrap:anywhere}.swatches{display:flex;gap:6px;flex-wrap:wrap}.swatches span{padding:3px 8px;background:#fff;border-radius:5px}</style></head><body><main><canvas id=\"map\" width=\"360\" height=\"240\" role=\"img\" aria-label=\"三角形の重心座標によるグラデーションと点P\"></canvas><p id=\"readout\" aria-live=\"polite\"></p><div class=\"swatches\"><span id=\"sample\">Pの理論色</span></div><div class=\"controls\"><label class=\"control\" for=\"px\"><span>Pの横位置<output id=\"pxOut\">110px</output></span><input id=\"px\" type=\"range\" min=\"40\" max=\"320\" step=\"1\" value=\"110\"></label><label class=\"control\" for=\"py\"><span>Pの縦位置<output id=\"pyOut\">80px</output></span><input id=\"py\" type=\"range\" min=\"40\" max=\"200\" step=\"1\" value=\"80\"></label><label class=\"control\" for=\"cx\"><span>頂点Cの横位置<output id=\"cxOut\">40px</output></span><input id=\"cx\" type=\"range\" min=\"40\" max=\"280\" step=\"1\" value=\"40\"></label><label class=\"control\" for=\"ca\"><span>頂点Aの色<output id=\"caOut\">#f03c3c</output></span><input id=\"ca\" type=\"color\" value=\"#f03c3c\"></label><label class=\"control\" for=\"cb\"><span>頂点Bの色<output id=\"cbOut\">#3cb4f0</output></span><input id=\"cb\" type=\"color\" value=\"#3cb4f0\"></label><label class=\"control\" for=\"cc\"><span>頂点Cの色<output id=\"ccOut\">#f0dc3c</output></span><input id=\"cc\" type=\"color\" value=\"#f0dc3c\"></label><label class=\"control\" for=\"n\"><span>辺の分割数<output id=\"nOut\">8分割</output></span><input id=\"n\" type=\"range\" min=\"1\" max=\"32\" step=\"1\" value=\"8\"></label><label class=\"control\" for=\"smooth\"><span>なめらかに塗る</span><input id=\"smooth\" type=\"checkbox\" checked></label><label class=\"control\" for=\"guides\"><span>頂点・Pを表示</span><input id=\"guides\" type=\"checkbox\" checked></label></div><div class=\"buttons\"><button id=\"reset\">初期値に戻す</button><button id=\"save\">PNG保存</button></div><p class=\"hint\">Canvasをタップ・ドラッグ、またはスライダーでPを動かします。なめらかに塗るをオフにすると分割数が効き、各小三角形の中心の色になります。</p></main><script>\nconst $=id=>document.getElementById(id), W=360,H=240;\nconst defaults={px:110,py:80,cx:40,n:8}, colorDefaults={ca:'#f03c3c',cb:'#3cb4f0',cc:'#f0dc3c'};\nconst A={x:40,y:40},B={x:320,y:40};\nfunction weights(p,a,b,c){\n  const w=(p.y-a.y)/(c.y-a.y);\n  const v=(p.x-a.x-w*(c.x-a.x))/(b.x-a.x);\n  return [1-v-w,v,w];\n}\nfunction mix(weights,colors){\n  return [0,1,2].map(k=>Math.round(weights.reduce((sum,w,i)=>sum+w*colors[i][k],0)));\n}\nfunction hexRgb(s){return [1,3,5].map(i=>parseInt(s.slice(i,i+2),16))}\nconst canvas=$('map'),ctx=canvas.getContext('2d');\nconst inside=ws=>ws.every(w=>w>=-1e-9&&w<=1+1e-9);\nfunction paintSmooth(a,b,c,colors){\n const img=ctx.createImageData(W,H),d=img.data;\n for(let y=0;y<H;y++)for(let x=0;x<W;x++){\n  const ws=weights({x:x+.5,y:y+.5},a,b,c);\n  const rgb=inside(ws)?mix(ws,colors):[246,243,235],k=(y*W+x)*4;\n  d[k]=rgb[0];d[k+1]=rgb[1];d[k+2]=rgb[2];d[k+3]=255;\n }\n ctx.putImageData(img,0,0);\n}\nfunction paintFacets(a,b,c,colors,n){\n const img=ctx.createImageData(W,H),d=img.data;\n for(let y=0;y<H;y++)for(let x=0;x<W;x++){\n  const ws=weights({x:x+.5,y:y+.5},a,b,c);\n  let rgb=[246,243,235];\n  if(inside(ws)){\n   const v=ws[1]*n,w=ws[2]*n,i=Math.floor(v),j=Math.floor(w);\n   const offset=(v-i)+(w-j)<=1?1/3:2/3;\n   const bv=(i+offset)/n,bw=(j+offset)/n;\n   rgb=mix([1-bv-bw,bv,bw],colors);\n  }\n  const k=(y*W+x)*4;d[k]=rgb[0];d[k+1]=rgb[1];d[k+2]=rgb[2];d[k+3]=255;\n }\n ctx.putImageData(img,0,0);\n}\nfunction marker(p,label,fill){\n ctx.beginPath();ctx.arc(p.x,p.y,4,0,2*Math.PI);ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#fff';ctx.stroke();ctx.font='bold 13px sans-serif';ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.strokeText(label,p.x+7,p.y-7);ctx.fillStyle='#263238';ctx.fillText(label,p.x+7,p.y-7);\n}\nfunction draw(){\n const x=Number($('px').value),y=Number($('py').value),cx=Number($('cx').value),n=Number($('n').value),C={x:cx,y:200},P={x,y};\n for(const [id,val] of Object.entries({px:x,py:y,cx,n}))$(id+'Out').textContent=val+(id==='n'?'分割':'px');\n const colors=Object.keys(colorDefaults).map(id=>{const v=$(id).value;$(id+'Out').textContent=v;return hexRgb(v)});\n ctx.fillStyle='#f6f3eb';ctx.fillRect(0,0,W,H);\n if($('smooth').checked)paintSmooth(A,B,C,colors);else paintFacets(A,B,C,colors,n);\n const ws=weights(P,A,B,C);\n if($('guides').checked){\n  ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.lineTo(C.x,C.y);ctx.closePath();ctx.strokeStyle='#263238';ctx.lineWidth=1.3;ctx.stroke();\n  if(inside(ws)){ctx.setLineDash([4,4]);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;for(const vertex of [A,B,C]){ctx.beginPath();ctx.moveTo(P.x,P.y);ctx.lineTo(vertex.x,vertex.y);ctx.stroke()}ctx.setLineDash([])}\n  [A,B,C].forEach((p,i)=>marker(p,'ABC'[i],'rgb('+colors[i].join(',')+')'));marker(P,'P','#263238');\n }\n const rgb=inside(ws)?mix(ws,colors):null;\n $('readout').textContent='P=('+x+','+y+')｜A '+ws[0].toFixed(3)+' / B '+ws[1].toFixed(3)+' / C '+ws[2].toFixed(3)+'｜'+(rgb?'理論RGB ('+rgb.join(', ')+')':'三角形の外側・色なし')+'｜'+($('smooth').checked?'連続補間':n*n+'枚の色面（各中心で補間）');\n $('sample').style.background=rgb?'rgb('+rgb.join(',')+')':'#fff';\n $('sample').textContent=rgb?'Pの理論色':'範囲外';\n $('sample').style.color=rgb&&(rgb[0]*.299+rgb[1]*.587+rgb[2]*.114)<130?'white':'#263238';\n}\nfunction resetValues(){for(const [id,v] of Object.entries({...defaults,...colorDefaults}))$(id).value=v;for(const id of ['smooth','guides'])$(id).checked=true}\nlet frame=0;function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(draw)}\nfor(const id of [...Object.keys(defaults),...Object.keys(colorDefaults),'smooth','guides']){for(const e of ['input','change'])$(id).addEventListener(e,schedule)}\nfunction moveProbe(e){const r=canvas.getBoundingClientRect();$('px').value=Math.round(Math.max(40,Math.min(320,(e.clientX-r.left)*W/r.width)));$('py').value=Math.round(Math.max(40,Math.min(200,(e.clientY-r.top)*H/r.height)));schedule()}\ncanvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);moveProbe(e)});\ncanvas.addEventListener('pointermove',e=>{if(canvas.hasPointerCapture(e.pointerId))moveProbe(e)});\n$('reset').addEventListener('click',()=>{resetValues();draw()});\n$('save').addEventListener('click',()=>{canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.download='day-64-barycentric.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)})});\naddEventListener('message',event=>{if(event.source!==parent||event.data?.type!=='gal-experiment'||!Array.isArray(event.data.controls))return;resetValues();for(const item of event.data.controls){const id=String(item.selector).slice(1);if(!Object.hasOwn(defaults,id)&&!Object.hasOwn(colorDefaults,id)&&!['smooth','guides'].includes(id))continue;const node=$(id);if(node.type==='checkbox')node.checked=item.value==='true';else node.value=item.value}draw()});draw();\n</script></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "初期値の色を確認する",
+      "action": "初期値でP=(110,80)の理論色を観察します。",
+      "observe": "重み0.500、0.250、0.250とRGB(195,130,105)を計算例と比較します。",
+      "demoState": [
+        {
+          "selector": "#px",
+          "value": "110"
+        },
+        {
+          "selector": "#py",
+          "value": "80"
+        }
+      ]
+    },
+    {
+      "title": "Pを頂点Bへ動かす",
+      "action": "Pの横位置320、縦位置40にします。",
+      "observe": "AとCの重みが0、Bが1になりRGB(60,180,240)になることを確認します。",
+      "demoState": [
+        {
+          "selector": "#px",
+          "value": "320"
+        },
+        {
+          "selector": "#py",
+          "value": "40"
+        }
+      ]
+    },
+    {
+      "title": "頂点Cの横位置を変える",
+      "action": "Pは初期位置のまま、Cの横位置を180に変えます。",
+      "observe": "重みが(0.625,0.125,0.250)になりRGB(218,115,83)へ変わります。Pを右下へ動かすと負の重みも観察できます。",
+      "demoState": [
+        {
+          "selector": "#cx",
+          "value": "180"
+        }
+      ]
+    },
+    {
+      "title": "ひとつの色面から細分割へ",
+      "action": "なめらかに塗るをオフ、辺の分割数を1にします。",
+      "observe": "色面の数は1。分割数を8にすると64枚の色面へ変わります。オンにすると再び連続補間になります。",
+      "demoState": [
+        {
+          "selector": "#smooth",
+          "value": "false"
+        },
+        {
+          "selector": "#n",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "title": "自分の色の三角形をつくる",
+      "action": "Cの横位置210、Aは紺、Bは紫、Cは橙、分割数16、ガイドなしにします。",
+      "observe": "256枚の小さな色面ができます。色とCの位置、分割数を調整し、なめらかな表示と比較してPNG保存します。",
+      "demoState": [
+        {
+          "selector": "#cx",
+          "value": "210"
+        },
+        {
+          "selector": "#ca",
+          "value": "#20254d"
+        },
+        {
+          "selector": "#cb",
+          "value": "#a950b0"
+        },
+        {
+          "selector": "#cc",
+          "value": "#ffba54"
+        },
+        {
+          "selector": "#n",
+          "value": "16"
+        },
+        {
+          "selector": "#smooth",
+          "value": "false"
+        },
+        {
+          "selector": "#guides",
+          "value": "false"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Claude Monet（クロード・モネ）",
+    "work": "Impression, Sunrise（印象、日の出）, 1872年",
+    "context": "港の朝の光を描いた油彩画です。青緑や灰色のもやの中に、橙色の太陽と水面への反射が強く浮かびます。画面全体で色調が少しずつ変化し、短い筆触が水面を表しています。",
+    "relation": "空や水面の青緑、灰色、橙色に注目し、その間の色がどのようにつながっているか観察しましょう。モネは重心座標を使ったわけではありませんが、3色を選んで中間色の変化を設計する発想の参考になります。",
+    "highlight": "太陽の橙と背景の青緑の対比、周囲へ移る中間色を観察し、デモの3頂点の配色に応用してみましょう。",
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/5/59/Monet_-_Impression%2C_Sunrise.jpg",
+      "alt": "モネの印象、日の出。青緑の港のもや、橙色の太陽と水面の反射、小舟が描かれている。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Monet_-_Impression,_Sunrise.jpg",
+      "license": "Public Domain",
+      "credit": "Claude Monet, Impression, Sunrise (1872), Musée Marmottan Monet. Wikimedia Commons（Public Domain Mark 1.0、Source: art database）."
+    },
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品画像・Public Domain Mark 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Monet_-_Impression,_Sunrise.jpg"
+      },
+      {
+        "source": "Wikimedia Commons",
+        "label": "夕空の写真・Obusaranya sekar・CC0 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Sky_at_sunset.jpg"
+      },
+      {
+        "source": "Creative Commons",
+        "label": "写真のライセンス（CC0 1.0）",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    ],
+    "realWorldExample": {
+      "title": "夕焼けの空",
+      "description": "日没時の空には、地平線に近い鮮やかな黄色から橙、灰色がかった上空へ、なだらかに移り変わる色が見られます。雲が重なると色の境目にも変化が生まれます。",
+      "relation": "夕焼けの色は大気による光の散乱などで生じます。重心座標で実際の光を再現するわけではありませんが、写真から3色を選び、頂点に置いて空のような色の移り変わりを作ってみましょう。",
+      "visual": {
+        "src": "./assets/day-64-sunset.svg",
+        "alt": "夕焼けの空。地平線付近の黄色と橙色が上空の灰色に移り変わり、黒い樹木の影が見える。",
+        "caption": "Obusaranya sekar, Sky at sunset.jpg (2023), Wikimedia Commons, CC0 1.0（縮小・再圧縮）。出典とライセンスは参考資料。"
+      }
+    }
+  },
+  "extension": {
+    "title": "隣の三角形にも色をつなげる",
+    "keywords": [
+      "barycentric coordinates",
+      "triangle interpolation",
+      "vertex colors",
+      "Gouraud shading",
+      "mesh gradient"
+    ],
+    "next": "次はDay 63の三角形の網に頂点色を割り当て、重心座標で面ごとに補間します。辺を共有する三角形同士の色を連続させ、メッシュ全体の色の流れを設計します。"
+  },
+  "extensionVisual": {
+    "src": "./assets/day-64-next.svg",
+    "alt": "辺BCを共有する2つの三角形ABCとBDCの頂点色。",
+    "caption": "共有辺の両端が同じ色なら、どちらの三角形から補間しても辺上の色は一致します。説明図：CC0 1.0。"
+  }
+}

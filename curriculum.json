@@ -525,6 +525,14 @@
       "description": "3点を通る外接円の内側に他の点がないかを判定し、点の集まりを三角形の網にする。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 64,
+      "title": "Barycentric Coordinates: Triangle Color Interpolation",
+      "topic": "重心座標による三角形の色補間",
+      "description": "三角形の3頂点への重みを求め、RGBを重み付き平均して面にグラデーションを作る。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
