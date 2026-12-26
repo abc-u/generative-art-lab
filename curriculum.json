@@ -533,6 +533,14 @@
       "description": "三角形の3頂点への重みを求め、RGBを重み付き平均して面にグラデーションを作る。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 65,
+      "title": "Mesh Gradients: Shared Vertex Colors",
+      "topic": "共有頂点によるメッシュグラデーション",
+      "description": "共有頂点に色を割り当て、三角形の重心座標で補間して面の境目を連続させる。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
