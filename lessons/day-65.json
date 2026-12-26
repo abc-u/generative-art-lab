@@ -1,0 +1,228 @@
+{
+  "day": 65,
+  "status": "published",
+  "title": "Mesh Gradients: Shared Vertex Colors",
+  "topic": "共有頂点によるメッシュグラデーション",
+  "subtitle": "三角形の網を同じ頂点色でつなぎ、連続する色面を描く",
+  "phase": 4,
+  "minutes": 19,
+  "level": "初級",
+  "algorithm": "メッシュグラデーション（Mesh Gradient）は、領域を小さな面に分け、頂点に色を置き、面の内部を補間して全体の色を作る方法です。今回の肝は、隣り合う三角形で共有する頂点の色を一度だけ決めることです。各三角形の内部ではDay 64の重心座標を使います。共有辺の上では、両端の2頂点だけが色を決めるため、どちらの面から計算しても同じ色になります。これで色の段差を防げます。ただし、辺の両側で色が変わる速さや方向まで一致するとは限りません。",
+  "applications": "背景の多色グラデーション、三角形メッシュによる色面、抽象画や地形の着色に使えます。",
+  "prerequisites": "Day 63の三角形分割、Day 64の重心座標によるRGB補間を使います。",
+  "connection": "Day 64では一つの三角形の内部を3色で補間しました。今回はその三角形を隣り合わせて、辺で色がつながるようにします。",
+  "ruleSummary": "共有頂点の色を一度だけ決め、すべての三角形で同じ頂点色を重心座標の重みで混ぜる。",
+  "ruleCode": "色P = u×色A + v×色B + w×色C（共有辺の反対側の重みは0）",
+  "goalTitle": "隣り合う三角形の色はどうつながる？",
+  "algorithmVisual": {
+    "src": "./assets/day-65-shared.svg",
+    "alt": "四角形を辺BCで分けたABCとBCD。共有辺の中点Pは同じ緑色になる。",
+    "caption": "共有辺BCの中点はBとCを半分ずつ混ぜた色。AとDは関係しません。説明図：CC0 1.0。"
+  },
+  "intuition": {
+    "title": "隣同士で色のレシピを共有する",
+    "story": "2枚の三角形の紙をつなぎ、接する辺の両端に同じ色の絵の具を置くと考えます。辺の真ん中では両端の色を半分ずつ使います。紙の反対側にどんな色を置いても、その辺のレシピは変わりません。画面では絵の具ではなくRGB数値でこの計算をします。",
+    "visual": "面ごとに一色で塗った場合と、共有頂点から補間する場合の辺の色を比較します。",
+    "diagram": "格子の頂点に色を置く → 各マスを三角形に分ける → 重心座標で混色 → 隣の面と接続。"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-65-seam.svg",
+    "alt": "一色ずつ塗ると境目に段差が生じる。共有辺ではBとCの中間色を一致させられる。",
+    "caption": "左：面単位の色。右：共有頂点を用いた補間の考え方。説明図：CC0 1.0。"
+  },
+  "numbers": {
+    "title": "共有辺の中点Pは何色？",
+    "setup": "論理座標100×100の四角形。A=(0,0)、B=(100,0)、C=(0,100)、D=(100,100)。AはRGB(240,60,60)、Bは(60,180,240)、Cは(240,220,60)、Dは(100,56,160)。辺BCの中点P=(50,50)を調べます。",
+    "steps": [
+      {
+        "label": "位置を0〜1に直す",
+        "calculation": "x=50÷100=0.5、y=50÷100=0.5。x+y=1なのでPは辺BC上です。"
+      },
+      {
+        "label": "三角形ABCの重み",
+        "calculation": "A=1−x−y=0、B=x=0.5、C=y=0.5。"
+      },
+      {
+        "label": "三角形BCDの重み",
+        "calculation": "B=1−y=0.5、C=1−x=0.5、D=x+y−1=0。"
+      },
+      {
+        "label": "両方のRGBを計算する",
+        "calculation": "R=(60+240)÷2=150、G=(180+220)÷2=200、B=(240+60)÷2=150。両面の結果はRGB(150,200,150)。"
+      },
+      {
+        "label": "面を一色で塗った場合と比較",
+        "calculation": "3頂点の平均を丸めるとABCはRGB(180,153,120)、BCDはRGB(133,152,153)。異なるので境目が見えます。"
+      }
+    ],
+    "noteTitle": "x、yはマスの中だけの割合",
+    "note": "xとyは各マスの左上から測った横・縦の割合です。複数マスでは毎回0〜1に直します。各マスの頂点色は四隅の色から横・縦に順に補間し、必要ならシード付き乱数で四隅以外のRGBを揺らします。その色を隣のマスでも共有します。RGBは0〜255に収め、整数に丸めます。"
+  },
+  "code": "function mix(ws, colors) {\n  return [0,1,2].map(k => Math.round(\n    ws.reduce((s,w,i) => s+w*colors[i][k], 0)));\n}\nfunction colorAt(x,y,A,B,C,D) {\n  if (x+y <= 1)\n    return mix([1-x-y,x,y],[A,B,C]);\n  return mix([1-y,1-x,x+y-1],[B,C,D]);\n}\nconst A=[240,60,60], B=[60,180,240];\nconst C=[240,220,60], D=[100,56,160];\ncolorAt(.5,.5,A,B,C,D); // [150,200,150]\nmix([.5,.5,0],[B,C,D]); // [150,200,150]",
+  "codeHighlight": [
+    2,
+    3,
+    6,
+    7,
+    8,
+    12,
+    13
+  ],
+  "codeNote": "x+yで対角線BCのどちら側か判定し、対応する3頂点の重みで混色します。デモでは格子を増やし、逆の対角線や面単位の平均色も選べます。",
+  "demo": {
+    "title": "共有頂点でつくる色の網",
+    "caption": "初期値：1×1、BC対角線、ゆらぎ0、なめらかに塗る。共有辺の中点は両面ともRGB(150,200,150)。格子・色・シード・表示の切替を試せます。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:12px;background:#f6f3eb;color:#27373a;font:16px/1.5 system-ui,sans-serif}main{max-width:780px;margin:auto}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:12px}.control{display:block;padding:8px 10px;border:1px solid #cbd2ce;border-radius:10px;background:#fff}.control span{display:flex;justify-content:space-between;gap:6px;font-weight:650}output{font-variant-numeric:tabular-nums}input,select{width:100%;min-height:44px;margin-top:4px;accent-color:#376d73}input[type=checkbox]{width:24px;min-height:24px;margin:0 8px 0 0;vertical-align:middle}.check{min-height:48px;display:flex;align-items:center}canvas{display:block;width:100%;height:auto;border:1px solid #aab3af;border-radius:10px;background:#fff}button{min-height:44px;padding:8px 14px;background:#fff;border:1px solid #8ba1a1;border-radius:8px;font:inherit;color:inherit;cursor:pointer}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.readout{padding:10px;background:#fff;border-radius:8px;overflow-wrap:anywhere;margin-top:10px}.swatch{display:inline-block;width:24px;height:24px;border:1px solid #777;vertical-align:middle;margin-right:6px}@media(max-width:420px){.controls{grid-template-columns:1fr}body{padding:8px}}\n</style></head><body><main><div class=\"controls\">\n<label class=\"control\"><span>分割数（縦・横）<output id=\"on\"></output></span><input id=\"n\" type=\"range\" min=\"1\" max=\"12\" value=\"1\"></label>\n<label class=\"control\"><span>色のゆらぎ<output id=\"ojitter\"></output></span><input id=\"jitter\" type=\"range\" min=\"0\" max=\"100\" value=\"0\"></label>\n<label class=\"control\"><span>シード<output id=\"oseed\"></output></span><input id=\"seed\" type=\"range\" min=\"1\" max=\"99\" value=\"17\"></label>\n<label class=\"control\"><span>対角線</span><select id=\"diagonal\"><option value=\"bc\">BC（右上→左下）</option><option value=\"ad\">AD（左上→右下）</option></select></label>\n<label class=\"control\"><span>A 左上</span><input type=\"color\" id=\"ca\" value=\"#f03c3c\"></label><label class=\"control\"><span>B 右上</span><input type=\"color\" id=\"cb\" value=\"#3cb4f0\"></label>\n<label class=\"control\"><span>C 左下</span><input type=\"color\" id=\"cc\" value=\"#f0dc3c\"></label><label class=\"control\"><span>D 右下</span><input type=\"color\" id=\"cd\" value=\"#6438a0\"></label>\n<label class=\"control check\"><input type=\"checkbox\" id=\"smooth\" checked>なめらかに塗る</label><label class=\"control check\"><input type=\"checkbox\" id=\"guides\" checked>三角形のガイド</label>\n</div><canvas id=\"art\" width=\"360\" height=\"240\" aria-label=\"頂点色を補間した三角形メッシュ\"></canvas>\n<div class=\"readout\" aria-live=\"polite\"><div id=\"readout\"></div><div><span class=\"swatch\" id=\"left\"></span><span id=\"leftText\"></span></div><div><span class=\"swatch\" id=\"right\"></span><span id=\"rightText\"></span></div></div>\n<div class=\"buttons\"><button id=\"reset\">リセット</button><button id=\"save\">PNG保存</button></div></main><script>\nconst $=id=>document.getElementById(id), canvas=$('art'), ctx=canvas.getContext('2d'), W=360,H=240,L=70,T=10,S=220;\nconst defaults={n:1,jitter:0,seed:17,diagonal:'bc',ca:'#f03c3c',cb:'#3cb4f0',cc:'#f0dc3c',cd:'#6438a0'};\nconst clamp=v=>Math.max(0,Math.min(255,Math.round(v)));\nconst hex=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));\nfunction mix(ws,colors){return [0,1,2].map(k=>clamp(ws.reduce((s,w,i)=>s+w*colors[i][k],0)))}\nfunction face(x,y,ad,A,B,C,D){\n if(ad) return x>=y?[[1-x,x-y,y],[A,B,D]]:[[1-y,y-x,x],[A,C,D]];\n return x+y<=1?[[1-x-y,x,y],[A,B,C]]:[[1-y,1-x,x+y-1],[B,C,D]];\n}\nfunction rng(seed){let s=seed>>>0;return ()=>((s=(Math.imul(1664525,s)+1013904223)>>>0)/4294967296)}\nfunction mesh(n,colors,jitter,seed){\n const rand=rng(seed), [A,B,C,D]=colors;\n return Array.from({length:n+1},(_,y)=>Array.from({length:n+1},(_,x)=>{\n const u=x/n,v=y/n, corner=(x===0||x===n)&&(y===0||y===n);\n const base=mix([(1-u)*(1-v),u*(1-v),(1-u)*v,u*v],[A,B,C,D]);\n return corner?base:base.map(c=>clamp(c+(rand()*2-1)*jitter));\n }));\n}\nfunction cell(m,i,j){return [m[j][i],m[j][i+1],m[j+1][i],m[j+1][i+1]]}\nfunction rgb(c){return 'rgb('+c.join(',')+')'}\nfunction draw(){\n const n=+$('n').value,jitter=+$('jitter').value,seed=+$('seed').value,ad=$('diagonal').value==='ad',smooth=$('smooth').checked;\n const colors=['ca','cb','cc','cd'].map(id=>hex($(id).value)),m=mesh(n,colors,jitter,seed);\n for(const id of ['n','jitter','seed'])$('o'+id).textContent=$(id).value;\n ctx.fillStyle='#f6f3eb';ctx.fillRect(0,0,W,H);\n const data=ctx.createImageData(S,S);\n for(let py=0;py<S;py++)for(let px=0;px<S;px++){\n const gx=(px+.5)*n/S,gy=(py+.5)*n/S,i=Math.floor(gx),j=Math.floor(gy);\n const [ws,cs]=face(gx-i,gy-j,ad,...cell(m,i,j));\n const c=mix(smooth?ws:[1/3,1/3,1/3],cs),k=(py*S+px)*4;\n data.data.set([...c,255],k);\n }\n ctx.putImageData(data,L,T);\n if($('guides').checked){\n ctx.strokeStyle='rgba(20,35,40,.47)';ctx.lineWidth=1;ctx.beginPath();\n for(let i=0;i<=n;i++){let z=i*S/n;ctx.moveTo(L+z,T);ctx.lineTo(L+z,T+S);ctx.moveTo(L,T+z);ctx.lineTo(L+S,T+z)}\n for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=L+i*S/n,y=T+j*S/n,d=S/n;ctx.moveTo(x+(ad?0:d),y);ctx.lineTo(x+(ad?d:0),y+d)}\n ctx.stroke();ctx.font='bold 13px system-ui';ctx.fillStyle='#27373a';ctx.textAlign='center';\n for(const [x,y,t] of [[L-13,T+13,'A'],[L+S+13,T+13,'B'],[L-13,T+S-4,'C'],[L+S+13,T+S-4,'D']])ctx.fillText(t,x,y);\n const mid=S/(2*n);ctx.beginPath();ctx.arc(L+mid,T+mid,4,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#263238';ctx.stroke();\n }\n const [A,B,C,D]=cell(m,0,0);\n const a=ad?mix(smooth?[.5,0,.5]:[1/3,1/3,1/3],[A,B,D]):mix(smooth?[0,.5,.5]:[1/3,1/3,1/3],[A,B,C]);\n const b=ad?mix(smooth?[.5,0,.5]:[1/3,1/3,1/3],[A,C,D]):mix(smooth?[.5,.5,0]:[1/3,1/3,1/3],[B,C,D]);\n $('readout').textContent=(2*n*n)+'枚の三角形｜左上のマス・共有辺'+(ad?'AD':'BC')+'中点（理論色）｜'+(a.join()===b.join()?'両面の色は一致':'両面の色は異なる');\n for(const [id,c,t] of [['left',a,ad?'ABD':'ABC'],['right',b,ad?'ACD':'BCD']]){$(id).style.background=rgb(c);$(id+'Text').textContent=t+'：RGB('+c.join(', ')+')'}\n}\nfunction resetValues(){for(const [id,v] of Object.entries(defaults))$(id).value=v;for(const id of ['smooth','guides'])$(id).checked=true}\nlet frame=0;function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(draw)}\nfor(const id of [...Object.keys(defaults),'smooth','guides'])for(const e of ['input','change'])$(id).addEventListener(e,schedule);\n$('reset').addEventListener('click',()=>{resetValues();draw()});\n$('save').addEventListener('click',()=>{canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.download='day-65-mesh-gradients.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)})});\naddEventListener('message',event=>{if(event.source!==parent||event.data?.type!=='gal-experiment'||!Array.isArray(event.data.controls))return;resetValues();for(const item of event.data.controls){const id=String(item.selector).slice(1);if(!Object.hasOwn(defaults,id)&&!['smooth','guides'].includes(id))continue;const node=$(id);if(node.type==='checkbox')node.checked=item.value==='true';else node.value=item.value}draw()});draw();\n</script></body></html>\n"
+  },
+  "experiments": [
+    {
+      "title": "共有辺の色を確かめる",
+      "action": "初期状態で対角線BCの中点の理論色を両面から確認します。",
+      "observe": "両面ともRGB(150,200,150)。辺に沿って色が一致する理由を考えます。",
+      "demoState": [
+        {
+          "selector": "#n",
+          "value": "1"
+        },
+        {
+          "selector": "#smooth",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "title": "頂点Bだけの色を変える",
+      "action": "頂点Bを緑（#00ff00）に変更して、他の頂点はそのままにします。",
+      "observe": "BC中点は両面ともRGB(120,238,30)。AやDの色を変えても中点の色は変わりません。",
+      "demoState": [
+        {
+          "selector": "#cb",
+          "value": "#00ff00"
+        }
+      ]
+    },
+    {
+      "title": "面ごとに塗って比較する",
+      "action": "なめらかに塗るをオフにして、2枚の三角形を平均色で塗ります。",
+      "observe": "ABCはRGB(180,153,120)、BCDはRGB(133,152,153)。境目が出ます。オンに戻して比較します。",
+      "demoState": [
+        {
+          "selector": "#smooth",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "title": "格子を極端に増やす",
+      "action": "分割数12にし、色のゆらぎを0のまま確認します。",
+      "observe": "288枚の三角形で色がつながります。対角線をADに切り替えても各共有辺の色は一致します。",
+      "demoState": [
+        {
+          "selector": "#n",
+          "value": "12"
+        }
+      ]
+    },
+    {
+      "title": "自分のメッシュを描く",
+      "action": "分割数10、ゆらぎ65、シード17、4色を変え、ガイドを消します。",
+      "observe": "シードやゆらぎ、対角線、面色を組み合わせて幾何学的な色面を作り、PNG保存しましょう。",
+      "demoState": [
+        {
+          "selector": "#n",
+          "value": "10"
+        },
+        {
+          "selector": "#jitter",
+          "value": "65"
+        },
+        {
+          "selector": "#seed",
+          "value": "17"
+        },
+        {
+          "selector": "#ca",
+          "value": "#243b73"
+        },
+        {
+          "selector": "#cb",
+          "value": "#f99d47"
+        },
+        {
+          "selector": "#cc",
+          "value": "#71c4b2"
+        },
+        {
+          "selector": "#cd",
+          "value": "#772e71"
+        },
+        {
+          "selector": "#diagonal",
+          "value": "ad"
+        },
+        {
+          "selector": "#guides",
+          "value": "false"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Robert Delaunay（ロベール・ドローネー）",
+    "work": "Les Fenêtres simultanées sur la ville（街の同時的な窓）, 1912年",
+    "context": "窓や都市の光を、青、緑、黄、橙、紫などの色面へと分解した絵画です。三角形や四角形を思わせる面が重なり、隣の色との対比によって奥行きや光の感じを生み出しています。",
+    "relation": "作品では辺をはさんで色の対比が生まれています。作者がメッシュ補間を用いたわけではありませんが、色面の隣接と色の連続性を意識して、面単位と滑らかな補間を切り替える実験の参考にできます。",
+    "highlight": "中央付近の緑や青の細かい色面と、周囲の大きな面を見比べ、色の境目が作るリズムを観察しましょう。",
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/3/33/Robert_Delaunay%2C_1912%2C_Les_Fen%C3%AAtres_simultan%C3%A9e_sur_la_ville_%28Simultaneous_Windows_on_the_City%29%2C_40_x_46_cm%2C_Kunsthalle_Hamburg.jpg",
+      "alt": "ドローネーの街の同時的な窓。青、緑、黄、橙の幾何学的な色面が窓枠の内外に重なる。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Robert_Delaunay,_1912,_Les_Fen%C3%AAtres_simultan%C3%A9e_sur_la_ville_(Simultaneous_Windows_on_the_City),_40_x_46_cm,_Kunsthalle_Hamburg.jpg",
+      "license": "Public Domain",
+      "credit": "Robert Delaunay, 1912, Hamburger Kunsthalle. Wikimedia Commons（Public Domain Mark 1.0、Flickr由来の忠実な複製）."
+    },
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品画像・Public Domain Mark 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Robert_Delaunay,_1912,_Les_Fen%C3%AAtres_simultan%C3%A9e_sur_la_ville_(Simultaneous_Windows_on_the_City),_40_x_46_cm,_Kunsthalle_Hamburg.jpg"
+      },
+      {
+        "source": "Wikimedia Commons",
+        "label": "Ocean Waves quilt・Daderot・CC0 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Ocean_Waves,_Mennonite,_Pennsylvania,_1880s_-_Museum_of_Fine_Arts,_Boston_-_DSC02675.JPG"
+      },
+      {
+        "source": "Creative Commons",
+        "label": "写真のライセンス CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    ],
+    "realWorldExample": {
+      "title": "パッチワークキルトの三角形",
+      "description": "布を小さな三角形に切って縫い合わせたキルトです。写真のOcean Wavesでは青と黄色の三角形の繰り返しが波のような模様を作り、赤いひし形がその中に並んでいます。",
+      "relation": "布の縫い目に色の切り替わりがあるのは面単位の色に似ています。デモの補間を切ると色の境界が強調され、補間を入れると縫い目のような境目が色の連続に変わります。",
+      "visual": {
+        "src": "./assets/day-65-quilt.svg",
+        "alt": "青と黄の小三角形で波状の模様を作り、赤いひし形が並ぶパッチワークキルトの写真。",
+        "caption": "Ocean Waves, Mennonite, Pennsylvania, 1880s, Museum of Fine Arts, Boston. 写真：Daderot（2014）、Wikimedia Commons、CC0 1.0（縮小・再圧縮）。出典は参考資料。"
+      }
+    }
+  },
+  "extension": {
+    "title": "色の混ぜ方を変える",
+    "keywords": [
+      "mesh gradient",
+      "vertex colors",
+      "barycentric interpolation",
+      "piecewise linear interpolation",
+      "linear light",
+      "sRGB"
+    ],
+    "next": "次は同じ頂点色でも、RGB数値の平均と光量を基準にした平均で明るさが変わる理由を考えます。グラデーションで暗い中間色ができる仕組みを確かめます。"
+  },
+  "extensionVisual": {
+    "src": "./assets/day-65-grid.svg",
+    "alt": "3×3の格子の18個の三角形と、隣の面同士で共有する頂点の色。",
+    "caption": "格子を増やしても、共有頂点の色を一度だけ決める手順は同じです。説明図：CC0 1.0。"
+  }
+}
