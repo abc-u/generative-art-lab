@@ -1,0 +1,219 @@
+{
+  "day": 66,
+  "status": "published",
+  "title": "Linear-Light Color Interpolation: sRGB",
+  "topic": "線形光とsRGBの色補間",
+  "subtitle": "色の値を光の量に直して混ぜ、明るさの変化を比べる",
+  "phase": 4,
+  "minutes": 19,
+  "level": "初級",
+  "algorithm": "線形光での色補間（Linear-Light Color Interpolation）は、sRGBの数値を光量に比例する値へ変換し、重み付き平均をした後、画面に表示できるsRGB数値へ戻す方法です。肝は、平均する前に値の意味をそろえることです。画面で使うRGBの128は255の約半分ですが、光量は半分ではありません。そのまま平均すると、黒と白の中間が光量としては暗くなります。R・G・Bの各成分を別々に変換することで、線形な光の混合に対応する色を作れます。人間が感じる明るさの均等さとは別の考え方です。",
+  "applications": "グラデーション、メッシュの着色、光を加える表現や、画像処理で色の中間を計算するときに使えます。",
+  "prerequisites": "Day 24の重み付き平均、Day 64の三角形の色補間、Day 65のメッシュグラデーションを使います。",
+  "connection": "Day 65ではRGB数値をそのまま平均して色をつなげました。今回は、同じ重みを使いながら平均する値を光量に変えて比較します。",
+  "ruleSummary": "各RGB成分を光量に変換し、重み付き平均をしてからsRGB数値へ戻す。",
+  "ruleCode": "色 = encode((1−t)×decode(A)+t×decode(B))",
+  "goalTitle": "黒と白の中間はどんな灰色？",
+  "algorithmVisual": {
+    "src": "./assets/day-66-compare.svg",
+    "alt": "黒と白の中間をRGB数値の平均と線形光で比較。左は128、右は188の灰色。",
+    "caption": "同じ50%でも、sRGB数値の平均は128、線形光の平均は188。説明図：CC0 1.0。"
+  },
+  "intuition": {
+    "title": "音量つまみではなく、光の量を混ぜる",
+    "story": "調光できる照明を思い浮かべましょう。つまみの位置が半分でも、光の強さは必ずしも最大の半分ではありません。画面のsRGB数値も同じように、光量との関係が曲線になっています。だから光の量を半分ずつ混ぜたいときは、まずつまみの目盛りを実際の光量に読み替え、混ぜてから目盛りへ戻します。",
+    "visual": "曲線の横軸はsRGB数値、縦軸は0〜1に正規化した光量です。",
+    "diagram": "sRGBを0〜1に直す → 光量に変換 → 光量を平均 → sRGBに戻す。"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-66-curve.svg",
+    "alt": "sRGB値と光量の非線形な関係を示すグラフ。sRGB値0.5の光量は約0.214。",
+    "caption": "0.5という数値が0.5の光量になるわけではありません。説明図：CC0 1.0。"
+  },
+  "numbers": {
+    "title": "黒と白を50%混ぜる",
+    "setup": "色A=(0,0,0)、色B=(255,255,255)、Bの割合t=0.5です。R・G・Bは同じ値なので、まずRだけを計算します。",
+    "steps": [
+      {
+        "label": "sRGB数値を直接平均",
+        "calculation": "(1−0.5)×0+0.5×255=127.5。四捨五入して128。"
+      },
+      {
+        "label": "両端を0〜1のsRGB値にする",
+        "calculation": "黒0÷255=0、白255÷255=1。decodeで光量に変換すると、それぞれ0と1になります。"
+      },
+      {
+        "label": "光量を平均",
+        "calculation": "(1−0.5)×0+0.5×1=0.5。白の半分の光量です。"
+      },
+      {
+        "label": "光量をsRGBへ戻す",
+        "calculation": "encode(0.5)=1.055×0.5^(1÷2.4)−0.055≒0.73536。255を掛けると約187.52、四捨五入して188。"
+      },
+      {
+        "label": "3成分に同じ計算をする",
+        "calculation": "sRGB直接=(128,128,128)、線形光=(188,188,188)。比較色のBの割合を25%にすると(64,64,64)と(137,137,137)です。"
+      }
+    ],
+    "noteTitle": "変換式は何をしている？",
+    "note": "sRGB値sは0〜1。sが0.04045以下ならdecode(s)=s÷12.92、それ以上は((s+0.055)÷1.055)^2.4。光量lが0.0031308以下ならencode(l)=12.92×l、それ以上は1.055×l^(1÷2.4)−0.055。^はべき乗（同じ値の累乗を拡張した演算）です。数式は暗記不要です。最後にだけ四捨五入します。sRGBを仮定した計算であり、実際の画面の測定値ではありません。"
+  },
+  "code": "function decode(s) { // sRGB → 光量\n  return s<=0.04045 ? s/12.92 :\n    ((s+0.055)/1.055)**2.4;\n}\nfunction encode(l) { // 光量 → sRGB\n  return l<=0.0031308 ? 12.92*l :\n    1.055*l**(1/2.4)-0.055;\n}\nfunction mixLinear(a,b,t) {\n  const l=(1-t)*decode(a/255)+t*decode(b/255);\n  return Math.round(255*encode(l));\n}\nmixLinear(0,255,0.5); // 188",
+  "codeHighlight": [
+    2,
+    3,
+    6,
+    7,
+    10,
+    11,
+    13
+  ],
+  "codeNote": "decodeとencodeは逆向きの変換です。mixLinearは0〜255の2成分を受け取り、光量で平均します。デモではR・G・Bそれぞれに適用します。",
+  "demo": {
+    "title": "同じ2色を別々の方法で混ぜる",
+    "caption": "初期値：A=黒、B=白、Bの割合50%。上はsRGBの数値を平均、下は線形光で平均。比較色はRGB(128,128,128)とRGB(188,188,188)。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:10px;background:#f6f3eb;color:#27373a;font:16px/1.5 system-ui,sans-serif}main{max-width:780px;margin:auto}.preview{position:sticky;top:0;z-index:1;background:#f6f3eb;padding:3px 0 7px;margin-bottom:8px}canvas{display:block;width:100%;height:auto;max-height:220px;object-fit:contain;background:white;border:1px solid #aab3af;border-radius:10px}.readout{font-size:14px;background:white;border-radius:8px;margin-top:5px;padding:6px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.swatch{display:inline-block;width:16px;height:16px;vertical-align:middle;border:1px solid #999;margin-right:5px}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.control{display:block;padding:8px 10px;border:1px solid #cbd2ce;border-radius:10px;background:#fff}.control span{display:flex;justify-content:space-between;gap:6px;font-weight:650}input,select{width:100%;min-height:44px;margin-top:4px;accent-color:#376d73}button{min-height:44px;padding:8px 14px;background:#fff;border:1px solid #8ba1a1;border-radius:8px;font:inherit;color:inherit}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}@media(max-width:320px){.controls{grid-template-columns:1fr}canvas{max-height:160px}body{padding:8px}}\n</style></head><body><main><div class=\"preview\"><canvas id=\"art\" width=\"360\" height=\"220\" aria-label=\"sRGB数値の補間と線形光の補間による2つの色模様\"></canvas><div class=\"readout\" aria-live=\"polite\"><div id=\"readout\"></div><div><span class=\"swatch\" id=\"directSw\"></span><span id=\"directText\"></span></div><div><span class=\"swatch\" id=\"linearSw\"></span><span id=\"linearText\"></span></div></div></div>\n<div class=\"controls\">\n<label class=\"control\"><span>色A</span><input id=\"ca\" type=\"color\" value=\"#000000\"></label>\n<label class=\"control\"><span>色B</span><input id=\"cb\" type=\"color\" value=\"#ffffff\"></label>\n<label class=\"control\"><span>Bの割合（比較色）<output id=\"ot\"></output></span><input id=\"t\" type=\"range\" min=\"0\" max=\"100\" value=\"50\"></label>\n<label class=\"control\"><span>模様</span><select id=\"shape\"><option value=\"line\">横方向</option><option value=\"radial\">円形</option><option value=\"wave\">波形</option></select></label>\n<label class=\"control\"><span>繰り返し数<output id=\"on\"></output></span><input id=\"n\" type=\"range\" min=\"1\" max=\"8\" value=\"1\"></label>\n<label class=\"control\"><span>色の段階<output id=\"osteps\"></output></span><input id=\"steps\" type=\"range\" min=\"0\" max=\"12\" value=\"0\"></label>\n</div><div class=\"buttons\"><button id=\"reset\">リセット</button><button id=\"save\">PNG保存</button></div></main>\n<script>\nconst $=id=>document.getElementById(id),canvas=$('art'),ctx=canvas.getContext('2d');\nconst defaults={ca:'#000000',cb:'#ffffff',t:50,shape:'line',n:1,steps:0};\nfunction decode(s){return s<=0.04045?s/12.92:((s+0.055)/1.055)**2.4}\nfunction encode(l){return l<=0.0031308?12.92*l:1.055*l**(1/2.4)-0.055}\nconst hex=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));\nconst lerp=(a,b,t)=>(1-t)*a+t*b;\nfunction mix(A,B,t,linear){return A.map((a,i)=>Math.round(linear?255*encode(lerp(decode(a/255),decode(B[i]/255),t)):lerp(a,B[i],t)))}\nconst rgb=c=>'rgb('+c.join(',')+')';\nfunction pattern(x,y,shape,n,steps){\n let p=shape==='radial'?Math.min(1,Math.hypot(2*x-1,2*y-1)/Math.SQRT2):shape==='wave'?Math.max(0,Math.min(1,x+0.18*Math.sin(y*2*Math.PI))):x;\n if(n>1){let q=p*n;let f=q-Math.floor(q);p=Math.floor(q)%2===0?f:1-f}\n if(steps>1)p=Math.round(p*(steps-1))/(steps-1);\n return p;\n}\nfunction draw(){\n const A=hex($('ca').value),B=hex($('cb').value),t=+$('t').value/100,shape=$('shape').value,n=+$('n').value,steps=+$('steps').value;\n $('ot').textContent=$('t').value+'%';$('on').textContent=n;$('osteps').textContent=steps<2?'連続':steps;\n ctx.fillStyle='#fff';ctx.fillRect(0,0,360,220);ctx.font='bold 13px system-ui';ctx.fillStyle='#27373a';\n ctx.fillText('sRGBの数値を直接混ぜる',12,15);ctx.fillText('線形光で混ぜる',12,124);\n const w=336,h=83;\n for(const [idx,linear] of [false,true].entries()){\n  const data=ctx.createImageData(w,h);\n  for(let y=0;y<h;y++)for(let x=0;x<w;x++){\n   let c=mix(A,B,pattern(x/(w-1),y/(h-1),shape,n,steps),linear);data.data.set([...c,255],4*(y*w+x))\n  }\n  ctx.putImageData(data,12,idx?132:23);\n  if(shape==='line'&&n===1&&steps<2){const x=12+t*(w-1);ctx.strokeStyle='white';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,idx?132:23);ctx.lineTo(x,idx?215:106);ctx.stroke();ctx.strokeStyle='#333';ctx.lineWidth=1;ctx.stroke()}\n }\n const a=mix(A,B,t,false),b=mix(A,B,t,true);\n $('readout').textContent='比較色：A '+(100-Math.round(t*100))+'% / B '+Math.round(t*100)+'%（模様とは別に比較）';\n for(const [id,c,label] of [['direct',a,'sRGB直接'],['linear',b,'線形光']]){$(id+'Sw').style.background=rgb(c);$(id+'Text').textContent=label+'：RGB('+c.join(', ')+')'}\n}\nfunction resetValues(){for(const [id,v] of Object.entries(defaults))$(id).value=v}\nlet frame=0;function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(draw)}\nfor(const id of Object.keys(defaults))for(const e of ['input','change'])$(id).addEventListener(e,schedule);\n$('reset').addEventListener('click',()=>{resetValues();draw()});\n$('save').addEventListener('click',()=>canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.download='day-66-linear-light.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}));\naddEventListener('message',event=>{if(event.source!==parent||event.data?.type!=='gal-experiment'||!Array.isArray(event.data.controls))return;resetValues();for(const c of event.data.controls){const id=String(c.selector).slice(1);if(Object.hasOwn(defaults,id))$(id).value=c.value}draw()});draw();\n</script></body></html>\n"
+  },
+  "experiments": [
+    {
+      "title": "黒と白の中間を観察",
+      "action": "初期状態で2つのグラデーションとBの割合50%を見比べます。",
+      "observe": "RGB(128,128,128)とRGB(188,188,188)の違いを確かめます。",
+      "demoState": [
+        {
+          "selector": "#t",
+          "value": "50"
+        }
+      ]
+    },
+    {
+      "title": "割合だけを変える",
+      "action": "Bの割合を25%にし、黒と白の比較色を調べます。",
+      "observe": "RGB(64,64,64)とRGB(137,137,137)。両端の0%と100%では2方式が一致します。",
+      "demoState": [
+        {
+          "selector": "#t",
+          "value": "25"
+        }
+      ]
+    },
+    {
+      "title": "赤と青を混ぜる",
+      "action": "Aを赤、Bを青に変え、Bの割合を50%に戻します。",
+      "observe": "RGB(128,0,128)とRGB(188,0,188)。緑成分は0のままです。",
+      "demoState": [
+        {
+          "selector": "#ca",
+          "value": "#ff0000"
+        },
+        {
+          "selector": "#cb",
+          "value": "#0000ff"
+        },
+        {
+          "selector": "#t",
+          "value": "50"
+        }
+      ]
+    },
+    {
+      "title": "色の段階を減らす",
+      "action": "赤と青のまま、色の段階を3にします。",
+      "observe": "左右の端と中間色の3段階が現れます。段階を0または1に戻すと連続になります。",
+      "demoState": [
+        {
+          "selector": "#ca",
+          "value": "#ff0000"
+        },
+        {
+          "selector": "#cb",
+          "value": "#0000ff"
+        },
+        {
+          "selector": "#steps",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "title": "光のような模様をつくる",
+      "action": "Aを紺、Bを橙、円形、繰り返し4、色の段階8にします。",
+      "observe": "色と模様の種類、繰り返し数を変え、2方式の光の印象を比較してPNGで保存しましょう。",
+      "demoState": [
+        {
+          "selector": "#ca",
+          "value": "#14274d"
+        },
+        {
+          "selector": "#cb",
+          "value": "#f6a44a"
+        },
+        {
+          "selector": "#shape",
+          "value": "radial"
+        },
+        {
+          "selector": "#n",
+          "value": "4"
+        },
+        {
+          "selector": "#steps",
+          "value": "8"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Paul Signac（ポール・シニャック）",
+    "work": "The Port of Saint-Tropez（サン＝トロペの港）, 1901–1902年",
+    "context": "港の帆船や水面、空を色の小さな筆触の集まりで表した油彩画です。近づくと異なる色が並び、離れて見るとそれらがまとまり、光がきらめくような色の変化を感じられます。",
+    "relation": "色を画面上で混ぜる方法と、別々の色を並べて目に混ざって見える方法は異なります。シニャックの作品はsRGBで計算したものではありませんが、色の組み合わせが明るさに与える影響を考えるきっかけになります。",
+    "highlight": "水面や空の黄色、青、ピンクの細かな筆触を見て、色の並びと全体の明るさがどのように関係するか考えてみましょう。",
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/75/Paul_Signac_-_The_Port_of_Saint-Tropez_-_Google_Art_Project.jpg",
+      "alt": "シニャックのサン＝トロペの港。青やピンク、黄色の細かい筆触で帆船や水面、空を描く。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Paul_Signac_-_The_Port_of_Saint-Tropez_-_Google_Art_Project.jpg",
+      "license": "Public Domain",
+      "credit": "Paul Signac, The Port of Saint-Tropez (1901–1902), 国立西洋美術館。Google Arts & Culture / Wikimedia Commons（Public Domain Mark 1.0）."
+    },
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品画像・Public Domain Mark 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Paul_Signac_-_The_Port_of_Saint-Tropez_-_Google_Art_Project.jpg"
+      },
+      {
+        "source": "Wikimedia Commons",
+        "label": "液晶画面の写真・Jaaner・CC0 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:WaterdropletLCD.JPG"
+      },
+      {
+        "source": "W3C",
+        "label": "sRGB変換式（CSS Color Module Level 4）",
+        "url": "https://www.w3.org/TR/css-color-4/#predefined-sRGB"
+      }
+    ],
+    "realWorldExample": {
+      "title": "液晶画面のRGBサブピクセル",
+      "description": "スマートフォンやPCの画面を拡大すると、赤・緑・青の小さな発光部分（液晶では光を通す部分）が並んでいます。写真では水滴がレンズのように画面を拡大し、RGBの細かい並びが見えます。",
+      "relation": "画面の色は各成分から出る光の組み合わせで作られます。sRGBの数値を半分にしても、それぞれの光量が半分になるとは限りません。デモで黒と白を混ぜ、数値の平均と光量の平均を見比べましょう。",
+      "visual": {
+        "src": "./assets/day-66-lcd.svg",
+        "alt": "液晶画面上の水滴で画素が拡大され、赤・緑・青のサブピクセルが並んで見える写真。",
+        "caption": "WaterdropletLCD.JPG, Jaaner（2010）、Wikimedia Commons、CC0 1.0 Universal（縮小・再圧縮）。出典とライセンスは参考資料。"
+      }
+    }
+  },
+  "extension": {
+    "title": "色の距離も考える",
+    "keywords": [
+      "linear-light sRGB",
+      "sRGB transfer function",
+      "gamma correction",
+      "color interpolation",
+      "OKLab",
+      "perceptual color space"
+    ],
+    "next": "次は色を混ぜたときの見た目の変化をより均等にしたい場合に使う色空間（OKLabなど）を考えます。光量の平均と、知覚の均等さはどう違うかを確かめます。"
+  }
+}
