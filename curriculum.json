@@ -541,6 +541,14 @@
       "description": "共有頂点に色を割り当て、三角形の重心座標で補間して面の境目を連続させる。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 66,
+      "title": "Linear-Light Color Interpolation: sRGB",
+      "topic": "線形光とsRGBの色補間",
+      "description": "sRGBを光量に変換して平均し、直接補間との明るさの違いを比べる。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
