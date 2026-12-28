@@ -549,6 +549,14 @@
       "description": "sRGBを光量に変換して平均し、直接補間との明るさの違いを比べる。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 67,
+      "title": "OKLab: Perceptual Color Interpolation",
+      "topic": "OKLabによる知覚的な色補間",
+      "description": "OKLabの知覚に近い座標で色を等間隔に補間し、sRGB直接補間と配色を比較する。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }

@@ -1,0 +1,210 @@
+{
+  "day": 67,
+  "status": "published",
+  "title": "OKLab: Perceptual Color Interpolation",
+  "topic": "OKLabによる知覚的な色補間",
+  "subtitle": "見た目の色の距離をそろえて、2色の間をなめらかにつなぐ",
+  "phase": 4,
+  "minutes": 19,
+  "level": "初級",
+  "algorithm": "OKLabによる色補間（Perceptual Color Interpolation）は、2つの色を人が感じる色の違いに近い座標へ変換し、その座標を直線に沿って等間隔に選ぶ方法です。肝は、RGBの数値ではなく、知覚的な色の距離を意識して平均することです。OKLabでは明るさL、緑から赤への軸a、青から黄への軸bの3つで色を表します。一定の割合で3つの座標を変えると、OKLab空間の距離が一定になります。画面で表示できるRGBへ戻して描画します。見た目の均等さは近似であり、すべての人や色で保証されるわけではありません。",
+  "applications": "段階的な配色、データの色分け、グラデーション、タイル模様などで、色の変化を均等に見せたいときに使えます。",
+  "prerequisites": "Day 24の重み付き平均と、Day 66のsRGB値と光量の変換を使います。行列の計算は暗記する必要はありません。",
+  "connection": "Day 66では光の量を基準に色を混ぜました。今回は、光量からさらに色の見え方に近い座標へ変換してから混ぜます。",
+  "ruleSummary": "2色をOKLab座標へ変換し、3成分を同じ割合で補間してからsRGBに戻す。",
+  "ruleCode": "Lab = (1−t)×Lab(A) + t×Lab(B)",
+  "goalTitle": "赤と青の間は、どんな色に見える？",
+  "algorithmVisual": {
+    "src": "./assets/day-67-compare.svg",
+    "alt": "赤と青の50%中間色を比較。sRGB直接はRGB128,0,128、OKLabは140,83,162。",
+    "caption": "同じ中間地点でも、平均する色の座標によって違う色になります。説明図：CC0 1.0。"
+  },
+  "intuition": {
+    "title": "歩く距離が等しい道をつくる",
+    "story": "色を持つ2つの駅を思い浮かべましょう。駅の間に4つの等しい区間を作れば、1区間ずつ同じ距離を移動できます。しかし地図の目盛りが実際の距離とずれていれば、同じ目盛り分を進んでも距離は違います。RGBの数値と見た目の差も同じです。OKLabは、人の色の感じ方に近い目盛りで地図を描き直す考え方です。",
+    "visual": "赤と青を結ぶ直線を4等分すると、OKLabの座標間距離は毎回約0.134になります。",
+    "diagram": "sRGBを光量へ変換 → OKLabへ変換 → 各座標を平均 → sRGBへ戻す。"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-67-distance.svg",
+    "alt": "赤から青までのOKLab空間内の直線を4等分。各区間の距離は約0.134。",
+    "caption": "距離は色域補正前のOKLab座標から計算します。表示時の色域補正や丸めで色の差は変わる場合があります。説明図：CC0 1.0。"
+  },
+  "numbers": {
+    "title": "赤と青を50%で混ぜる",
+    "setup": "Aは赤RGB(255,0,0)、Bは青RGB(0,0,255)。Bの割合をt=0.5とします。表示する座標は小数第3位までですが、実際の計算では丸めません。",
+    "steps": [
+      {
+        "label": "RGBをそのまま平均",
+        "calculation": "R=(255+0)÷2=127.5、G=0、B=(0+255)÷2=127.5。四捨五入して(128,0,128)。"
+      },
+      {
+        "label": "色をOKLabに直す",
+        "calculation": "赤の(L,a,b)≒(0.628,0.225,0.126)。青≒(0.452,−0.032,−0.312)。"
+      },
+      {
+        "label": "明るさLを平均",
+        "calculation": "(0.628+0.452)÷2=0.540。白はL≒1、黒はL=0です。"
+      },
+      {
+        "label": "aとbも同じ割合で平均",
+        "calculation": "a≒(0.225−0.032)÷2≒0.096、b≒(0.126−0.312)÷2≒−0.093（計算には丸め前の値を使います）。"
+      },
+      {
+        "label": "RGBへ戻して表示",
+        "calculation": "Lab≒(0.540,0.096,−0.093)をsRGBへ戻すとRGB(140,83,162)。そのまま平均した場合より緑成分が増えています。"
+      },
+      {
+        "label": "5色に並べる",
+        "calculation": "tを0,0.25,0.5,0.75,1とすると5色です。OKLab内の全距離は約0.537、4区間なので隣同士の距離は約0.134です。"
+      }
+    ],
+    "noteTitle": "変換の仕組みと表示できる色の範囲",
+    "note": "変換はDay 66のdecodeで光量を求め、3成分の重み付き和（行列）、立方根、もう一度重み付き和を行います。逆向きは逆行列と3乗、encodeです。変換式の定数は参考資料を参照してください。色域外のRGB成分は0〜1の範囲に収めて表示します（補正前の距離と表示された色の距離は異なる場合があります）。距離は3成分の差の二乗和の平方根です。"
+  },
+  "code": "// toOKLab / fromOKLab は色空間の変換関数\n// fromOKLab は {rgb, clipped} を返す\nfunction mixOK(A, B, t) {\n  const P = toOKLab(A);\n  const Q = toOKLab(B);\n  const lab = P.map((x,i) => (1-t)*x + t*Q[i]);\n  return fromOKLab(lab).rgb.map(Math.round);\n}\nmixOK([255,0,0], [0,0,255], 0.5);\n// [140,83,162]",
+  "codeHighlight": [
+    4,
+    5,
+    6,
+    7,
+    9,
+    10
+  ],
+  "codeNote": "変換関数はデモ内で実装しています。補間の核心は6行目。3成分を同じtで平均してからRGBに戻します。色域外の補正と最後の四捨五入もデモと共通です。",
+  "demo": {
+    "title": "2色を同じ段数で並べて比べる",
+    "caption": "初期値：赤と青、Bの割合50%、5段階。上はsRGB直接、下はOKLab。矢印は割合の位置、比較色の数値は段階とは独立して表示します。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:10px;background:#f6f3eb;color:#27373a;font:16px/1.5 system-ui,sans-serif}main{max-width:780px;margin:auto}.preview{position:sticky;top:0;z-index:1;background:#f6f3eb;padding:3px 0 7px;margin-bottom:8px}canvas{display:block;width:100%;height:auto;max-height:220px;object-fit:contain;background:#fff;border:1px solid #aab3af;border-radius:10px}.readout{font-size:13px;line-height:1.55;background:#fff;border-radius:8px;margin-top:5px;padding:6px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.swatch{display:inline-block;width:14px;height:14px;vertical-align:middle;border:1px solid #aaa;margin-right:5px}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.control{display:block;padding:8px 10px;border:1px solid #cbd2ce;border-radius:10px;background:white}.control span{display:flex;justify-content:space-between;gap:6px;font-weight:650}input,select{width:100%;min-height:44px;margin-top:4px;accent-color:#376d73}button{min-height:44px;padding:8px 14px;background:#fff;border:1px solid #8ba1a1;border-radius:8px;font:inherit;color:inherit}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}@media(max-width:320px){.controls{grid-template-columns:1fr}canvas{max-height:150px}body{padding:8px}}\n</style></head><body><main><div class=\"preview\"><canvas id=\"art\" width=\"360\" height=\"216\" aria-label=\"sRGBとOKLabの等間隔色パレットを上下で比較\"></canvas><div class=\"readout\" aria-live=\"polite\"><div id=\"readout\"></div><div><span class=\"swatch\" id=\"rgbSw\"></span><span id=\"rgbText\"></span></div><div><span class=\"swatch\" id=\"okSw\"></span><span id=\"okText\"></span></div><div id=\"dist\"></div></div></div>\n<div class=\"controls\">\n<label class=\"control\"><span>色A</span><input id=\"ca\" type=\"color\" value=\"#ff0000\"></label>\n<label class=\"control\"><span>色B</span><input id=\"cb\" type=\"color\" value=\"#0000ff\"></label>\n<label class=\"control\"><span>Bの割合<output id=\"ot\"></output></span><input id=\"t\" type=\"range\" min=\"0\" max=\"100\" value=\"50\"></label>\n<label class=\"control\"><span>色の段階<output id=\"on\"></output></span><input id=\"n\" type=\"range\" min=\"2\" max=\"11\" value=\"5\"></label>\n<label class=\"control\"><span>並べ方</span><select id=\"shape\"><option value=\"strip\">色見本</option><option value=\"tiles\">交互のタイル</option></select></label>\n</div><div class=\"buttons\"><button id=\"reset\">リセット</button><button id=\"save\">PNG保存</button></div></main>\n<script>\nconst $=id=>document.getElementById(id),canvas=$('art'),ctx=canvas.getContext('2d');\nconst defaults={ca:'#ff0000',cb:'#0000ff',t:50,n:5,shape:'strip'};\nconst decode=s=>s<=0.04045?s/12.92:((s+0.055)/1.055)**2.4;\nconst encode=l=>l<=0.0031308?12.92*l:1.055*l**(1/2.4)-0.055;\nconst clamp=x=>Math.max(0,Math.min(1,x));\nconst mul=(m,v)=>m.map(row=>row.reduce((sum,k,i)=>sum+k*v[i],0));\nconst M1=[[.4122214708,.5363325363,.0514459929],[.2119034982,.6806995451,.1073969566],[.0883024619,.2817188376,.6299787005]];\nconst M2=[[.2104542553,.7936177850,-.0040720468],[1.9779984951,-2.4285922050,.4505937099],[.0259040371,.7827717662,-.8086757660]];\nconst I2=[[1,.3963377774,.2158037573],[1,-.1055613458,-.0638541728],[1,-.0894841775,-1.2914855480]];\nconst I1=[[4.0767416621,-3.3077115913,.2309699292],[-1.2684380046,2.6097574011,-.3413193965],[-.0041960863,-.7034186147,1.7076147010]];\nfunction toOKLab(rgb){return mul(M2,mul(M1,rgb.map(v=>decode(v/255))).map(Math.cbrt))}\nfunction fromOKLab(lab){\n const lin=mul(I1,mul(I2,lab).map(v=>v**3));\n return {rgb:lin.map(v=>255*encode(clamp(v))),clipped:lin.some(v=>v< -1e-6||v>1+1e-6)};\n}\nconst lerp=(a,b,t)=>a.map((x,i)=>(1-t)*x+t*b[i]);\nconst hex=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));\nconst round=c=>c.map(Math.round);\nconst css=c=>'rgb('+round(c).join(',')+')';\nconst fmt=c=>c.map(v=>(Math.abs(v)<.0005?0:v).toFixed(3)).join(', ');\nconst dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));\nfunction draw(){\n const A=hex($('ca').value),B=hex($('cb').value),t=+$('t').value/100,n=+$('n').value,shape=$('shape').value;\n const P=toOKLab(A),Q=toOKLab(B);\n const direct=Array.from({length:n},(_,i)=>lerp(A,B,i/(n-1)));\n const labs=Array.from({length:n},(_,i)=>lerp(P,Q,i/(n-1)));\n const ok=labs.map(fromOKLab);\n ctx.fillStyle='#fff';ctx.fillRect(0,0,360,216);\n ctx.font='bold 13px system-ui';ctx.fillStyle='#27373a';\n ctx.fillText('sRGBの値を平均',12,17);ctx.fillText('OKLabの座標を平均',12,120);\n for(const [j,colors] of [direct,ok.map(c=>c.rgb)].entries()){\n  const top=j?127:24;\n  for(let row=0;row<(shape==='tiles'?3:1);row++){\n   const h=shape==='tiles'?24:72;\n   for(let i=0;i<n;i++){\n    const k=row%2===0?i:n-1-i;\n    ctx.fillStyle=css(colors[k]);ctx.fillRect(12+i*336/n,top+row*h,336/n+.2,h-.5);\n   }\n  }\n  const x=12+(t*(n-1)+.5)*336/n;\n  ctx.fillStyle='#27373a';ctx.beginPath();ctx.moveTo(x,top+76);ctx.lineTo(x-5,top+83);ctx.lineTo(x+5,top+83);ctx.fill();\n }\n const d=lerp(A,B,t),p=lerp(P,Q,t),o=fromOKLab(p);\n $('ot').textContent=$('t').value+'%';$('on').textContent=n;\n $('readout').textContent='比較色（模様とは別）：B '+Math.round(t*100)+'%';\n $('rgbSw').style.background=css(d);$('rgbText').textContent='sRGB直接：RGB('+round(d).join(', ')+')';\n $('okSw').style.background=css(o.rgb);$('okText').textContent='OKLab：RGB('+round(o.rgb).join(', ')+') / Lab('+fmt(p)+')'+(o.clipped?' ※色域外を補正':'');\n const ds=direct.map(toOKLab),gaps=ds.slice(1).map((c,i)=>dist(ds[i],c));\n $('dist').textContent='隣の色までのOKLab距離：直接 '+Math.min(...gaps).toFixed(3)+'〜'+Math.max(...gaps).toFixed(3)+' / OKLab '+(dist(P,Q)/(n-1)).toFixed(3)+'（補正前）'+(ok.some(c=>c.clipped)?' ※色域外の段あり':'');\n}\nfunction resetValues(){for(const [id,v] of Object.entries(defaults))$(id).value=v}\nfor(const id of Object.keys(defaults))for(const e of ['input','change'])$(id).addEventListener(e,draw);\n$('reset').addEventListener('click',()=>{resetValues();draw()});\n$('save').addEventListener('click',()=>canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.download='day-67-oklab.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}));\naddEventListener('message',event=>{if(event.source!==parent||event.data?.type!=='gal-experiment'||!Array.isArray(event.data.controls))return;resetValues();for(const c of event.data.controls){const id=String(c.selector).slice(1);if(Object.hasOwn(defaults,id))$(id).value=c.value}draw()});draw();\n</script></body></html>\n"
+  },
+  "experiments": [
+    {
+      "title": "赤と青の中間を観察",
+      "action": "初期状態のまま、上下の中間色と比較色の数値を確認します。",
+      "observe": "RGB(128,0,128)とRGB(140,83,162)。どちらが段階の変化を均等に感じるでしょうか。",
+      "demoState": [
+        {
+          "selector": "#t",
+          "value": "50"
+        }
+      ]
+    },
+    {
+      "title": "割合だけを変える",
+      "action": "Bの割合を25%に変えます。他の値は初期状態です。",
+      "observe": "直接RGB(191,0,64)、OKLab RGB(198,73,109)。色の間隔はそのまま、比較色だけが変わります。",
+      "demoState": [
+        {
+          "selector": "#t",
+          "value": "25"
+        }
+      ]
+    },
+    {
+      "title": "黒と白の中間を調べる",
+      "action": "Aを黒、Bを白に変え、Bの割合50%にします。",
+      "observe": "直接RGB(128,128,128)、OKLab RGB(99,99,99)。Day 66の線形光補間188とも違います。",
+      "demoState": [
+        {
+          "selector": "#ca",
+          "value": "#000000"
+        },
+        {
+          "selector": "#cb",
+          "value": "#ffffff"
+        },
+        {
+          "selector": "#t",
+          "value": "50"
+        }
+      ]
+    },
+    {
+      "title": "段階を最小と最大にする",
+      "action": "赤と青で段階を2にします。次に11に変えてみましょう。",
+      "observe": "2色では両端だけで同じ見た目。11色ではOKLabの隣の距離が約0.054になります。",
+      "demoState": [
+        {
+          "selector": "#n",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "title": "色面の作品をつくる",
+      "action": "Aを深い緑、Bを薄い橙、段階を9、並べ方を交互のタイルにします。",
+      "observe": "隣接する色の変化や見え方を比べ、色を自由に変更してPNGで保存しましょう。",
+      "demoState": [
+        {
+          "selector": "#ca",
+          "value": "#155e52"
+        },
+        {
+          "selector": "#cb",
+          "value": "#f4bf83"
+        },
+        {
+          "selector": "#n",
+          "value": "9"
+        },
+        {
+          "selector": "#shape",
+          "value": "tiles"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Paul Klee（パウル・クレー）",
+    "work": "Alter Klang（古い響き）, 1925年",
+    "context": "暗い背景に、緑、黄、橙、赤褐色などの色面が格子状に並ぶ作品です。中心近くの明るい面から周囲の暗い面へ移る変化が、画面に奥行きや響きを生みます。",
+    "relation": "隣り合う色の差の大きさによって、色のまとまり方やリズムが変わります。クレーがOKLabを使ったわけではありませんが、色面の間隔をどう設計するかを考える参考になります。",
+    "highlight": "画面の中央と周辺で、隣の色との差がどう変わるかを観察し、デモの色面の並べ方と見比べましょう。",
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/1/1a/Alter_Klang%2C_1925_-_Paul_Klee.jpg",
+      "alt": "クレーの古い響き。暗い背景に赤褐色、黄色、緑などの四角い色面が格子状に並ぶ。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Alter_Klang,_1925_-_Paul_Klee.jpg",
+      "license": "Public Domain",
+      "credit": "Paul Klee, Alter Klang (1925), Kunstmuseum Basel / Jonas Haenggi, Wikimedia Commons（Public Domain Mark 1.0）。"
+    },
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品画像・Public Domain Mark 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Alter_Klang,_1925_-_Paul_Klee.jpg"
+      },
+      {
+        "source": "Wikimedia Commons",
+        "label": "塗料の色見本・Magnolia677・CC BY-SA 4.0（ライセンスへのリンクあり）",
+        "url": "https://commons.wikimedia.org/wiki/File:Paint_color_samples.jpg"
+      },
+      {
+        "source": "Björn Ottosson",
+        "label": "OKLabの定義と変換式（2020年）",
+        "url": "https://bottosson.github.io/posts/oklab/"
+      }
+    ],
+    "realWorldExample": {
+      "title": "塗料の色見本カード",
+      "description": "ホームセンターなどで見かける色見本は、赤系、黄系、緑系、青系などの色を段階的に並べています。写真では色の系統ごとに列があり、明るい色と暗い色のカードを見比べられます。",
+      "relation": "色見本のように段階を作ると、隣の色の違いを比較しやすくなります。実物の色見本がOKLabで作られているとは限りません。画面上で等間隔の色見本を作る際に、OKLabが役立ちます。",
+      "visual": {
+        "src": "./assets/day-67-paint-samples.svg",
+        "alt": "赤、黄、緑、青などの塗料の色見本カードが色の系統別に棚に並んだ写真。",
+        "caption": "Magnolia677, Paint color samples (2014), Wikimedia Commons、CC BY-SA 4.0（https://creativecommons.org/licenses/by-sa/4.0/、縮小・再圧縮、同ライセンス）。出典は参考資料。"
+      }
+    }
+  },
+  "extension": {
+    "title": "色の方向を回してみる",
+    "keywords": [
+      "OKLab",
+      "perceptual color space",
+      "color interpolation",
+      "color difference",
+      "OKLCH",
+      "gamut mapping"
+    ],
+    "next": "次はOKLabのaとbを角度と距離で表すOKLCHへ進みます。明るさをそろえたまま色相を回し、色の組み合わせをつくる方法を学びます。"
+  }
+}
