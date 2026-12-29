@@ -557,6 +557,14 @@
       "description": "OKLabの知覚に近い座標で色を等間隔に補間し、sRGB直接補間と配色を比較する。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 68,
+      "title": "OKLCH: Hue Wheel Palette Generation",
+      "topic": "OKLCHによる色相環と配色生成",
+      "description": "OKLCHの明るさとクロマを固定し、色相の角度を等間隔に回して配色を生成する。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
