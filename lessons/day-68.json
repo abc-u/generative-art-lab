@@ -1,0 +1,206 @@
+{
+  "day": 68,
+  "status": "published",
+  "title": "OKLCH: Hue Wheel Palette Generation",
+  "topic": "OKLCHによる色相環と配色生成",
+  "subtitle": "明るさ・色の強さを固定し、角度を回して色を生成する",
+  "phase": 4,
+  "minutes": 19,
+  "level": "初級",
+  "algorithm": "OKLCHによる色相環の配色生成（Hue Wheel Palette Generation）は、OKLabのa,b座標を原点からの距離C（色の強さ、クロマ）と角度h（色相）で指定し、複数の色を作る方法です。肝は、L（知覚的な明るさ）とCを固定したままhだけを回転させることです。360°を色数nで割り、開始角からその間隔でn色を選びます。OKLab座標へ戻してからsRGBに変換すれば、見た目の明るさと色の強さが近い配色を作れます。ただし画面で表せない色は補正が必要で、その場合は同じL、Cが保たれないことがあります。色の調和は用途や好みにも依存します。",
+  "applications": "色相環、ポスター、UIのカテゴリ色、幾何学模様やモザイクの配色など、複数の色を規則的に生成する場面に使えます。",
+  "prerequisites": "Day 67のOKLabとsRGBへの逆変換、円と角度、sin・cosの考え方を使います。",
+  "connection": "Day 67では2色の間の直線上を移動しました。今回はa,b平面の円周上を移動して、色相だけを変えます。",
+  "ruleSummary": "LとCを固定し、hを360°÷nずつ回す。a=C×cos(h)、b=C×sin(h)をRGBへ変換する。",
+  "ruleCode": "hᵢ = (h₀ + 360°×i÷n) mod 360°",
+  "goalTitle": "色の雰囲気をそろえたまま、色相を変えられる？",
+  "algorithmVisual": {
+    "src": "./assets/day-68-palette.svg",
+    "alt": "明るさ0.70、色の強さ0.10のまま、30度から60度刻みで6色を円と色見本に並べた図。",
+    "caption": "色の数が6なら60°ずつ選びます。配色の明るさ・色の強さは色域内で近くそろいます。説明図：CC0 1.0。"
+  },
+  "intuition": {
+    "title": "時計の針を回すように色を選ぶ",
+    "story": "時計の針の長さを変えずに先端を回してみましょう。中心から先端までの距離は変わりませんが、指す方向は変わります。OKLCHでは針の長さが色の強さC、方向が色相hに当たります。さらに文字盤全体を上下に移動させると、その高さが明るさLです。針を一定の角度ずつ回すことで、同じ明るさと色の強さの色を選べます。",
+    "visual": "a,b平面では、原点を中心とする円の上に同じCの色が並びます。",
+    "diagram": "LとCを決める → hを選ぶ → a,bを計算する → sRGBに戻す。"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-68-polar.svg",
+    "alt": "OKLabのa,b平面に、原点から距離0.10、角度30度の点。a約0.087、b0.050。",
+    "caption": "Cは円の半径、hは+a方向からの角度。Lはこの平面の高さです。説明図：CC0 1.0。"
+  },
+  "numbers": {
+    "title": "6色の色相環を作る",
+    "setup": "L=0.70、C=0.10、開始角h₀=30°、色数n=6。色番号iは0から5までとします。",
+    "steps": [
+      {
+        "label": "角度の間隔を計算",
+        "calculation": "360°÷6=60°。"
+      },
+      {
+        "label": "6色の角度を決める",
+        "calculation": "i=0なら30°、i=1なら90°、以降150°、210°、270°、330°。360°を超えたら360°で割った余りに戻します。"
+      },
+      {
+        "label": "1色目のaを求める",
+        "calculation": "a=0.10×cos(30°)≈0.0866。"
+      },
+      {
+        "label": "1色目のbを求める",
+        "calculation": "b=0.10×sin(30°)=0.050。つまりOKLabは約(0.700,0.087,0.050)。"
+      },
+      {
+        "label": "sRGBへ変換",
+        "calculation": "Day 67の逆変換をすると1色目はRGB(213,134,121)。2色目の90°ではa=0、b=0.10、RGB(183,156,81)。"
+      },
+      {
+        "label": "色相環に並べる",
+        "calculation": "6色を60°ずつ配置すると、最後の330°から最初の30°までも60°。同じ明るさと色の強さを指定した円になります。"
+      }
+    ],
+    "noteTitle": "角度と色域の注意点",
+    "note": "JavaScriptではsin・cosにラジアンを渡すため、角度×π÷180で変換します。modは割った余り、πは円周率です。Cが0ならa,bはともに0になり、hを変えても同じ灰色です。デモはsRGBの色域外では線形RGBの成分を0〜1に収めます。色域外の色数を表示し、補正後はL、Cが変わり得ることを確認しましょう。"
+  },
+  "code": "// fromOKLab は Day 67 の逆変換関数\nfunction palette(L,C,h0,n) {\n  return Array.from({length:n}, (_,i) => {\n    const h = (h0 + 360*i/n) % 360;\n    const r = h*Math.PI/180;\n    const lab = [L,C*Math.cos(r),C*Math.sin(r)];\n    return fromOKLab(lab).rgb;\n  });\n}\npalette(0.70,0.10,30,6);\n// 1色目：RGB(213,134,121)",
+  "codeHighlight": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    10
+  ],
+  "codeNote": "4行目で色相を等間隔に選び、6行目でOKLab座標へ戻します。fromOKLabはデモ上で実装しており、Day 67と同じ逆変換・色域補正・丸めを行います。",
+  "demo": {
+    "title": "角度を回して配色を作る",
+    "caption": "初期値：L=0.70、C=0.10、開始角30°、6色。角度間隔60°。1色目RGB(213,134,121)。下部の色見本には各色の角度を表示します。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:10px;background:#f6f3eb;color:#27373a;font:16px/1.5 system-ui,sans-serif}main{max-width:780px;margin:auto}.preview{position:sticky;top:0;z-index:1;background:#f6f3eb;padding:3px 0 7px;margin-bottom:8px}canvas{display:block;width:100%;height:auto;max-height:230px;object-fit:contain;background:white;border:1px solid #aab3af;border-radius:10px}.readout{font-size:13px;background:white;border-radius:8px;margin-top:5px;padding:7px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.control{display:block;padding:8px 10px;border:1px solid #cbd2ce;border-radius:10px;background:#fff}.control span{display:flex;justify-content:space-between;gap:6px;font-weight:650}input,select{width:100%;min-height:44px;margin-top:4px;accent-color:#376d73}button{min-height:44px;padding:8px 14px;background:#fff;border:1px solid #8ba1a1;border-radius:8px;font:inherit;color:inherit}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}@media(max-width:320px){.controls{grid-template-columns:1fr}canvas{max-height:170px}body{padding:8px}}\n</style></head><body><main><div class=\"preview\"><canvas id=\"art\" width=\"360\" height=\"230\" aria-label=\"OKLCHによる等間隔の色相の円と色見本\"></canvas><div class=\"readout\" aria-live=\"polite\"><div id=\"readout\"></div><div id=\"first\"></div><div id=\"gamut\"></div></div></div><div class=\"controls\">\n<label class=\"control\"><span>明るさ L<output id=\"ol\"></output></span><input id=\"l\" type=\"range\" min=\"20\" max=\"90\" value=\"70\"></label>\n<label class=\"control\"><span>色の強さ C<output id=\"oc\"></output></span><input id=\"c\" type=\"range\" min=\"0\" max=\"30\" value=\"10\"></label>\n<label class=\"control\"><span>開始角 h₀<output id=\"oh\"></output></span><input id=\"h\" type=\"range\" min=\"0\" max=\"359\" value=\"30\"></label>\n<label class=\"control\"><span>色の数 n<output id=\"on\"></output></span><input id=\"n\" type=\"range\" min=\"2\" max=\"12\" value=\"6\"></label>\n<label class=\"control\"><span>並べ方</span><select id=\"shape\"><option value=\"wheel\">色相環</option><option value=\"tiles\">モザイク</option></select></label>\n</div><div class=\"buttons\"><button id=\"reset\">リセット</button><button id=\"save\">PNG保存</button></div></main>\n<script>\nconst $=id=>document.getElementById(id),canvas=$('art'),ctx=canvas.getContext('2d');\nconst defaults={l:70,c:10,h:30,n:6,shape:'wheel'};\nconst clamp=x=>Math.max(0,Math.min(1,x));\nconst encode=l=>l<=0.0031308?12.92*l:1.055*l**(1/2.4)-0.055;\nconst mul=(m,v)=>m.map(row=>row.reduce((sum,k,i)=>sum+k*v[i],0));\nconst I2=[[1,.3963377774,.2158037573],[1,-.1055613458,-.0638541728],[1,-.0894841775,-1.2914855480]];\nconst I1=[[4.0767416621,-3.3077115913,.2309699292],[-1.2684380046,2.6097574011,-.3413193965],[-.0041960863,-.7034186147,1.7076147010]];\nfunction toLab(L,C,h){const r=h*Math.PI/180;return [L,C*Math.cos(r),C*Math.sin(r)]}\nfunction fromOKLab(lab){\n const lin=mul(I1,mul(I2,lab).map(v=>v**3));\n return {rgb:lin.map(v=>Math.round(255*encode(clamp(v)))),clipped:lin.some(v=>v< -1e-6||v>1+1e-6)};\n}\nconst css=c=>'rgb('+c.join(',')+')';\nfunction palette(L,C,h0,n){return Array.from({length:n},(_,i)=>{const h=(h0+360*i/n)%360,lab=toLab(L,C,h);return {h,lab,...fromOKLab(lab)}})}\nfunction draw(){\n const L=+$('l').value/100,C=+$('c').value/100,h0=+$('h').value,n=+$('n').value,shape=$('shape').value,colors=palette(L,C,h0,n);\n $('ol').textContent=L.toFixed(2);$('oc').textContent=C.toFixed(2);$('oh').textContent=h0+'°';$('on').textContent=n;\n ctx.fillStyle='#fff';ctx.fillRect(0,0,360,230);\n ctx.fillStyle='#27373a';ctx.font='bold 13px system-ui';ctx.fillText(shape==='wheel'?'等間隔の色相環':'同じ配色のモザイク',12,17);\n if(shape==='wheel'){\n  const cx=180,cy=103,r=76,step=2*Math.PI/n;\n  for(let i=0;i<n;i++){let a=-colors[i].h*Math.PI/180;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,a-step/2,a+step/2);ctx.closePath();ctx.fillStyle=css(colors[i].rgb);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke()}\n  ctx.beginPath();ctx.arc(cx,cy,r,0,2*Math.PI);ctx.strokeStyle='#657c7d';ctx.stroke();\n  ctx.beginPath();ctx.arc(cx,cy,26,0,2*Math.PI);ctx.fillStyle='#fff';ctx.fill();\n  ctx.fillStyle='#27373a';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('h₀ '+h0+'°',cx,cy+4);ctx.textAlign='left';\n }else{\n  for(let row=0;row<5;row++)for(let col=0;col<12;col++){let k=(col+row*2)%n;ctx.fillStyle=css(colors[k].rgb);ctx.fillRect(12+col*28,27+row*30,28,30);ctx.strokeStyle='#ffffff80';ctx.lineWidth=.7;ctx.strokeRect(12+col*28,27+row*30,28,30)}\n }\n const w=336/n;for(let i=0;i<n;i++){ctx.fillStyle=css(colors[i].rgb);ctx.fillRect(12+i*w,190,w,23);ctx.strokeStyle='#6d7b7d';ctx.lineWidth=.6;ctx.strokeRect(12+i*w,190,w,23);ctx.fillStyle='#27373a';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(Math.round(colors[i].h)+'°',12+(i+.5)*w,225)}ctx.textAlign='left';\n const f=colors[0],q=colors.filter(c=>c.clipped).length;\n $('readout').textContent='角度の間隔：360° ÷ '+n+' = '+(360/n).toFixed(1)+'°';\n $('first').textContent='1色目：h='+h0+'° / a='+f.lab[1].toFixed(3)+' / b='+f.lab[2].toFixed(3)+' / RGB('+f.rgb.join(', ')+')';\n $('gamut').textContent='色域外：'+q+' / '+n+(q?' 色（RGBを範囲内に補正）':' 色')+(C===0?'。C=0では色相が見た目に影響しません。':'');\n}\nfunction resetValues(){for(const [id,v] of Object.entries(defaults))$(id).value=v}\nfor(const id of Object.keys(defaults))for(const e of ['input','change'])$(id).addEventListener(e,draw);\n$('reset').addEventListener('click',()=>{resetValues();draw()});\n$('save').addEventListener('click',()=>canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.download='day-68-oklch.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}));\naddEventListener('message',event=>{if(event.source!==parent||event.data?.type!=='gal-experiment'||!Array.isArray(event.data.controls))return;resetValues();for(const c of event.data.controls){const id=String(c.selector).slice(1);if(Object.hasOwn(defaults,id))$(id).value=c.value}draw()});draw();\n</script></body></html>\n"
+  },
+  "experiments": [
+    {
+      "title": "初期配色を観察",
+      "action": "初期値の6色と下の色見本を観察します。",
+      "observe": "すべてL=0.70、C=0.10。色域外は0色、角度は60°刻みです。",
+      "demoState": [
+        {
+          "selector": "#n",
+          "value": "6"
+        }
+      ]
+    },
+    {
+      "title": "開始角だけを変える",
+      "action": "開始角を60°にします。他の値は初期状態です。",
+      "observe": "1色目はRGB(204,143,92)。6色で60°刻みのまま、色相の選び方が変わります。",
+      "demoState": [
+        {
+          "selector": "#h",
+          "value": "60"
+        }
+      ]
+    },
+    {
+      "title": "色の強さをゼロにする",
+      "action": "色の強さCを0.00まで下げます。他の値は初期状態です。",
+      "observe": "色相が異なっても全部RGB(158,158,158)になります。Lだけが残ります。",
+      "demoState": [
+        {
+          "selector": "#c",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "title": "色の強さを限界まで上げる",
+      "action": "Cを0.30に上げます。他は初期状態です。",
+      "observe": "6色中5色がsRGBの色域外になります。RGB補正後の色を見て、色域の制約を確認します。",
+      "demoState": [
+        {
+          "selector": "#c",
+          "value": "30"
+        }
+      ]
+    },
+    {
+      "title": "色数と模様を組み合わせる",
+      "action": "色数を9、Lを0.65、Cを0.08、開始角を15°、並べ方をモザイクにします。",
+      "observe": "色数が増えると角度間隔は40°。明るさや色の強さを自由に変え、好みの模様をPNGで保存しましょう。",
+      "demoState": [
+        {
+          "selector": "#n",
+          "value": "9"
+        },
+        {
+          "selector": "#l",
+          "value": "65"
+        },
+        {
+          "selector": "#c",
+          "value": "8"
+        },
+        {
+          "selector": "#h",
+          "value": "15"
+        },
+        {
+          "selector": "#shape",
+          "value": "tiles"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Robert Delaunay（ロベール・ドローネー）",
+    "work": "Circular Forms, Sun No. 1（円形、太陽 第1番）, 1912–1913年",
+    "context": "赤、青、黄、緑などの色の扇形や円弧が組み合わさった油彩画です。円の内外で色が入れ替わり、色の対比が回転や光のような印象を生みます。",
+    "relation": "色相の異なる色を円の周囲に並べると、隣り合う色と離れた色との関係が見えてきます。作品はOKLCHで計算されたものではありませんが、デモで色の組合せと配置を変える際の観察の手がかりになります。",
+    "highlight": "円の扇形や円弧に注目し、対照的な色や近い色をどう組み合わせているか観察しましょう。",
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/e/e8/Robert_Delaunay_-_Circular_Forms%2C_Sun_No._1_-_1912-13_-_Wilhelm-Hack-Museum.jpg",
+      "alt": "ドローネーの円形、太陽 第1番。赤、青、黄、緑などの色面を円弧と扇形に組み合わせた油彩画。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Robert_Delaunay_-_Circular_Forms,_Sun_No._1_-_1912-13_-_Wilhelm-Hack-Museum.jpg",
+      "license": "Public Domain",
+      "credit": "Robert Delaunay, Circular Forms, Sun No. 1 (1912–1913), Wilhelm-Hack-Museum, Wikimedia Commons（Public Domain Mark 1.0）。"
+    },
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "作品画像・Public Domain Mark 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Robert_Delaunay_-_Circular_Forms,_Sun_No._1_-_1912-13_-_Wilhelm-Hack-Museum.jpg"
+      },
+      {
+        "source": "Wikimedia Commons",
+        "label": "Muliple colored pencils 05.jpg・Jonatan Svensson Glad・CC BY-SA 4.0（ライセンスリンクあり）",
+        "url": "https://commons.wikimedia.org/wiki/File:Muliple_colored_pencils_05.jpg"
+      },
+      {
+        "source": "Björn Ottosson",
+        "label": "OKLabとLCh座標の定義・変換式",
+        "url": "https://bottosson.github.io/posts/oklab/"
+      }
+    ],
+    "realWorldExample": {
+      "title": "円に並べた色鉛筆",
+      "description": "色鉛筆を先端が中心を向くように並べた写真です。赤や橙、黄、緑、青、紫など、異なる色の鉛筆が放射状に配置されています。",
+      "relation": "鉛筆の色を順番に選んで円に並べると、色相の関係を見渡せます。実物の鉛筆の色はOKLCHの等間隔な数値で作られているとは限りません。デモでは角度を規則的に選び、LとCも指定して比較できます。",
+      "visual": {
+        "src": "./assets/day-68-pencils.svg",
+        "alt": "木目の台に赤、黄、緑、青、紫などの色鉛筆が先端を中心に向け放射状に並んだ写真。",
+        "caption": "Muliple colored pencils 05.jpg / Wikimedia Commons / Jonatan Svensson Glad, 2017. CC BY-SA 4.0（https://creativecommons.org/licenses/by-sa/4.0/、縮小・再圧縮、同ライセンス）。出典は参考資料。"
+      }
+    }
+  },
+  "extension": {
+    "title": "表示できない色をどう扱う？",
+    "keywords": [
+      "OKLCH",
+      "hue angle",
+      "chroma",
+      "color wheel",
+      "gamut mapping",
+      "palette generation"
+    ],
+    "next": "次は画面の色域からはみ出した色の扱いを学びます。明るさと色相を維持しながらCを減らし、表示可能な色へ近づける方法を試します。"
+  }
+}
