@@ -565,6 +565,14 @@
       "description": "OKLCHの明るさとクロマを固定し、色相の角度を等間隔に回して配色を生成する。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 69,
+      "title": "Gamut Mapping: OKLCH Chroma Reduction",
+      "topic": "色域マッピングとクロマの二分探索",
+      "description": "OKLCHの明るさと色相を維持し、クロマを二分探索で減らしてsRGBの色域内に収める。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
