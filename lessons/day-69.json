@@ -1,0 +1,207 @@
+{
+  "day": 69,
+  "status": "published",
+  "title": "Gamut Mapping: OKLCH Chroma Reduction",
+  "topic": "色域マッピングとクロマの二分探索",
+  "subtitle": "画面で表示できる色へ、明るさと色相を保ちながら近づける",
+  "phase": 4,
+  "minutes": 19,
+  "level": "初級",
+  "algorithm": "色域マッピング（Gamut Mapping）は、ある色の指定値を、出力機器が再現できる範囲に収める方法です。今回はsRGBを対象に、OKLCHのL（明るさ）とh（色相）を固定し、C（色の強さ）だけを二分探索で減らします。肝は「表示できるC」と「表示できないC」の間を半分ずつ狭め、表示できる側を採用することです。RGBの各成分を単に0〜1に切り詰める方法と比べ、指定したLとhを変えずに補正できます（8ビット丸め前）。この教材は色域の境界を探す簡略版で、ブラウザのCSS色域マッピング仕様そのものではありません。",
+  "applications": "鮮やかな配色の生成、カラーパレット、画面間の色変換、グラデーションの色設計に使えます。",
+  "prerequisites": "Day 67のOKLabから線形RGBへの変換、Day 68のOKLCHのL・C・hを使います。",
+  "connection": "Day 68では色域外のRGBを成分ごとに切り詰めました。今回は配色のLとhを保ち、Cを調整する補正を比較します。",
+  "ruleSummary": "Lとhを固定し、Cを0〜指定値の範囲で二分探索。線形RGBがすべて0〜1に入る側を採用する。",
+  "ruleCode": "mid = (lo + hi) / 2; inGamut(mid) ? lo = mid : hi = mid;",
+  "goalTitle": "鮮やかすぎる色を、どのように画面に収める？",
+  "algorithmVisual": {
+    "src": "./assets/day-69-compare.svg",
+    "alt": "6色の上段はRGB切り詰め、下段はCを二分探索で減らした色見本。",
+    "caption": "L=0.70、C=0.30、開始角30°、6色、8回探索。上は切り詰め、下はクロマ縮小。説明図：CC0 1.0。"
+  },
+  "intuition": {
+    "title": "色の矢印が境界を越えたら",
+    "story": "部屋の中心から同じ方向へ長い棒を伸ばすと、壁を突き抜けてしまうことがあります。方向を変えずに棒を短くすれば、壁の内側に収まります。色相hが棒の方向、クロマCが棒の長さです。色域の境界は色相や明るさで形が変わるので、色ごとに長さを調べます。二分探索では、まず半分の長さを試し、内側ならさらに長く、外側なら短くして候補を絞ります。",
+    "visual": "0から指定したCへ伸びる方向上で、表示できる値loと表示できない値hiの間を何度も半分にします。",
+    "diagram": "色域判定 → 範囲の中央を検査 → 内側ならloを更新・外側ならhiを更新 → 最後にloを使う。"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-69-search.svg",
+    "alt": "C=0から0.30の数直線に、最初の0.15、次の0.225、次の0.1875の候補と内外判定。",
+    "caption": "L=0.70、h=30°の場合の3回の判定。緑は色域内、赤は色域外。説明図：CC0 1.0。"
+  },
+  "numbers": {
+    "title": "赤系の1色目を8回で補正しよう",
+    "setup": "L=0.70、C=0.30、h=30°、探索8回。まずDay 68の式でa,bに変換し、線形RGBを求めます。",
+    "steps": [
+      {
+        "label": "色域外を確認",
+        "calculation": "線形RGB≈(1.438, −0.017, −0.015)。0〜1から外れているので、直接切り詰めるとRGB(255,0,0)になります。"
+      },
+      {
+        "label": "初めの範囲",
+        "calculation": "lo=0（灰色なので色域内）、hi=0.30（色域外）。"
+      },
+      {
+        "label": "1回目",
+        "calculation": "mid=(0+0.30)÷2=0.15。色域内なのでlo=0.15。"
+      },
+      {
+        "label": "2回目",
+        "calculation": "mid=(0.15+0.30)÷2=0.225。色域外なのでhi=0.225。"
+      },
+      {
+        "label": "3回目",
+        "calculation": "mid=(0.15+0.225)÷2=0.1875。色域内なのでlo=0.1875。"
+      },
+      {
+        "label": "8回目まで繰り返す",
+        "calculation": "lo≈0.191016、hi≈0.192188。loを採用しRGB(255,101,81)を得ます。指定Cから約0.109減っています。"
+      }
+    ],
+    "noteTitle": "判定は丸める前の線形RGB",
+    "note": "loは現在見つかった色域内の値、hiは色域外の値です。8回で範囲の幅は0.30÷256≈0.001172になります。判定前にRGBを丸めたり切り詰めたりすると外側を検出できません。今回は0から色域境界までを探索する入門的な近似です。出力は常に確認済みの内側の値を使います。色域の形によっては最大のCを保証する方法ではありません。"
+  },
+  "code": "// linearRGB(L,C,h) はDay 68の逆変換（補正前）\nconst inGamut = rgb => rgb.every(v => v >= 0 && v <= 1);\nfunction fit(L,C,h,steps=8) {\n  if (inGamut(linearRGB(L,C,h))) return C;\n  let lo=0, hi=C;\n  for (let i=0; i<steps; i++) {\n    const mid=(lo+hi)/2;\n    if (inGamut(linearRGB(L,mid,h))) lo=mid;\n    else hi=mid;\n  }\n  return lo;\n}\nfit(0.70,0.30,30,8); // 0.191015625",
+  "codeHighlight": [
+    2,
+    4,
+    5,
+    7,
+    8,
+    9,
+    11,
+    13
+  ],
+  "codeNote": "2行目で線形RGBの範囲を調べ、4行目で既に表示できる色はそのまま返します。7〜9行目で範囲を半分にし、11行目で色域内側のCを返します。",
+  "demo": {
+    "title": "二つの補正を同じ配色で比べる",
+    "caption": "上段はRGBの切り詰め、下段はクロマ縮小です。棒は指定Cに対する補正後Cの割合を示します。L、C、開始角、色数、探索回数を変更できます。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:10px;background:#f6f3eb;color:#27373a;font:16px/1.5 system-ui,sans-serif}main{max-width:780px;margin:auto}.preview{position:sticky;top:0;z-index:1;background:#f6f3eb;padding:3px 0 7px;margin-bottom:8px}canvas{display:block;width:100%;height:auto;max-height:230px;object-fit:contain;background:white;border:1px solid #aab3af;border-radius:10px}.readout{font-size:13px;background:white;border-radius:8px;margin-top:5px;padding:7px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.control{display:block;padding:8px 10px;border:1px solid #cbd2ce;border-radius:10px;background:#fff}.control span{display:flex;justify-content:space-between;gap:6px;font-weight:650}input,select{width:100%;min-height:44px;margin-top:4px;accent-color:#376d73}button{min-height:44px;padding:8px 14px;background:#fff;border:1px solid #8ba1a1;border-radius:8px;font:inherit;color:inherit}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}@media(max-width:320px){.controls{grid-template-columns:1fr}canvas{max-height:170px}body{padding:8px}}\n</style></head><body><main><div class=\"preview\"><canvas id=\"art\" width=\"360\" height=\"230\" aria-label=\"RGB切り詰めとクロマ縮小の比較パレット\"></canvas><div class=\"readout\" aria-live=\"polite\"><div id=\"readout\"></div><div id=\"first\"></div><div id=\"gamut\"></div></div></div><div class=\"controls\"><label class=\"control\"><span>明るさ L<output id=\"ol\"></output></span><input id=\"l\" type=\"range\" min=\"20\" max=\"90\" value=\"70\"></label>\n<label class=\"control\"><span>指定クロマ C<output id=\"oc\"></output></span><input id=\"c\" type=\"range\" min=\"0\" max=\"35\" value=\"30\"></label>\n<label class=\"control\"><span>開始角 h₀<output id=\"oh\"></output></span><input id=\"h\" type=\"range\" min=\"0\" max=\"359\" value=\"30\"></label>\n<label class=\"control\"><span>色の数 n<output id=\"on\"></output></span><input id=\"n\" type=\"range\" min=\"2\" max=\"12\" value=\"6\"></label>\n<label class=\"control\"><span>探索回数<output id=\"os\"></output></span><input id=\"s\" type=\"range\" min=\"1\" max=\"16\" value=\"8\"></label></div><div class=\"buttons\"><button id=\"reset\">リセット</button><button id=\"save\">PNG保存</button></div></main><script>\nconst $=id=>document.getElementById(id),canvas=$('art'),ctx=canvas.getContext('2d');\nconst defaults={l:70,c:30,h:30,n:6,s:8};\nconst clamp=x=>Math.max(0,Math.min(1,x));\nconst encode=l=>l<=0.0031308?12.92*l:1.055*l**(1/2.4)-0.055;\nconst mul=(m,v)=>m.map(row=>row.reduce((sum,k,i)=>sum+k*v[i],0));\nconst I2=[[1,.3963377774,.2158037573],[1,-.1055613458,-.0638541728],[1,-.0894841775,-1.2914855480]];\nconst I1=[[4.0767416621,-3.3077115913,.2309699292],[-1.2684380046,2.6097574011,-.3413193965],[-.0041960863,-.7034186147,1.7076147010]];\nfunction toLab(L,C,h){const r=h*Math.PI/180;return [L,C*Math.cos(r),C*Math.sin(r)]}\n\nfunction linearRGB(L,C,h){return mul(I1,mul(I2,toLab(L,C,h)).map(v=>v**3))}\nconst inGamut=rgb=>rgb.every(v=>v>=0&&v<=1);\nfunction fit(L,C,h,steps=8){\n if(inGamut(linearRGB(L,C,h)))return C;\n let lo=0,hi=C;\n for(let i=0;i<steps;i++){\n  const mid=(lo+hi)/2;\n  if(inGamut(linearRGB(L,mid,h)))lo=mid;\n  else hi=mid;\n }\n return lo;\n}\nconst rgb=lin=>lin.map(v=>Math.round(255*encode(clamp(v))));\nconst css=c=>'rgb('+c.join(',')+')';\nfunction palette(L,C,h0,n,s){return Array.from({length:n},(_,i)=>{\n const h=(h0+360*i/n)%360,lin=linearRGB(L,C,h),mapped=fit(L,C,h,s);\n return {h,lin,mapped,clip:rgb(lin),fit:rgb(linearRGB(L,mapped,h)),outside:!inGamut(lin)};\n})}\nfunction draw(){\n const L=+$('l').value/100,C=+$('c').value/100,h0=+$('h').value,n=+$('n').value,s=+$('s').value,colors=palette(L,C,h0,n,s);\n $('ol').textContent=L.toFixed(2);$('oc').textContent=C.toFixed(2);$('oh').textContent=h0+'°';$('on').textContent=n;$('os').textContent=s;\n ctx.fillStyle='#fff';ctx.fillRect(0,0,360,230);\n ctx.fillStyle='#27373a';ctx.font='bold 13px system-ui';ctx.fillText('RGB切り詰め',12,17);ctx.fillText('クロマ縮小（L・h固定）',12,99);ctx.font='12px system-ui';ctx.fillText('補正後のC（棒の長さ）',12,181);\n const w=336/n;\n for(let i=0;i<n;i++){const q=colors[i],x=12+i*w;for(const [y,k] of [[25,'clip'],[107,'fit']]){\n ctx.fillStyle=css(q[k]);ctx.fillRect(x,y,w,56);ctx.strokeStyle='#667778';ctx.lineWidth=.7;ctx.strokeRect(x,y,w,56)}\n ctx.fillStyle='#e7ebea';ctx.fillRect(x+2,187,w-4,26);ctx.fillStyle=css(q.fit);const bh=C===0?0:26*q.mapped/C;ctx.fillRect(x+2,213-bh,w-4,bh);ctx.strokeStyle='#667778';ctx.strokeRect(x+2,187,w-4,26);\n ctx.fillStyle='#27373a';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(Math.round(q.h)+'°',x+w/2,225);\n }ctx.textAlign='left';\n const f=colors[0],q=colors.filter(c=>c.outside).length;\n $('readout').textContent='色域外：'+q+' / '+n+' 色｜1色目 h='+h0+'°';\n $('first').textContent='1色目：C '+C.toFixed(3)+' → '+f.mapped.toFixed(6)+'｜探索 '+s+' 回（色域外の場合）';\n $('gamut').textContent='切り詰め RGB('+f.clip.join(', ')+') → クロマ縮小 RGB('+f.fit.join(', ')+')';\n}\nfunction resetValues(){for(const [id,v] of Object.entries(defaults))$(id).value=v}\nfor(const id of Object.keys(defaults))for(const e of ['input','change'])$(id).addEventListener(e,draw);\n$('reset').addEventListener('click',()=>{resetValues();draw()});\n$('save').addEventListener('click',()=>canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.download='day-69-gamut.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}));\naddEventListener('message',event=>{if(event.source!==parent||event.data?.type!=='gal-experiment'||!Array.isArray(event.data.controls))return;resetValues();for(const c of event.data.controls){const id=String(c.selector).slice(1);if(Object.hasOwn(defaults,id))$(id).value=c.value}draw()});draw();\n</script></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "初期値を比較する",
+      "action": "L=0.70、C=0.30、開始角30°、6色、8回の初期配色を観察します。",
+      "observe": "6色中5色が色域外。1色目はC≈0.191016に縮み、切り詰めの赤と補正後の赤を比べられます。",
+      "demoState": [
+        {
+          "selector": "#s",
+          "value": "8"
+        }
+      ]
+    },
+    {
+      "title": "指定クロマを小さくする",
+      "action": "Cだけを0.10に下げます。他は初期値です。",
+      "observe": "6色すべて色域内になり、上下の色見本が一致します。補正は必要ありません。",
+      "demoState": [
+        {
+          "selector": "#c",
+          "value": "10"
+        }
+      ]
+    },
+    {
+      "title": "探索を1回にする",
+      "action": "探索回数だけを1回に下げます。他は初期値です。",
+      "observe": "1色目はC=0.15で止まります。8回の結果と比べ、色域内でもさらに色の強さを戻せることを確かめます。",
+      "demoState": [
+        {
+          "selector": "#s",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "title": "クロマをゼロにする",
+      "action": "Cを0にします。他の値は初期値です。",
+      "observe": "すべてRGB(158,158,158)の灰色になり、補正前後の差がなくなります。",
+      "demoState": [
+        {
+          "selector": "#c",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "title": "自分の配色を設計する",
+      "action": "L=0.85、C=0.25、開始角15°、9色、探索16回にします。",
+      "observe": "色ごとに補正後Cが異なります。開始角やLを自由に変え、配色をPNG保存してみましょう。",
+      "demoState": [
+        {
+          "selector": "#l",
+          "value": "85"
+        },
+        {
+          "selector": "#c",
+          "value": "25"
+        },
+        {
+          "selector": "#h",
+          "value": "15"
+        },
+        {
+          "selector": "#n",
+          "value": "9"
+        },
+        {
+          "selector": "#s",
+          "value": "16"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Vincent van Gogh（フィンセント・ファン・ゴッホ）",
+    "work": "The Night Café（夜のカフェ）, 1888年",
+    "context": "赤い壁、緑のビリヤード台、黄色い床や照明が対比する油彩画です。色の強さや色同士の関係が、室内の強烈な雰囲気を作っています。",
+    "relation": "鮮やかな絵画を画面や印刷物で再現すると、媒体で表現可能な色は異なります。この作品がOKLCHで制作されたわけではありませんが、色の強さを落とした場合に色同士の関係がどう変わるかを考える手がかりになります。",
+    "highlight": "赤い壁と緑の台に注目し、デモの上下の色見本で色相や鮮やかさの変化を比べましょう。",
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Van_Gogh_The_Night_Cafe.jpg",
+      "alt": "赤い壁と黄色の床、中央の緑のビリヤード台、照明のある夜のカフェを描いた油彩画。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Van_Gogh_The_Night_Cafe.jpg",
+      "license": "Public Domain",
+      "credit": "Vincent van Gogh, The Night Café (1888), Yale University Art Gallery / Wikimedia Commons, Public Domain Mark 1.0."
+    },
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "The Night Café・作品画像・Public Domain Mark 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Van_Gogh_The_Night_Cafe.jpg"
+      },
+      {
+        "source": "Wikimedia Commons",
+        "label": "InkJet Printer.jpg・deavmi・CC BY-SA 4.0",
+        "url": "https://commons.wikimedia.org/wiki/File:InkJet_Printer.jpg"
+      },
+      {
+        "source": "W3C",
+        "label": "CSS Color Module Level 4・色域マッピングとクロマ縮小",
+        "url": "https://www.w3.org/TR/2026/CRD-css-color-4-20260414/"
+      }
+    ],
+    "realWorldExample": {
+      "title": "家庭のインクジェットプリンター",
+      "description": "紙が排出口から出ているインクジェットプリンターです。画面は光を発し、印刷物は紙とインクで光を反射するため、同じ色の指定でも再現可能な色が異なります。",
+      "relation": "画面で鮮やかな色を指定しても、印刷でその色が再現できるとは限りません。出力先の色域に合わせる考え方は共通ですが、プリンターでは紙・インクや黒の明るさなども考慮するため、今回のsRGB用の簡略アルゴリズムをそのまま使うとは限りません。",
+      "visual": {
+        "src": "./assets/day-69-printer.svg",
+        "alt": "白い紙が排出口から出ている灰色のインクジェットプリンター。",
+        "caption": "InkJet Printer.jpg / deavmi, 2015 / Wikimedia Commons / CC BY-SA 4.0（https://creativecommons.org/licenses/by-sa/4.0/、縮小・再圧縮、同ライセンス）。出典は参考資料。"
+      }
+    }
+  },
+  "extension": {
+    "title": "色の変化をどれだけ小さくできた？",
+    "keywords": [
+      "gamut mapping",
+      "chroma reduction",
+      "binary search",
+      "OKLCH",
+      "delta E"
+    ],
+    "next": "次は色の違いを距離として測る方法を学びます。補正前後や複数の色の差を数値にして、配色の調整に役立てます。"
+  }
+}
