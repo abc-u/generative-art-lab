@@ -573,6 +573,14 @@
       "description": "OKLCHの明るさと色相を維持し、クロマを二分探索で減らしてsRGBの色域内に収める。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 70,
+      "title": "Delta E OK: Perceptual Color Distance",
+      "topic": "OKLabの色差と距離による配色選択",
+      "description": "OKLabの3軸の差から色差を計算し、指定した距離以内の色を配色候補に選ぶ。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
