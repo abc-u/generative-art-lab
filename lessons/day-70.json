@@ -1,0 +1,209 @@
+{
+  "day": 70,
+  "status": "published",
+  "title": "Delta E OK: Perceptual Color Distance",
+  "topic": "OKLabの色差と距離による配色選択",
+  "subtitle": "色を点として捉え、どれくらい似ているかを距離で測る",
+  "phase": 4,
+  "minutes": 19,
+  "level": "初級",
+  "algorithm": "色差（Delta E）は、2つの色がどれくらい異なるかを数値で表す指標です。今回はOKLabの3つの座標L（明るさ）、a、b（色の方向）の差から、直線距離を計算するΔEOKを扱います。肝は、各座標の差を二乗して足し、平方根を取ることです。差の正負が打ち消し合わず、複数の方向の変化を1つの距離にまとめられます。次に基準色からの距離が指定した許容値以下かを判定し、近い色だけを配色候補として選びます。見え方は照明や周囲の色にも左右されるため、距離はあくまで近似的な指標です。今回はΔEOKを0〜1程度のOKLab座標のスケールで扱います。",
+  "applications": "似た色の候補選び、パレットの整理、画像の色分け、補正前後の色の変化を評価する場面に使えます。",
+  "prerequisites": "Day 67のOKLab、Day 69の色域の考え方、座標の差と平方根を使います。",
+  "connection": "Day 69では色の強さCを減らして表示可能な色にしました。今回は補正前後や複数の候補色の差を、1つの数値で比べる方法を学びます。",
+  "ruleSummary": "2色のL・a・bそれぞれの差を二乗し、合計の平方根を取る。色差が許容値以下なら候補に残す。",
+  "ruleCode": "ΔEOK = √(ΔL² + Δa² + Δb²)",
+  "goalTitle": "「似ている色」を数字で選べる？",
+  "algorithmVisual": {
+    "src": "./assets/day-70-palette.svg",
+    "alt": "基準色から候補色まで6段階の色を並べ、距離0.025以下の先頭3色に丸印を付けた図。",
+    "caption": "基準色(0.60,0.02,0.02)から候補色(0.64,0.05,0.02)まで6色。許容値0.025で3色が範囲内。説明図：CC0 1.0。"
+  },
+  "intuition": {
+    "title": "地図で2つの場所の距離を測る",
+    "story": "地図で右に3歩、上に4歩離れた場所を考えます。道に沿って歩けば7歩ですが、直線で結べば5歩です。色も座標のある空間に置くと同じように距離を測れます。OKLabでは明るさLと、色の方向を示すa、bが3つの軸です。3方向の変化をまとめて1つの直線距離にすることで、どの候補が基準色に近いか比べられます。",
+    "visual": "今回はbが同じなので、Lとaの2軸で三角形を作れます。bも変わる場合は3方向の距離になります。",
+    "diagram": "基準色と候補色の座標 → 各軸の差 → 二乗して合計 → 平方根 → 許容値と比較。"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-70-distance.svg",
+    "alt": "横方向のaの差0.03、縦方向のLの差0.04、対角線の色差0.05を示す直角三角形。",
+    "caption": "bが同じ場合、3・4・5の直角三角形と同じ比率で距離を求められます。説明図：CC0 1.0。"
+  },
+  "numbers": {
+    "title": "最初の2色の違いを計算する",
+    "setup": "基準色A=(0.60,0.02,0.02)、候補色B=(0.64,0.05,0.02)。許容値は0.025、色見本は6個です。",
+    "steps": [
+      {
+        "label": "明るさの差",
+        "calculation": "ΔL=0.64−0.60=0.04。"
+      },
+      {
+        "label": "色の方向の差",
+        "calculation": "Δa=0.05−0.02=0.03、Δb=0.02−0.02=0。"
+      },
+      {
+        "label": "差を二乗して足す",
+        "calculation": "0.04²+0.03²+0²=0.0016+0.0009=0.0025。"
+      },
+      {
+        "label": "平方根を取る",
+        "calculation": "√0.0025=0.05。AとBの色差は0.050です。"
+      },
+      {
+        "label": "許容値と比べる",
+        "calculation": "0.050>0.025なのでBは範囲外。AとBの間を5等分すると、距離は0、0.01、0.02、0.03、0.04、0.05です。最初の3色が範囲内になります。"
+      }
+    ],
+    "noteTitle": "許容値は作品ごとに選ぶ",
+    "note": "Δは差、²は自分自身を掛け、√は平方根を表します。ΔEOKの値は割合ではありません。許容値0.025はこの実験で決めた基準であり、万人が差を感じる境界ではありません。色差は丸める前のOKLab座標で計算します。デモの色見本はsRGBへ変換して表示し、画面で再現できる範囲に操作を制限しています。"
+  },
+  "code": "function deltaEOK(A, B) {\n  const dL = B[0] - A[0];\n  const da = B[1] - A[1];\n  const db = B[2] - A[2];\n  return Math.hypot(dL, da, db);\n}\nconst A = [0.60, 0.02, 0.02];\nconst B = [0.64, 0.05, 0.02];\nconst distance = deltaEOK(A, B); // 約0.05\nconst keep = distance <= 0.025 + 1e-12; // false",
+  "codeHighlight": [
+    2,
+    3,
+    4,
+    5,
+    9,
+    10
+  ],
+  "codeNote": "2〜4行目で3軸の差を求め、5行目のMath.hypotで二乗の合計の平方根を計算します。10行目で許容値以下の色を選びます。1e-12は計算の丸め誤差を吸収するための極小値です。",
+  "demo": {
+    "title": "色差を測り、近い色を選ぶ",
+    "caption": "基準色はA=(0.60,0.02,0.02)。候補色の3軸、許容値、色見本の数を変え、距離と範囲内の色数を比較します。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:10px;background:#f6f3eb;color:#27373a;font:16px/1.5 system-ui,sans-serif}main{max-width:780px;margin:auto}.preview{position:sticky;top:0;z-index:1;background:#f6f3eb;padding:3px 0 7px;margin-bottom:8px}canvas{display:block;width:100%;height:auto;max-height:230px;object-fit:contain;background:white;border:1px solid #aab3af;border-radius:10px}.readout{font-size:13px;background:white;border-radius:8px;margin-top:5px;padding:7px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.control{display:block;padding:8px 10px;border:1px solid #cbd2ce;border-radius:10px;background:#fff}.control span{display:flex;justify-content:space-between;gap:6px;font-weight:650}input,select{width:100%;min-height:44px;margin-top:4px;accent-color:#376d73}button{min-height:44px;padding:8px 14px;background:#fff;border:1px solid #8ba1a1;border-radius:8px;font:inherit;color:inherit}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}@media(max-width:320px){.controls{grid-template-columns:1fr}canvas{max-height:170px}body{padding:8px}}\n</style></head><body><main><div class=\"preview\"><canvas id=\"art\" width=\"360\" height=\"230\" aria-label=\"基準色と候補色の色差および許容範囲内の配色\"></canvas><div class=\"readout\" aria-live=\"polite\"><div id=\"readout\"></div><div id=\"first\"></div><div id=\"gamut\"></div></div></div><div class=\"controls\"><label class=\"control\"><span>候補のL<output id=\"ol\"></output></span><input id=\"l\" type=\"range\" min=\"55\" max=\"75\" value=\"64\"></label><label class=\"control\"><span>候補のa<output id=\"oa\"></output></span><input id=\"a\" type=\"range\" min=\"-6\" max=\"6\" value=\"5\"></label><label class=\"control\"><span>候補のb<output id=\"ob\"></output></span><input id=\"b\" type=\"range\" min=\"-6\" max=\"6\" value=\"2\"></label><label class=\"control\"><span>許容値<output id=\"ot\"></output></span><input id=\"t\" type=\"range\" min=\"0\" max=\"160\" value=\"25\"></label><label class=\"control\"><span>色見本の数<output id=\"on\"></output></span><input id=\"n\" type=\"range\" min=\"2\" max=\"12\" value=\"6\"></label></div><div class=\"buttons\"><button id=\"reset\">リセット</button><button id=\"save\">PNG保存</button></div></main><script>\nconst $=id=>document.getElementById(id),canvas=$('art'),ctx=canvas.getContext('2d');\nconst defaults={l:64,a:5,b:2,t:25,n:6};\nconst clamp=x=>Math.max(0,Math.min(1,x));\nconst encode=l=>l<=0.0031308?12.92*l:1.055*l**(1/2.4)-0.055;\nconst mul=(m,v)=>m.map(row=>row.reduce((sum,k,i)=>sum+k*v[i],0));\nconst I2=[[1,.3963377774,.2158037573],[1,-.1055613458,-.0638541728],[1,-.0894841775,-1.2914855480]];\nconst I1=[[4.0767416621,-3.3077115913,.2309699292],[-1.2684380046,2.6097574011,-.3413193965],[-.0041960863,-.7034186147,1.7076147010]];\n\nconst A=[.60,.02,.02];\nfunction deltaEOK(A,B){\n const dL=B[0]-A[0],da=B[1]-A[1],db=B[2]-A[2];\n return Math.hypot(dL,da,db);\n}\nfunction linearRGB(lab){return mul(I1,mul(I2,lab).map(v=>v**3))}\nfunction rgb(lab){return linearRGB(lab).map(v=>Math.round(255*encode(clamp(v))))}\nconst color=lab=>'rgb('+rgb(lab).join(',')+')';\nfunction palette(B,n,t){\n return Array.from({length:n},(_,i)=>{\n const lab=A.map((v,k)=>v+(B[k]-v)*i/(n-1));\n const d=deltaEOK(A,lab);\n return {lab,d,keep:d<=t+1e-12};\n });\n}\nfunction draw(){\n const B=[+$('l').value/100,+$('a').value/100,+$('b').value/100],t=+$('t').value/1000,n=+$('n').value;\n const d=deltaEOK(A,B),colors=palette(B,n,t);\n for(const [i,k] of ['l','a','b'].entries())$('o'+k).textContent=B[i].toFixed(2);\n $('ot').textContent=t.toFixed(3);$('on').textContent=n;\n ctx.fillStyle='#fff';ctx.fillRect(0,0,360,230);\n ctx.font='bold 13px system-ui';ctx.fillStyle='#27373a';ctx.fillText('基準色 A',12,18);ctx.fillText('候補色 B',184,18);\n for(const [x,c] of [[12,A],[184,B]]){ctx.fillStyle=color(c);ctx.fillRect(x,25,164,66);ctx.strokeStyle='#697879';ctx.strokeRect(x,25,164,66)}\n ctx.fillStyle='#27373a';ctx.font='12px system-ui';ctx.fillText('距離に応じて候補を選ぶ（○：範囲内）',12,113);\n const w=336/n;\n for(let i=0;i<n;i++){const q=colors[i],x=12+i*w;\n ctx.fillStyle=color(q.lab);ctx.fillRect(x,123,w,57);ctx.strokeStyle='#697879';ctx.strokeRect(x,123,w,57);\n ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.fillStyle=q.keep?'#286357':'#626d6d';ctx.fillText(q.keep?'○':'×',x+w/2,200);\n ctx.font=n>8?'8px system-ui':'10px system-ui';ctx.fillStyle='#27373a';ctx.fillText(q.d.toFixed(3),x+w/2,218);\n }ctx.textAlign='left';\n $('readout').textContent='色差 ΔEOK = '+d.toFixed(3)+'｜許容値 '+t.toFixed(3);\n $('first').textContent='ΔL '+(B[0]-A[0]).toFixed(2)+' / Δa '+(B[1]-A[1]).toFixed(2)+' / Δb '+(B[2]-A[2]).toFixed(2);\n $('gamut').textContent='候補 B：'+(d<=t+1e-12?'範囲内':'範囲外')+'｜範囲内の色 '+colors.filter(q=>q.keep).length+' / '+n;\n}\nfunction resetValues(){for(const [id,v] of Object.entries(defaults))$(id).value=v}\nfor(const id of Object.keys(defaults))for(const e of ['input','change'])$(id).addEventListener(e,draw);\n$('reset').addEventListener('click',()=>{resetValues();draw()});\n$('save').addEventListener('click',()=>canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.download='day-70-delta-e.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}));\naddEventListener('message',event=>{if(event.source!==parent||event.data?.type!=='gal-experiment'||!Array.isArray(event.data.controls))return;resetValues();for(const c of event.data.controls){const id=String(c.selector).slice(1);if(Object.hasOwn(defaults,id))$(id).value=c.value}draw()});draw();\n</script></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "初期値を観察する",
+      "action": "候補B=(0.64,0.05,0.02)、許容値0.025、6色で比較します。",
+      "observe": "色差は0.050。最初の3色に丸印が付きます。",
+      "demoState": [
+        {
+          "selector": "#n",
+          "value": "6"
+        }
+      ]
+    },
+    {
+      "title": "明るさの差をなくす",
+      "action": "候補のLだけを0.60に下げます。他の値は初期値です。",
+      "observe": "色差は0.030となり、6色中5色が範囲内になります。",
+      "demoState": [
+        {
+          "selector": "#l",
+          "value": "60"
+        }
+      ]
+    },
+    {
+      "title": "完全に同じ色にする",
+      "action": "候補Bを基準色と同じ(0.60,0.02,0.02)にします。",
+      "observe": "色差は0。6色すべてが同じ色になり、全て範囲内です。",
+      "demoState": [
+        {
+          "selector": "#l",
+          "value": "60"
+        },
+        {
+          "selector": "#a",
+          "value": "2"
+        },
+        {
+          "selector": "#b",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "title": "許容値をゼロにする",
+      "action": "候補Bを初期値に戻し、許容値のみ0にします。",
+      "observe": "色差0の基準色だけが範囲内となります。",
+      "demoState": [
+        {
+          "selector": "#t",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "title": "自分で色の範囲を決める",
+      "action": "候補B=(0.72,−0.04,0.06)、許容値0.065、8色にします。",
+      "observe": "色差は0.140で、8色中4色が範囲内。許容値や候補の座標を変えて、好みのまとまりを探しましょう。",
+      "demoState": [
+        {
+          "selector": "#l",
+          "value": "72"
+        },
+        {
+          "selector": "#a",
+          "value": "-4"
+        },
+        {
+          "selector": "#b",
+          "value": "6"
+        },
+        {
+          "selector": "#t",
+          "value": "65"
+        },
+        {
+          "selector": "#n",
+          "value": "8"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "Claude Monet（クロード・モネ）",
+    "work": "Rouen Cathedral, West Facade, Sunlight（ルーアン大聖堂、西正面、日光）, 1894年",
+    "context": "大聖堂の石の表面を、淡い黄、灰色、青や紫などの細かな色面で描いた油彩画です。光が当たる部分と影の部分で少しずつ色調が変化し、建物の立体感や光の印象が生まれています。",
+    "relation": "隣り合う筆触の色が近い場所と、明るさや色相が大きく異なる場所を見比べてみましょう。モネが色差を数値で計算して制作したわけではありませんが、配色の違いを測る視点を持つと、自分の作品の色のまとまりを調整する手がかりになります。",
+    "highlight": "石の明るい面と青紫の影に注目し、色の差が小さい領域と大きい領域を探しましょう。",
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/1/13/Claude_Monet_-_Rouen_Cathedral%2C_West_Facade%2C_Sunlight.jpg",
+      "alt": "青空の下、淡い黄色や青紫の筆触でルーアン大聖堂の西正面を描いた油彩画。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Rouen_Cathedral,_West_Facade,_Sunlight.jpg",
+      "license": "Public Domain",
+      "credit": "Claude Monet, Rouen Cathedral, West Facade, Sunlight (1894), National Gallery of Art, Chester Dale Collection, digital photo by Postdlf / Wikimedia Commons, Public Domain Mark 1.0."
+    },
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "Rouen Cathedral, West Facade, Sunlight・作品画像・Public Domain Mark 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Rouen_Cathedral,_West_Facade,_Sunlight.jpg"
+      },
+      {
+        "source": "Wikimedia Commons",
+        "label": "Some sewing thread rolls different colors from CBCC.jpg・Peachyeung316・CC BY-SA 4.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Some_sewing_thread_rolls_different_colors_from_CBCC.jpg"
+      },
+      {
+        "source": "W3C",
+        "label": "CSS Color Module Level 4・OKLabとΔEOK",
+        "url": "https://www.w3.org/TR/2026/CRD-css-color-4-20260414/"
+      }
+    ],
+    "realWorldExample": {
+      "title": "縫い糸を色で選ぶ",
+      "description": "木製の仕切りに赤系、紫系、緑系などの縫い糸が並んでいます。同じ赤系の糸でも、明るさや色の方向が少しずつ異なります。",
+      "relation": "布に近い色の糸を探すとき、基準色と候補の差を比較する考え方が役立ちます。実際の糸は照明や材質によって見え方が変わるため、写真だけで厳密な色差を求めることはできません。デモでは数値で指定した色同士の距離を比較します。",
+      "visual": {
+        "src": "./assets/day-70-thread.svg",
+        "alt": "木製の斜めの仕切りに赤、紫、緑などの縫い糸の巻きが色ごとに並んだ写真。",
+        "caption": "Some sewing thread rolls different colors from CBCC.jpg / Peachyeung316, 2021 / Wikimedia Commons / CC BY-SA 4.0（https://creativecommons.org/licenses/by-sa/4.0/、縮小・再圧縮、同ライセンス）。出典は参考資料。"
+      }
+    }
+  },
+  "extension": {
+    "title": "限られた色で画像を表せる？",
+    "keywords": [
+      "Delta E OK",
+      "OKLab",
+      "color distance",
+      "nearest color",
+      "color quantization"
+    ],
+    "next": "次は、用意したパレットの中から色差が最も小さい色を選び、画像の色数を減らす量子化を学びます。"
+  }
+}
