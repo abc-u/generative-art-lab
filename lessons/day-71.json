@@ -1,0 +1,208 @@
+{
+  "day": 71,
+  "status": "published",
+  "title": "Color Quantization: Nearest Palette Color",
+  "topic": "色の量子化と最近傍パレット",
+  "subtitle": "たくさんの色を、限られた色で表現する",
+  "phase": 4,
+  "minutes": 19,
+  "level": "初級",
+  "algorithm": "色の量子化（Color Quantization）は、画像の多くの色を、少数の代表色に置き換える方法です。今回は代表色を先に用意し、各画素のOKLab座標からすべての代表色までの色差ΔEOKを計算します。アルゴリズムの肝は、色差が最も小さい代表色を1つ選び、元の画素の色をその色に置き換えることです。これを全画素で繰り返すと、同じ代表色にまとめられた領域が現れます。代表色自体を自動で決める方法は次の発展で扱います。",
+  "applications": "ドット絵の限定パレット、ポスター風の色面、刺繍やモザイクの設計、画像の色数削減に使えます。",
+  "prerequisites": "Day 67のOKLab、Day 70の色差ΔEOK、繰り返しと条件分岐。",
+  "connection": "前回は許容値以下の色を選びました。今回は許容値を使わず、一番近い色を必ず1つ選びます。",
+  "ruleSummary": "画素ごとにすべての代表色との色差を求め、最小の色差を持つ代表色で描き直す。",
+  "ruleCode": "出力色 = 色差 ΔEOK が最小のパレット色",
+  "goalTitle": "3色だけで風景を描き直すと？",
+  "algorithmVisual": {
+    "src": "./assets/day-71-map.svg",
+    "alt": "元の色の例と3色のパレットを比較し、色差が一番小さい2番の色に向かう矢印を描いた図。",
+    "caption": "例の色P=(0.64, 0.05, 0.02)は、3色のうち色差0.050の2番に置き換わります。説明図：CC0 1.0。"
+  },
+  "intuition": {
+    "title": "色鉛筆が3本しかなかったら",
+    "story": "夕焼けを描きたいのに、手元には暗い茶色、赤茶色、明るいベージュの3本しかありません。元の絵の一部分を見て、どの鉛筆が一番近いかを毎回選びます。画素ごとに同じことをすると、色のなだらかな変化が少数の色の面へ変わります。量子化はこの選択を数値で行います。",
+    "visual": "3つの候補から距離が最小の候補を選びます。",
+    "diagram": "元の画素 → パレット全色との色差 → 最小の色を選択 → その色で描画。"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-71-bands.svg",
+    "alt": "連続的な明るさの帯が3つの色の帯に変換される図。",
+    "caption": "明るさが連続的に変化する帯を3つの代表色へ置き換えた模式図。説明図：CC0 1.0。"
+  },
+  "numbers": {
+    "title": "この画素は何番の色になる？",
+    "setup": "例の画素P=(0.64,0.05,0.02)。初期パレットは1番=(0.40,0.02,0.02)、2番=(0.60,0.02,0.02)、3番=(0.80,0.02,0.02)。",
+    "steps": [
+      {
+        "label": "1番との色差",
+        "calculation": "√(0.24²+0.03²+0²) = 約0.242。"
+      },
+      {
+        "label": "2番との色差",
+        "calculation": "√(0.04²+0.03²+0²) = 0.050。"
+      },
+      {
+        "label": "3番との色差",
+        "calculation": "差は−0.16、0.03、0。√((−0.16)²+0.03²+0²) = 約0.163。"
+      },
+      {
+        "label": "最小の値を選ぶ",
+        "calculation": "0.050が最小なので、Pを2番=(0.60,0.02,0.02)へ置き換えます。"
+      },
+      {
+        "label": "全画素で繰り返す",
+        "calculation": "元の色が何種類あっても、出力色は最大3種類に制限されます。"
+      }
+    ],
+    "noteTitle": "色数と見た目の関係",
+    "note": "距離は丸める前の座標で比較し、同じ距離なら先に並ぶ代表色を選びます。パレットが変わると色数が増えても誤差が必ず減るとは限りません。デモの平均色差は画像の各画素の置き換え前後の距離の平均です。"
+  },
+  "code": "function deltaEOK(p, q) {\n  return Math.hypot(p[0]-q[0], p[1]-q[1], p[2]-q[2]);\n}\nfunction nearest(p, palette) {\n  let best = 0, bestD = Infinity;\n  for (let i = 0; i < palette.length; i++) {\n    const d = deltaEOK(p, palette[i]);\n    if (d < bestD) { best = i; bestD = d; }\n  }\n  return {index: best, d: bestD};\n}\nconst palette = [[.4,.02,.02],[.6,.02,.02],[.8,.02,.02]];\nconst result = nearest([.64,.05,.02], palette); // index: 1（2番）",
+  "codeHighlight": [
+    2,
+    7,
+    8,
+    10,
+    13
+  ],
+  "codeNote": "7行目で候補色との距離を計算し、8行目で最小だった場合だけ候補番号と距離を更新します。配列の番号は0から始まるため、indexが1なら2番です。",
+  "demo": {
+    "title": "風景や波を限定パレットにする",
+    "caption": "左は手続きで生成した元の絵、右は色差が最も小さいパレット色に置き換えた結果です。色数・a・b・色の広がり・元の絵を変えられます。パレットはL=0.40〜0.80を等間隔に配置し、1色ならL=0.60です。色の広がりは明るさに応じてaとbを逆方向に変化させます。例Pは数値比較用に固定しています。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:10px;background:#f6f3eb;color:#27373a;font:16px/1.5 system-ui,sans-serif}main{max-width:780px;margin:auto}.preview{position:sticky;top:0;z-index:1;background:#f6f3eb;padding:3px 0 7px;margin-bottom:8px}canvas{display:block;width:100%;height:auto;max-height:270px;object-fit:contain;background:white;border:1px solid #aab3af;border-radius:10px}.readout{font-size:13px;background:white;border-radius:8px;margin-top:5px;padding:7px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.control{display:block;padding:8px 10px;border:1px solid #cbd2ce;border-radius:10px;background:#fff}.control span{display:flex;justify-content:space-between;gap:6px;font-weight:650}input,select{width:100%;min-height:44px;margin-top:4px;accent-color:#376d73}button{min-height:44px;padding:8px 14px;background:#fff;border:1px solid #8ba1a1;border-radius:8px;font:inherit;color:inherit}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}@media(max-width:320px){.controls{grid-template-columns:1fr}canvas{max-height:170px}body{padding:8px}}\n</style></head><body><main><div class=\"preview\"><canvas id=\"art\" width=\"360\" height=\"252\" aria-label=\"元の風景と色数を減らした風景、パレットと例の色の比較\"></canvas><div class=\"readout\" aria-live=\"polite\"><div id=\"readout\"></div><div id=\"detail\"></div><div id=\"distances\"></div></div></div><div class=\"controls\"><label class=\"control\"><span>パレット色数<output id=\"on\"></output></span><input id=\"n\" type=\"range\" min=\"1\" max=\"8\" value=\"3\"></label><label class=\"control\"><span>パレットのa<output id=\"oa\"></output></span><input id=\"a\" type=\"range\" min=\"-3\" max=\"5\" value=\"2\"></label><label class=\"control\"><span>パレットのb<output id=\"ob\"></output></span><input id=\"b\" type=\"range\" min=\"-3\" max=\"5\" value=\"2\"></label><label class=\"control\"><span>色の広がり<output id=\"os\"></output></span><input id=\"s\" type=\"range\" min=\"0\" max=\"6\" value=\"0\"></label><label class=\"control\"><span>元の絵</span><select id=\"pattern\"><option value=\"land\">風景</option><option value=\"wave\">波模様</option></select></label></div><div class=\"buttons\"><button id=\"reset\">リセット</button><button id=\"save\">PNG保存</button></div></main><script>\nconst $=id=>document.getElementById(id),canvas=$('art'),ctx=canvas.getContext('2d');\nconst defaults={n:3,a:2,b:2,s:0,pattern:'land'};\nconst clamp=x=>Math.max(0,Math.min(1,x)),encode=l=>l<=0.0031308?12.92*l:1.055*l**(1/2.4)-0.055;\nconst mul=(m,v)=>m.map(row=>row.reduce((sum,k,i)=>sum+k*v[i],0));\nconst I2=[[1,.3963377774,.2158037573],[1,-.1055613458,-.0638541728],[1,-.0894841775,-1.2914855480]];\nconst I1=[[4.0767416621,-3.3077115913,.2309699292],[-1.2684380046,2.6097574011,-.3413193965],[-.0041960863,-.7034186147,1.7076147010]];\nfunction rgb(lab){return mul(I1,mul(I2,lab).map(v=>v**3)).map(v=>Math.round(255*encode(clamp(v))))}\nconst color=lab=>'rgb('+rgb(lab).join(',')+')';\nfunction deltaEOK(A,B){return Math.hypot(B[0]-A[0],B[1]-A[1],B[2]-A[2]);}\nfunction nearest(P,palette){\n let best=0,bestD=Infinity;\n for(let i=0;i<palette.length;i++){\n  const d=deltaEOK(P,palette[i]);\n  if(d<bestD){best=i;bestD=d;}\n }\n return {index:best,d:bestD};\n}\nfunction makePalette(n,a,b,s){\n return Array.from({length:n},(_,i)=>{let t=n===1?.5:i/(n-1);return [.4+.4*t,a+s*(t-.5),b-s*(t-.5)];});\n}\nconst sample=[.64,.05,.02];\nfunction scene(x,y,pattern){\n if(pattern==='wave'){\n  const u=.5+.5*Math.sin(16*x+7*y+1.4*Math.sin(10*y));\n  return [.42+.34*u,.055*Math.sin(7*x),.05*Math.cos(8*y)];\n }\n const ridge=.45-.22*Math.exp(-(((x-.61)*4.3)**2))+.065*Math.sin(13*x);\n if(y<ridge){return [.78-.21*y/.5,-.025+.04*x,-.045+.03*y];}\n const shade=.5+.5*Math.sin(8*x+10*y);\n return [.44+.24*(1-y)+.07*shade,.015+.035*shade,.015+.045*(1-y)];\n}\nfunction draw(){\n const n=+$('n').value,a=+$('a').value/100,b=+$('b').value/100,s=+$('s').value/100,pattern=$('pattern').value;\n const pal=makePalette(n,a,b,s),pick=nearest(sample,pal);\n $('on').textContent=n;$('oa').textContent=a.toFixed(2);$('ob').textContent=b.toFixed(2);$('os').textContent=s.toFixed(2);\n ctx.fillStyle='#fff';ctx.fillRect(0,0,360,252);ctx.fillStyle='#263537';ctx.font='bold 13px system-ui';\n ctx.fillText('元の色',10,17);ctx.fillText('量子化後',184,17);\n const W=82,H=50,step=2,used=new Set();let total=0;\n for(let y=0;y<H;y++)for(let x=0;x<W;x++){\n  const p=scene(x/(W-1),y/(H-1),pattern),q=nearest(p,pal);\n  used.add(q.index);total+=q.d;\n  ctx.fillStyle=color(p);ctx.fillRect(10+x*step,25+y*step,step,step);\n  ctx.fillStyle=color(pal[q.index]);ctx.fillRect(184+x*step,25+y*step,step,step);\n }\n ctx.strokeStyle='#788585';ctx.strokeRect(10,25,164,100);ctx.strokeRect(184,25,164,100);\n ctx.fillStyle='#263537';ctx.font='12px system-ui';ctx.fillText('パレット（●：例の色に最も近い）',10,145);\n const w=340/n;pal.forEach((p,i)=>{const x=10+i*w;ctx.fillStyle=color(p);ctx.fillRect(x,153,w,35);ctx.strokeStyle='#788585';ctx.strokeRect(x,153,w,35);ctx.fillStyle='#263537';ctx.textAlign='center';ctx.fillText((i+1)+(i===pick.index?' ●':''),x+w/2,202);});ctx.textAlign='left';\n ctx.fillStyle='#263537';ctx.fillText('例の色 P',10,222);ctx.fillStyle=color(sample);ctx.fillRect(10,227,164,16);ctx.strokeRect(10,227,164,16);\n ctx.fillStyle='#263537';ctx.fillText('置き換え先 '+(pick.index+1),184,222);ctx.fillStyle=color(pal[pick.index]);ctx.fillRect(184,227,164,16);ctx.strokeRect(184,227,164,16);\n $('readout').textContent='パレット '+n+'色｜画像で使用 '+used.size+'色｜平均色差 '+(total/(W*H)).toFixed(3);\n $('detail').textContent='例 P=(0.64, 0.05, 0.02) → '+(pick.index+1)+'番 / 色差 '+pick.d.toFixed(3);\n $('distances').textContent='例Pとの色差：'+pal.map((p,i)=>(i+1)+'番 '+deltaEOK(sample,p).toFixed(3)).join('・');\n}\nfunction resetValues(){for(const [id,v] of Object.entries(defaults))$(id).value=v}\nfor(const id of Object.keys(defaults))for(const event of ['input','change'])$(id).addEventListener(event,draw);\n$('reset').addEventListener('click',()=>{resetValues();draw()});\n$('save').addEventListener('click',()=>canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.download='day-71-quantization.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}));\naddEventListener('message',event=>{if(event.source!==parent||event.data?.type!=='gal-experiment'||!Array.isArray(event.data.controls))return;resetValues();for(const c of event.data.controls){const id=String(c.selector).slice(1);if(Object.hasOwn(defaults,id))$(id).value=c.value}draw()});draw();\n</script></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "初期値で風景を観察",
+      "action": "色数3、a=0.02、b=0.02、広がり0で風景を比較します。",
+      "observe": "例Pの置き換え先は2番で色差0.050です。右の風景ではなだらかな色がいくつかの面に分かれます。",
+      "demoState": [
+        {
+          "selector": "#n",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "title": "色数を増やす",
+      "action": "ほかの値は初期値のまま、パレットの色数だけ7に増やします。",
+      "observe": "画像で6色が使われ、平均色差は初期値0.069から0.043になります。明るさの段階が増えた様子を比べましょう。",
+      "demoState": [
+        {
+          "selector": "#n",
+          "value": "7"
+        }
+      ]
+    },
+    {
+      "title": "1色だけで描く",
+      "action": "ほかの値は初期値のまま、パレットの色数を1に減らします。",
+      "observe": "出力はどの画素も同じ1色。風景の輪郭や波は色の違いとして見えなくなります。",
+      "demoState": [
+        {
+          "selector": "#n",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "title": "パレットの色を変える",
+      "action": "色数3でaを−0.03、bを−0.03、広がりを0.06にします。",
+      "observe": "同じ元の絵でもパレットが変わるため、別の印象の色面になります。",
+      "demoState": [
+        {
+          "selector": "#a",
+          "value": "-3"
+        },
+        {
+          "selector": "#b",
+          "value": "-3"
+        },
+        {
+          "selector": "#s",
+          "value": "6"
+        }
+      ]
+    },
+    {
+      "title": "波を自分の配色にする",
+      "action": "波模様、5色、a=0.03、b=−0.02、広がり0.04から試します。",
+      "observe": "波の色の境界を観察し、色数やパレットを変えて好みのポスター風の模様を作りましょう。",
+      "demoState": [
+        {
+          "selector": "#pattern",
+          "value": "wave"
+        },
+        {
+          "selector": "#n",
+          "value": "5"
+        },
+        {
+          "selector": "#a",
+          "value": "3"
+        },
+        {
+          "selector": "#b",
+          "value": "-2"
+        },
+        {
+          "selector": "#s",
+          "value": "4"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "葛飾北斎（Katsushika Hokusai）",
+    "work": "冨嶽三十六景 凱風快晴（赤富士）, 1830〜1832年頃",
+    "context": "青い空、白い雲、赤茶色の山肌を大きな色のまとまりで構成した多色木版画です。富士の裾に広がる細かな木々と山肌の広い色面の対比にも注目できます。",
+    "relation": "限られた色でも山の存在感や空の奥行きが伝わります。木版画そのものが今日の最近傍アルゴリズムで作られたわけではありませんが、色を整理して面として見せる表現を観察できます。",
+    "highlight": "富士の山肌と空を見比べ、色の境界が形の印象をどう強めるか考えてみましょう。",
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/25/Katsushika_Hokusai_-_Fine_Wind%2C_Clear_Morning_%28Gaif%C5%AB_kaisei%29_-_Google_Art_Project.jpg",
+      "alt": "青い空に白く細い雲が流れ、赤茶色の富士山が大きく描かれた木版画。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Katsushika_Hokusai_-_Fine_Wind,_Clear_Morning_(Gaif%C5%AB_kaisei)_-_Google_Art_Project.jpg",
+      "license": "Public Domain",
+      "credit": "葛飾北斎《凱風快晴》、Indianapolis Museum of Art（60.12）、Google Art Project / Wikimedia Commons、Public Domain Mark 1.0。"
+    },
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "葛飾北斎 凱風快晴・作品画像・Public Domain Mark 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Katsushika_Hokusai_-_Fine_Wind,_Clear_Morning_(Gaif%C5%AB_kaisei)_-_Google_Art_Project.jpg"
+      },
+      {
+        "source": "Wikimedia Commons",
+        "label": "Pile of lego blocks.jpg・GTurnbull925・CC BY-SA 4.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Pile_of_lego_blocks.jpg"
+      },
+      {
+        "source": "W3C",
+        "label": "CSS Color Module Level 4・OKLabとΔEOK",
+        "url": "https://www.w3.org/TR/2026/CRD-css-color-4-20260414/"
+      }
+    ],
+    "realWorldExample": {
+      "title": "ブロックで絵を作る",
+      "description": "赤、青、黄、緑などのブロックを並べて風景や模様を作ると、使える色は手元にあるブロックの色に限られます。",
+      "relation": "元の絵をブロックで再現するなら、各場所の色に近いブロックを選ぶ必要があります。今日の量子化と同じ考え方です。実物の色の測定は照明や材質の影響も受けます。",
+      "visual": {
+        "src": "./assets/day-71-bricks.svg",
+        "alt": "白い背景の上に赤、黄、青、緑の色のブロックが積まれた写真。",
+        "caption": "Pile of lego blocks.jpg / GTurnbull925, 2020 / Wikimedia Commons / CC BY-SA 4.0（https://creativecommons.org/licenses/by-sa/4.0/、縮小・再圧縮、同ライセンス）。出典は参考資料。"
+      }
+    }
+  },
+  "extension": {
+    "title": "代表色そのものを自動で決められる？",
+    "keywords": [
+      "color quantization",
+      "nearest palette color",
+      "OKLab",
+      "k-means",
+      "color clustering"
+    ],
+    "next": "次は色の集合をいくつかのグループに分け、各グループの平均色を更新して代表色を探す方法を学びます。"
+  }
+}
