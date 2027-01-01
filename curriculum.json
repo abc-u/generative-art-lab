@@ -581,6 +581,14 @@
       "description": "OKLabの3軸の差から色差を計算し、指定した距離以内の色を配色候補に選ぶ。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 71,
+      "title": "Color Quantization: Nearest Palette Color",
+      "topic": "色の量子化と最近傍パレット",
+      "description": "画素ごとにOKLabの色差が最小の代表色を選び、指定したパレットで画像の色数を減らす。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }
