@@ -589,6 +589,14 @@
       "description": "画素ごとにOKLabの色差が最小の代表色を選び、指定したパレットで画像の色数を減らす。",
       "phase": 4,
       "status": "published"
+    },
+    {
+      "day": 72,
+      "title": "K-means: Automatic Color Palette",
+      "topic": "K-meansによる代表色の自動生成",
+      "description": "最近傍への割り当てと各グループの平均の更新を繰り返し、画像から代表色を求める。",
+      "phase": 4,
+      "status": "published"
     }
   ]
 }

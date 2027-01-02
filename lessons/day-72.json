@@ -1,0 +1,213 @@
+{
+  "day": 72,
+  "status": "published",
+  "title": "K-means: Automatic Color Palette",
+  "topic": "K-meansによる代表色の自動生成",
+  "subtitle": "近い色を集めて平均を取り、画像からパレットをつくる",
+  "phase": 4,
+  "minutes": 19,
+  "level": "初級",
+  "algorithm": "K-means（K平均法）は、データをK個のグループに分け、それぞれの中心を平均値で更新するアルゴリズムです。色をOKLabの3つの座標と考え、まずK個の仮の代表色を選びます。各画素を最も色差の小さい代表色へ割り当て、そのグループに含まれる画素のL・a・bをそれぞれ平均して代表色を更新します。この割り当てと平均の更新を繰り返すことが肝です。最後の代表色を使い、元の画素ごとに最も近い色で描くと、画像の色に合わせたパレットが生まれます。",
+  "applications": "画像の代表色抽出、配色の提案、ポスターやドット絵の色数削減などに使えます。",
+  "prerequisites": "Day 70のOKLab色差、Day 71の最近傍の色選択、平均の計算。",
+  "connection": "前回はパレットを手で決めてから画素を置き換えました。今回は画素の色からパレット自体を自動で更新します。",
+  "ruleSummary": "近い代表色へ画素を振り分ける → 各グループの色の平均を新しい代表色にする → 繰り返す。",
+  "ruleCode": "新しい代表色 = グループの各座標の合計 ÷ 画素数",
+  "goalTitle": "画像から2色のパレットを自動で作れる？",
+  "algorithmVisual": {
+    "src": "./assets/day-72-steps.svg",
+    "alt": "明るさ0.40、0.50、0.70、0.80の4色を2グループに振り分け、代表色が0.45と0.75へ動く図。",
+    "caption": "2色の初期値0.40と0.80から、最近傍への割り当てと平均で0.45、0.75へ更新。説明図：CC0 1.0。"
+  },
+  "intuition": {
+    "title": "落ち葉を似た色ごとに分ける",
+    "story": "落ち葉を色の似ている2グループに分けたいとします。まず暗い葉と明るい葉を見本に選び、全ての葉を近い方へ集めます。次に、それぞれのグループに入っている葉の平均的な色を新しい見本にします。この見本を使ってもう一度分け直すと、最初の見本が極端だった場合もグループ全体に近い代表色へ移動します。",
+    "visual": "色を振り分けてから、そのグループの平均色へ代表色を移動します。",
+    "diagram": "仮の代表色 → 最近傍へ割り当て → グループごとに平均 → 新しい代表色 → 繰り返す。"
+  },
+  "intuitionVisual": {
+    "src": "./assets/day-72-cycle.svg",
+    "alt": "初期化、最近傍への割り当て、平均値への更新、再割り当ての流れを矢印で示した図。",
+    "caption": "割り当てと平均を繰り返して代表色を調整します。説明図：CC0 1.0。"
+  },
+  "numbers": {
+    "title": "代表色が移動する様子を計算する",
+    "setup": "練習画像は4色を同じ画素数で並べます。Lは0.40、0.50、0.70、0.80、すべてa=b=0.02。K=2、初期色はL=0.40と0.80です。",
+    "steps": [
+      {
+        "label": "近い代表色に分ける",
+        "calculation": "L=0.50は0.40まで0.10、0.80まで0.30。L=0.70は0.40まで0.30、0.80まで0.10。aとbは同じなのでLの差だけで判定できます。"
+      },
+      {
+        "label": "2グループができる",
+        "calculation": "1番は0.40と0.50、2番は0.70と0.80。"
+      },
+      {
+        "label": "平均を計算する",
+        "calculation": "1番：(0.40+0.50)÷2=0.45。2番：(0.70+0.80)÷2=0.75。aとbは0.02のまま。"
+      },
+      {
+        "label": "新しい色で割り当てる",
+        "calculation": "グループは変わらず、画素を0.45または0.75に置き換えます。次の更新でも同じ値になります。"
+      },
+      {
+        "label": "平均二乗色差を比べる",
+        "calculation": "初期は(0²+0.10²+0.10²+0²)÷4=0.0050。更新後は4色とも色差0.05なので0.0025。"
+      }
+    ],
+    "noteTitle": "いつ止める？",
+    "note": "一般には中心がほぼ動かなくなるまで、または指定の上限回数まで更新します。デモは回数を指定します。同距離なら先の代表色を選び、空のグループは前の代表色を維持します。平均二乗色差はΔEOKの二乗を画素ごとに平均した値です。初期色によって結果が異なり、最良の組み合わせが保証されるわけではありません。"
+  },
+  "code": "function update(points, centers) {\n  const groups = centers.map(() => []);\n  for (const p of points) {\n    const i = nearest(p, centers); // Day 71 と同じ最近傍\n    groups[i].push(p);\n  }\n  return groups.map((g, i) =>\n    g.length ? centers[i].map((_, a) =>\n      g.reduce((sum, p) => sum + p[a], 0) / g.length\n    ) : centers[i]\n  );\n}\nfor (let t = 0; t < steps; t++) {\n  centers = update(points, centers);\n}",
+  "codeHighlight": [
+    4,
+    5,
+    8,
+    9,
+    10,
+    14
+  ],
+  "codeNote": "4〜5行目で各画素を最近傍へ振り分け、8〜9行目でL・a・bを平均します。空のグループは10行目で前の色を使い、14行目で指定回数だけ更新します。",
+  "demo": {
+    "title": "画像からパレットを育てる",
+    "caption": "元の絵と代表色による絵を比べます。K、更新回数、初期色、乱数シード（ランダム選択時のみ有効）、元の絵を操作できます。初期値は4色の練習・K=2・更新1回・明るさ順に均等。初期色は異なる色をL順に並べ、均等に選ぶ方式です。各表示では最終代表色へ再割り当てします。",
+    "html": "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>\n*{box-sizing:border-box}body{margin:0;padding:10px;background:#f6f3eb;color:#27373a;font:16px/1.5 system-ui,sans-serif}main{max-width:780px;margin:auto}.preview{position:sticky;top:0;z-index:1;background:#f6f3eb;padding:3px 0 7px;margin-bottom:8px}canvas{display:block;width:100%;height:auto;max-height:270px;object-fit:contain;background:white;border:1px solid #aab3af;border-radius:10px}.readout{font-size:13px;background:white;border-radius:8px;margin-top:5px;padding:7px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.control{display:block;padding:8px 10px;border:1px solid #cbd2ce;border-radius:10px;background:#fff}.control span{display:flex;justify-content:space-between;gap:6px;font-weight:650}input,select{width:100%;min-height:44px;margin-top:4px;accent-color:#376d73}button{min-height:44px;padding:8px 14px;background:#fff;border:1px solid #8ba1a1;border-radius:8px;font:inherit;color:inherit}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}@media(max-width:320px){.controls{grid-template-columns:1fr}canvas{max-height:170px}body{padding:8px}}\n</style></head><body><main><div class=\"preview\"><canvas id=\"art\" width=\"360\" height=\"252\" aria-label=\"元の絵とK-meansで代表色にした絵、初期色と現在の色を比較\"></canvas><div class=\"readout\" aria-live=\"polite\"><div id=\"readout\"></div><div id=\"error\"></div><div id=\"centers\"></div></div></div><div class=\"controls\"><label class=\"control\"><span>代表色数 K<output id=\"ok\"></output></span><input id=\"k\" type=\"range\" min=\"1\" max=\"4\" value=\"2\"></label><label class=\"control\"><span>更新回数<output id=\"osteps\"></output></span><input id=\"steps\" type=\"range\" min=\"0\" max=\"8\" value=\"1\"></label><label class=\"control\"><span>乱数シード<output id=\"oseed\"></output></span><input id=\"seed\" type=\"range\" min=\"1\" max=\"20\" value=\"7\"></label><label class=\"control\"><span>初期色の選び方</span><select id=\"init\"><option value=\"spread\">明るさ順に均等</option><option value=\"dark\">暗い順</option><option value=\"random\">ランダム</option></select></label><label class=\"control\"><span>元の絵</span><select id=\"pattern\"><option value=\"simple\">4色の練習</option><option value=\"land\">風景</option><option value=\"wave\">波模様</option></select></label></div><div class=\"buttons\"><button id=\"reset\">リセット</button><button id=\"save\">PNG保存</button></div></main><script>\nconst $=id=>document.getElementById(id),canvas=$('art'),ctx=canvas.getContext('2d');\nconst defaults={k:2,steps:1,init:'spread',seed:7,pattern:'simple'};\nconst clamp=x=>Math.max(0,Math.min(1,x)),encode=l=>l<=0.0031308?12.92*l:1.055*l**(1/2.4)-0.055;\nconst mul=(m,v)=>m.map(row=>row.reduce((sum,k,i)=>sum+k*v[i],0));\nconst I2=[[1,.3963377774,.2158037573],[1,-.1055613458,-.0638541728],[1,-.0894841775,-1.2914855480]];\nconst I1=[[4.0767416621,-3.3077115913,.2309699292],[-1.2684380046,2.6097574011,-.3413193965],[-.0041960863,-.7034186147,1.7076147010]];\nfunction rgb(lab){return mul(I1,mul(I2,lab).map(v=>v**3)).map(v=>Math.round(255*encode(clamp(v))))}\nconst color=lab=>'rgb('+rgb(lab).join(',')+')';\nfunction d2(p,q){return (p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2;}\nfunction nearest(p,centers){\n let best=0;\n for(let i=1;i<centers.length;i++)if(d2(p,centers[i])<d2(p,centers[best]))best=i;\n return best;\n}\nfunction assign(points,centers){return points.map(p=>nearest(p,centers));}\nfunction step(points,centers){\n const groups=centers.map(()=>[]);\n points.forEach(p=>groups[nearest(p,centers)].push(p));\n return groups.map((g,i)=>g.length?centers[i].map((_,a)=>g.reduce((s,p)=>s+p[a],0)/g.length):centers[i].slice());\n}\nfunction meanError(points,centers){return points.reduce((sum,p)=>sum+d2(p,centers[nearest(p,centers)]),0)/points.length;}\nconst W=80,H=48;\nfunction scene(x,y,pattern){\n if(pattern==='simple')return [[.4,.02,.02],[.5,.02,.02],[.7,.02,.02],[.8,.02,.02]][Math.min(3,Math.floor(x*4))].slice();\n if(pattern==='wave'){\n  const u=.5+.5*Math.sin(16*x+7*y+1.4*Math.sin(10*y));\n  return [.46+.28*u,.05*Math.sin(7*x),.045*Math.cos(8*y)];\n }\n const ridge=.45-.22*Math.exp(-(((x-.61)*4.3)**2))+.065*Math.sin(13*x);\n if(y<ridge)return [.78-.21*y/.5,-.025+.04*x,-.045+.03*y];\n const shade=.5+.5*Math.sin(8*x+10*y);\n return [.44+.24*(1-y)+.07*shade,.015+.035*shade,.015+.045*(1-y)];\n}\nfunction makePoints(pattern){return Array.from({length:W*H},(_,i)=>scene((i%W+.5)/W,(Math.floor(i/W)+.5)/H,pattern));}\nfunction initCenters(points,k,mode,seed){\n const unique=[...new Map(points.map(p=>[p.join(','),p])).values()].sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]);\n if(mode==='dark')return unique.slice(0,k).map(p=>p.slice());\n if(mode==='random'){\n  let state=seed>>>0;\n  for(let i=unique.length-1;i>0;i--){state=(Math.imul(1664525,state)+1013904223)>>>0;const j=state%(i+1);[unique[i],unique[j]]=[unique[j],unique[i]];}\n  return unique.slice(0,k).map(p=>p.slice());\n }\n return Array.from({length:k},(_,i)=>unique[Math.round((unique.length-1)*(k===1?.5:i/(k-1)))].slice());\n}\nfunction solve(points,k,steps,mode,seed){\n const initial=initCenters(points,k,mode,seed);\n let centers=initial;\n const errors=[meanError(points,centers)];\n for(let i=0;i<steps;i++){centers=step(points,centers);errors.push(meanError(points,centers));}\n return {initial,centers,errors,labels:assign(points,centers)};\n}\nfunction draw(){\n const k=+$('k').value,steps=+$('steps').value,mode=$('init').value,seed=+$('seed').value,pattern=$('pattern').value;\n $('ok').textContent=k;$('osteps').textContent=steps;$('oseed').textContent=seed;\n const points=makePoints(pattern),r=solve(points,k,steps,mode,seed),used=new Set(r.labels);\n const counts=Array(k).fill(0);r.labels.forEach(i=>counts[i]++);\n ctx.fillStyle='#fff';ctx.fillRect(0,0,360,252);ctx.fillStyle='#263537';ctx.font='bold 13px system-ui';ctx.fillText('元の色',10,17);ctx.fillText('代表色で描く',184,17);\n for(let i=0;i<points.length;i++){const x=i%W,y=Math.floor(i/W);ctx.fillStyle=color(points[i]);ctx.fillRect(10+x*2,25+y*2,2,2);ctx.fillStyle=color(r.centers[r.labels[i]]);ctx.fillRect(184+x*2,25+y*2,2,2);}\n ctx.strokeStyle='#788585';ctx.strokeRect(10,25,160,96);ctx.strokeRect(184,25,160,96);\n const w=340/k;\n function row(label,colors,y,withCounts){ctx.fillStyle='#263537';ctx.font='12px system-ui';ctx.fillText(label,10,y-7);colors.forEach((p,i)=>{const x=10+i*w;ctx.fillStyle=color(p);ctx.fillRect(x,y,w,28);ctx.strokeStyle='#788585';ctx.strokeRect(x,y,w,28);ctx.fillStyle='#263537';ctx.textAlign='center';ctx.font='11px system-ui';ctx.fillText(withCounts?'L='+p[0].toFixed(2)+'・'+Math.round(100*counts[i]/points.length)+'%':'L='+p[0].toFixed(2),x+w/2,y+42);});ctx.textAlign='left';}\n row('初期パレット',r.initial,141,false);row('現在のパレット（画素の割合）',r.centers,204,true);\n $('readout').textContent='更新 '+steps+'回｜パレット '+k+'色｜使用 '+used.size+'色';\n $('error').textContent='平均二乗色差：初期 '+r.errors[0].toFixed(4)+' → '+r.errors.at(-1).toFixed(4);\n $('centers').textContent='代表色のL：'+r.centers.map(p=>p[0].toFixed(3)).join(' / ');\n}\nfunction resetValues(){for(const [id,v] of Object.entries(defaults))$(id).value=v;}\nfor(const id of Object.keys(defaults))for(const event of ['input','change'])$(id).addEventListener(event,draw);\n$('reset').addEventListener('click',()=>{resetValues();draw()});\n$('save').addEventListener('click',()=>canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.download='day-72-k-means.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}));\naddEventListener('message',event=>{if(event.source!==parent||event.data?.type!=='gal-experiment'||!Array.isArray(event.data.controls))return;resetValues();for(const c of event.data.controls){const id=String(c.selector).slice(1);if(Object.hasOwn(defaults,id))$(id).value=c.value}draw()});draw();\n</script></body></html>"
+  },
+  "experiments": [
+    {
+      "title": "更新前を観察",
+      "action": "4色の練習、K=2、明るさ順に均等のまま、更新回数0を選びます。",
+      "observe": "代表色は0.40、0.80。平均二乗色差は0.0050で、まだ元の画素の平均に移動していません。",
+      "demoState": [
+        {
+          "selector": "#steps",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "title": "1回だけ更新",
+      "action": "同じ設定のまま更新回数を1にします。",
+      "observe": "代表色Lは0.45、0.75になり、平均二乗色差は0.0025。数字の例と一致します。",
+      "demoState": [
+        {
+          "selector": "#steps",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "title": "4色の練習を4色で描く",
+      "action": "Kを4にして、更新回数は1回のまま比較します。",
+      "observe": "元の4色が代表色になり、平均二乗色差は0.0000になります。",
+      "demoState": [
+        {
+          "selector": "#k",
+          "value": "4"
+        },
+        {
+          "selector": "#steps",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "title": "初期色と更新回数を比べる",
+      "action": "K=2、初期色は暗い順にし、更新回数を0から8まで増やします。まず1回を試します。",
+      "observe": "初期色はL=0.40と0.50です。その後、平均へ移動する様子と誤差の変化を観察します。",
+      "demoState": [
+        {
+          "selector": "#k",
+          "value": "2"
+        },
+        {
+          "selector": "#init",
+          "value": "dark"
+        },
+        {
+          "selector": "#steps",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "title": "波模様の配色を作る",
+      "action": "波模様、K=3、ランダム、シード7、更新3回にしてから、シードや回数を変えましょう。",
+      "observe": "元の絵の色から代表色が抽出されます。初期値で異なる配色になり得ることを比べます。",
+      "demoState": [
+        {
+          "selector": "#pattern",
+          "value": "wave"
+        },
+        {
+          "selector": "#k",
+          "value": "3"
+        },
+        {
+          "selector": "#init",
+          "value": "random"
+        },
+        {
+          "selector": "#seed",
+          "value": "7"
+        },
+        {
+          "selector": "#steps",
+          "value": "3"
+        }
+      ]
+    }
+  ],
+  "artist": {
+    "name": "パウル・クレー（Paul Klee）",
+    "work": "Senecio（セネキオ／老いた男）, 1922年",
+    "context": "丸い顔を四角形や三角形などの色面で構成した絵画です。黄、橙、淡い桃色、赤、白などの色が隣り合い、目や口の形を少数の強い色が際立たせています。",
+    "relation": "色面のまとまりを眺めながら、もしこの絵の色をK個の代表色に圧縮したらどの色が残るか想像しましょう。クレーがK-meansを使って制作したわけではなく、色をまとめるという現代の算法と比較して鑑賞します。",
+    "highlight": "顔の淡い色と目の強い赤を比べ、少ない代表色でもどんな印象が残りそうか考えてみましょう。",
+    "image": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/3/3f/Paul_Klee%2C_1922%2C_Senecio%2C_oil_on_gauze%2C_40.3_%C3%97_37.4_cm%2C_Kunstmuseum_Basel.jpg",
+      "alt": "橙色の背景に、黄色、桃色、白などの幾何学的な色面で円形の顔を描き、赤い目が目立つ絵画。",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Paul_Klee,_1922,_Senecio,_oil_on_gauze,_40.3_%C3%97_37.4_cm,_Kunstmuseum_Basel.jpg",
+      "license": "Public Domain",
+      "credit": "Paul Klee, Senecio (1922), Kunstmuseum Basel, Inv. 1569, Museum / Martin P. Bühler / Wikimedia Commons, Public Domain Mark 1.0."
+    },
+    "references": [
+      {
+        "source": "Wikimedia Commons",
+        "label": "Senecio・作品画像・Public Domain Mark 1.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Paul_Klee,_1922,_Senecio,_oil_on_gauze,_40.3_%C3%97_37.4_cm,_Kunstmuseum_Basel.jpg"
+      },
+      {
+        "source": "Wikimedia Commons",
+        "label": "Various fall colored leaves 2023.jpg・LocalNatureLab・CC BY 4.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Various_fall_colored_leaves_2023.jpg"
+      },
+      {
+        "source": "scikit-learn",
+        "label": "Clustering / K-means（Lloyd法）",
+        "url": "https://scikit-learn.org/stable/modules/clustering.html"
+      }
+    ],
+    "realWorldExample": {
+      "title": "落ち葉から季節の配色を探す",
+      "description": "木製のベンチに黄色いカエデのような葉、茶色い葉、黄緑や赤みのある葉が並んでいます。",
+      "relation": "色の似ている葉を集めて平均的な色を決めると、季節の特徴を少ない色で捉えられます。画像でK-meansを使う場合は背景の色も入力に入るため、葉だけの配色が欲しい場合は葉の部分だけを抽出する必要があります。",
+      "visual": {
+        "src": "./assets/day-72-leaves.svg",
+        "alt": "木製のベンチの上に黄色い大きな葉、茶色い葉、赤みのある葉と黄緑色の葉が横に並んでいる写真。",
+        "caption": "Various fall colored leaves 2023.jpg / LocalNatureLab / Wikimedia Commons / CC BY 4.0（https://creativecommons.org/licenses/by/4.0/、縮小・再圧縮）。出典は参考資料。"
+      }
+    }
+  },
+  "extension": {
+    "title": "少ない色でも滑らかに見せられる？",
+    "keywords": [
+      "K-means",
+      "Lloyd algorithm",
+      "color clustering",
+      "palette extraction",
+      "dithering"
+    ],
+    "next": "次は限定されたパレットで、近くの画素に色の誤差を分配し、滑らかな明暗を表現するディザリングの考え方へ進みます。"
+  }
+}
